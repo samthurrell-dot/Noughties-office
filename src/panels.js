@@ -177,10 +177,10 @@ export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sk
       return ['card', `<h2>${esc(w.title)}</h2><p>${esc(w.text)}</p><p class="small">Made with ${esc(w.model)}.</p>${link(w.href, 'Open it')}`];
     },
     window() {
-      const S = sky.state(), { h, m } = ukTime();
+      const S = sky.state(), { h, m } = ukTime(S.date);
       const B = snap.birds;
       return ['window', `<h2>Out of the window</h2><p class="big">${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} in Stockport · ${esc(S.label)}${S.temp != null ? ', ' + Math.round(S.temp) + '°C' : ''}</p>
-        <p class="small">${S.fetched ? 'The weather is live, from Open-Meteo.' : 'The weather service did not answer, so the sky stays clear.'} The light in the room follows the sun.</p>
+        <p class="small">${S.forced ? 'The weather is set in the address.' : S.fetched ? 'The weather is live, from Open-Meteo.' : 'The weather service did not answer, so the sky stays clear.'} The light in the room follows the sun.</p>
         <h3>The bird feeder</h3><p>${S.day < 0.35 ? 'The birds are roosting: come back in daylight.' : feeder.visitors().length ? 'At the feeder now: <b>' + feeder.visitors().map(esc).join(', ') + '</b>.' : 'Nobody at the feeder just now.'} ${feeder.seed > 0.02 ? 'There is seed out.' : 'The feeder is empty.'}</p>
         <p class="small">Visitors come from the birds most often recorded within about 10 km, 2023 to 2026, the commoner ones more often.</p>
         <button class="act" id="seed">${feeder.seed > 0.02 ? 'Top up the seed' : 'Put seed out'}</button>

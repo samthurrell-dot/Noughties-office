@@ -71,7 +71,7 @@ export function createSky() {
     const dir = [Math.sin(az) * Math.cos(e), Math.sin(e), -Math.cos(az) * Math.cos(e)];
     const month = date.getMonth();
     return {
-      date, el, az: sun.az, day, golden, cloud: cl, rain: st.rain, snow: st.snow, label: st.label, temp: st.temp, fetched: st.fetched,
+      date, el, az: sun.az, day, golden, cloud: cl, rain: st.rain, snow: st.snow, label: st.label, temp: st.temp, fetched: st.fetched, forced: !!force,
       skyC: sky, sunC: sunCol, sunDir: dir,
       // winter frost and snow on the glass in December to February; a hint of it on cold nights
       frost: (month === 11 || month <= 1 ? 0.55 : 0) * (st.temp == null ? 1 : st.temp < 3 ? 1 : 0.35) + 0.4 * st.snow,
