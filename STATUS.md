@@ -15,12 +15,16 @@ Last updated: 13 Dec 2026
   Checked by day with the lamps off and at night. A `?bake=` page now skips the phone redirect,
   which had sent two headless bakes to `phone.html`.
 
+- [x] Rounds 3-5: the drum pad. Editable tracks, sampled LinnDrum and CR-78 kits, a drum machine on
+  the desk, keep playing when you leave; time signatures, song mode and the sample song "Neon Rain"
+  (pick "Play the song", then "Load a song…").
+
 ## In progress
 - Nothing half-done. `wip/room` is merged into `main`.
 
 ## Next
-- Drum pad (rounds 3-4): longer patterns or a song mode; export a groove as a WAV; light the desk
-  machine's pads in time.
+- Drum pad: Sam to listen to "Neon Rain" and say what to change; export a song as a WAV; patterns
+  longer than a bar; light the desk machine's pads in time.
 - Loading takes about 30 s on this PC (five 2048² light PNGs, the props canvas): look at smaller or
   combined images, or show the room before every layer is in.
 - Frame every close view at a few window sizes; check Tab tour and M list end to end.

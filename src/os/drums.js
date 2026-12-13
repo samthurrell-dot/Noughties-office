@@ -1,10 +1,12 @@
 // src/os/drums.js
 // The drum pad: sixteen pads to play by hand, and a step sequencer whose tracks you add, remove and
-// edit (sound, level, pan, tuning, mute, solo), in four patterns A to D. One machine keeps time for
-// the page; it shows in a Studio OS window and in a panel by the drum machine on the desk, and a
-// small player in the corner when it plays on after you leave.
-// Sounds: the coded kit in sound.js, and two public-domain sample kits in sounds/ (sounds/CREDITS.md).
-// Everything is kept in localStorage, so a groove is still there next visit.
+// edit (sound, level, pan, tuning, reverb, mute, solo), in eight patterns A to H, each in its own
+// time signature. Patterns loop one at a time, or play as a song: sections (Intro, Verse...) that
+// each play a run of patterns a number of times. One machine keeps time for the page; it shows in a
+// Studio OS window and in a panel by the drum machine on the desk, and a small player in the corner
+// when it plays on after you leave.
+// Sounds: the coded kit and synths in sound.js, and two public-domain sample kits in sounds/
+// (sounds/CREDITS.md). Everything is kept in localStorage, so a groove is still there next visit.
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WORDS = { hihat: 'Hi-hat', cowb: 'Cowbell', tamb: 'Tambourine', stick: 'Sidestick', conga: 'Conga', tom: 'Tom', bongo: 'Bongo', guiro: 'Guiro', cymbal: 'Cymbal' };
@@ -14,17 +16,28 @@ const LM = ['kick', 'kick-alt', 'snare-h', 'snare-m', 'snare-l', 'clap', 'stick-
   'tom-hh', 'tom-h', 'tom-m', 'tom-l', 'tom-ll', 'conga-hh', 'conga-h', 'conga-m', 'conga-l', 'conga-ll', 'conga-lll', 'cabasa', 'tamb', 'cowb'];
 const CR = ['kick', 'kick-accent', 'snare', 'snare-accent', 'rim', 'hihat', 'hihat-accent', 'hihat-metal', 'cymbal', 'bongo-h', 'bongo-l', 'conga-l', 'cowbell', 'guiro-short', 'guiro-long', 'tamb-short', 'tamb-long'];
 
+// a chord is the notes of one voicing (Hz): the same chord can be a stab, a held pad or an arpeggio
+const CHORDS = [['Am', '220,261.63,329.63'], ['C', '196,261.63,329.63'], ['Dm', '220,293.66,349.23'], ['Em', '164.81,196,246.94'],
+  ['E', '164.81,207.65,246.94'], ['F', '174.61,220,261.63'], ['G', '196,246.94,293.66']];
+const CHORD_WORD = { Am: 'A minor', Dm: 'D minor', Em: 'E minor' };
+const LEADS = [['A', 440], ['C', 523.25], ['D', 587.33], ['E', 659.25], ['G', 783.99], ['A high', 880]];
+const CH = Object.fromEntries(CHORDS);
+
 export const KITS = [
   { id: 'synth', name: 'Studio synth (made in code)', sounds: [['kick', 'Kick'], ['snare', 'Snare'], ['hat', 'Hat'], ['open_hat', 'Open hat'], ['clap', 'Clap'], ['tom_low', 'Low tom'], ['tom_high', 'High tom'], ['rim', 'Rim'], ['cowbell', 'Cowbell']] },
   { id: 'lm-2', name: 'LinnDrum LM-2 (samples)', sounds: LM.map((n) => ['lm-2/' + n, nice(n)]) },
   { id: 'cr-78', name: 'Roland CR-78 (samples)', sounds: CR.map((n) => ['cr-78/' + n, nice(n)]) },
-  { id: 'keys', name: 'Bass and chords', sounds: [['b:55', 'Bass A'], ['b:65.41', 'Bass C'], ['b:73.42', 'Bass D'], ['b:82.41', 'Bass E'], ['b:98', 'Bass G'],
-    ['c:220,277.18,329.63', 'A minor'], ['c:196,246.94,293.66', 'G'], ['c:174.61,220,261.63', 'F'], ['c:164.81,207.65,246.94', 'E']] },
+  { id: 'keys', name: 'Bass and chord stabs (made in code)', sounds: [['b:55', 'Bass A'], ['b:65.41', 'Bass C'], ['b:73.42', 'Bass D'], ['b:82.41', 'Bass E'], ['b:87.31', 'Bass F'], ['b:98', 'Bass G'],
+    ...CHORDS.map(([n, f]) => ['c:' + f, CHORD_WORD[n] || n]), ['c:220,277.18,329.63', 'A major']] },
+  { id: 'neon', name: 'Pads, arpeggios and leads (made in code)', sounds: [...CHORDS.map(([n, f]) => ['p:' + f, 'Pad ' + n]), ...CHORDS.map(([n, f]) => ['a:' + f, 'Arp ' + n]),
+    ...LEADS.map(([n, f]) => ['l:' + f, 'Lead ' + n])] },
 ];
 const INFO = {};
 for (const k of KITS) for (const [id, name] of k.sounds) INFO[id] = { name, kit: k.id };
 const kitOf = (id) => INFO[id]?.kit || 'synth';
-const SHORT = { synth: 'Synth', 'lm-2': 'Linn', 'cr-78': 'CR-78', keys: 'Keys' };
+const SHORT = { synth: 'Synth', 'lm-2': 'Linn', 'cr-78': 'CR-78', keys: 'Keys', neon: 'Neon' };
+// these hold until the next note of their kind in the pattern (one synth each), not for a fixed time
+const HELD = ['b:', 'p:', 'l:'];
 
 // pads 1 to 9 come from the chosen kit; the last seven are always bass notes and chords
 const PAD_KITS = {
@@ -33,11 +46,22 @@ const PAD_KITS = {
   'cr-78': ['cr-78/kick', 'cr-78/snare', 'cr-78/hihat', 'cr-78/cymbal', 'cr-78/guiro-short', 'cr-78/bongo-l', 'cr-78/bongo-h', 'cr-78/rim', 'cr-78/cowbell'],
 };
 const PAD_KEYS = ['1', '2', '3', '4', 'Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F', 'Z', 'X', 'C', 'V'];
-const PAD_TAIL = ['b:55', 'b:65.41', 'b:73.42', 'c:220,277.18,329.63', 'c:196,246.94,293.66', 'c:174.61,220,261.63', 'c:164.81,207.65,246.94'];
+const PAD_TAIL = ['b:55', 'b:65.41', 'b:73.42', 'c:' + CH.Am, 'c:' + CH.G, 'c:' + CH.F, 'c:' + CH.E];
 const padIds = (kit) => [...(PAD_KITS[kit] || PAD_KITS.synth), ...PAD_TAIL];
 
-const N = 16, MAX_TRACKS = 16;
-const T = (id, s = '', o = {}) => ({ id, vol: 0.8, pan: 0, pitch: 0, mute: false, solo: false, ...o, steps: Array.from({ length: N }, (_, k) => ({ x: 1, X: 2 }[s.replace(/ /g, '')[k]] || 0)) });
+// time signatures: a step is a sixteenth note; the groups are where the bar's beats fall
+const SIGS = { '4/4': [4, 4, 4, 4], '3/4': [4, 4, 4], '5/4': [4, 4, 4, 4, 4], '6/8': [6, 6], '7/8': [4, 4, 6] };
+const SIG_NAMES = { '4/4': '4/4', '3/4': '3/4 waltz', '5/4': '5/4', '6/8': '6/8 lilt', '7/8': '7/8 odd' };
+const lenOf = (sig) => (SIGS[sig] || SIGS['4/4']).reduce((a, b) => a + b, 0);
+const startsOf = (sig) => { const s = new Set(); let k = 0; for (const g of SIGS[sig] || SIGS['4/4']) { s.add(k); k += g; } return s; };
+
+export const LETTERS = 'ABCDEFGH';
+const NS = LETTERS.length, MAX_TRACKS = 16, MAX_SECS = 24;
+const clamp = (v, a, b, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(b, Math.max(a, +v)) : d);
+const T = (id, s = '', o = {}) => {
+  const c = s.replace(/ /g, '');
+  return { id, vol: 0.8, pan: 0, pitch: 0, verb: 0, mute: false, solo: false, ...o, steps: Array.from({ length: c.length || 16 }, (_, k) => ({ x: 1, X: 2 }[c[k]] || 0)) };
+};
 const PRESETS = {
   'Starter groove': { tempo: 112, swing: 0, tracks: () => [T('kick', 'x.....x.x..x....'), T('snare', '....x.......x...'), T('hat', 'x.x.x.x.x.x.x.x.', { vol: 0.6 }), T('clap', '............x...', { vol: 0.6 })] },
   'LinnDrum funk': { tempo: 104, swing: 20, tracks: () => [T('lm-2/kick', 'X..x..x...X..x..'), T('lm-2/snare-m', '....X..x.x..X...'), T('lm-2/hihat-closed-short', 'xxXxxxXxxxXxxxXx', { vol: 0.55 }),
@@ -47,24 +71,80 @@ const PRESETS = {
   'Four on the floor': { tempo: 124, swing: 0, tracks: () => [T('lm-2/kick', 'X...X...X...X...'), T('lm-2/clap', '....x.......x...', { vol: 0.7 }), T('lm-2/hihat-closed', 'xx.xxx.xxx.xxx.x', { vol: 0.45, pan: 0.2 }),
     T('lm-2/hihat-open', '..x...x...x...x.', { vol: 0.5, pan: 0.2 }), T('b:55', 'x..x..x...x..x..', { vol: 0.65 })] },
   'Boom bap': { tempo: 88, swing: 45, tracks: () => [T('kick', 'X.....x..xX.....'), T('snare', '....X.......X...'), T('lm-2/hihat-closed', 'x.x.x.x.x.x.x.x.', { vol: 0.55 }),
-    T('cr-78/tamb-short', '....x.......x...', { vol: 0.4, pan: 0.3 }), T('c:220,277.18,329.63', 'x.........x.....', { vol: 0.45 })] },
+    T('cr-78/tamb-short', '....x.......x...', { vol: 0.4, pan: 0.3 }), T('c:' + CH.Am, 'x.........x.....', { vol: 0.45 })] },
+  'Waltz (3/4)': { tempo: 132, swing: 0, sig: '3/4', tracks: () => [T('lm-2/kick', 'X...........'), T('lm-2/hihat-closed', '....x...x...', { vol: 0.5 }), T('b:55', 'x...........', { vol: 0.7 }),
+    T('c:' + CH.Am, '....x...x...', { vol: 0.4 }), T('lm-2/tamb', '....x...x...', { vol: 0.3, pan: 0.4 })] },
+  '6/8 shuffle': { tempo: 92, swing: 0, sig: '6/8', tracks: () => [T('lm-2/kick', 'X.....x...x.'), T('lm-2/snare-m', '......X.....', { verb: 0.3 }), T('lm-2/hihat-closed', 'x.x.x.x.x.x.', { vol: 0.5, pan: 0.2 }),
+    T('lm-2/ride', 'x.....x.....', { vol: 0.35, pan: -0.3 })] },
+  '7/8 odd one': { tempo: 118, swing: 0, sig: '7/8', tracks: () => [T('lm-2/kick', 'X.......X.....'), T('lm-2/snare-m', '....X......X..'), T('lm-2/hihat-closed', 'x.x.x.x.x.x.x.', { vol: 0.5 }),
+    T('cr-78/cowbell', 'x...x...x.....', { vol: 0.3, pan: 0.4 })] },
   'Empty': { tracks: () => [] },
 };
 // how busy a random row is, by what the sound is
-const busy = (id) => (/hat|hihat|cabasa|tamb|shaker|ride/.test(id) ? 0.55 : /kick/.test(id) ? 0.28 : /snare|clap/.test(id) ? 0.18 : 0.22);
+const busy = (id) => (/hat|hihat|cabasa|tamb|shaker|ride/.test(id) ? 0.55 : /kick/.test(id) ? 0.28 : /snare|clap/.test(id) ? 0.18 : /^a:/.test(id) ? 0.6 : 0.22);
 
-const STORE = 'studio-drums-v2';
+// ---- songs: all eight patterns and the sections that play them
+const BASS = { Am: ['b:55', 12], F: ['b:87.31', 0], C: ['b:65.41', 12], G: ['b:98', 0], Dm: ['b:73.42', 0], Em: ['b:82.41', 0], E: ['b:82.41', 0] };
+const LEAD = Object.fromEntries(LEADS.map(([n, f]) => [n, 'l:' + f]));
+// two chords to a bar: x is eight steps for the first half, then the same for the second
+const halves = (a, b, x, mk) => [mk(a, x + '........'), mk(b, '........' + x)];
+// "Neon Rain": the four-on-the-floor groove grown into night-drive synthwave, A minor, Am F C G
+function neonRain() {
+  const pad = (v) => (c, s) => T('p:' + CH[c], s, { vol: v, verb: 0.5 });
+  const arp = (v) => (c, s) => T('a:' + CH[c], s, { vol: v, pan: 0.2, verb: 0.35 });
+  const bass = (c, s) => T(BASS[c][0], s, { vol: 0.75, pitch: BASS[c][1] });
+  const lead = ([n, s]) => T(LEAD[n], s, { vol: 0.55, pan: -0.1, verb: 0.45 });
+  const kick = (s = 'X...X...X...X...', vol = 1) => T('lm-2/kick', s, { vol });
+  const hats = () => [T('lm-2/hihat-closed', 'xx.xxx.xxx.xxx.x', { vol: 0.4, pan: 0.25 }), T('lm-2/hihat-open', '..x...x...x...x.', { vol: 0.38, pan: 0.25 })];
+  const clap = () => T('lm-2/clap', '....x.......x...', { vol: 0.5, verb: 0.3 });
+  const intro = (a, b) => [kick('x.......x.......', 0.55), T('lm-2/hihat-closed-short', 'x.x.x.x.x.x.x.x.', { vol: 0.3, pan: 0.3 }),
+    ...halves(a, b, 'x.......', pad(0.85)), ...halves(a, b, 'xxxxxxxx', arp(0.4))];
+  const verse = (a, b, fill) => [kick(), clap(), ...hats(), ...halves(a, b, 'x.x.x.x.', bass), ...halves(a, b, 'x.......', pad(0.5)),
+    ...(fill ? [T('lm-2/tom-h', '............xx..', { vol: 0.7, pan: -0.3, verb: 0.4 }), T('lm-2/tom-m', '..............x.', { vol: 0.7, verb: 0.4 }), T('lm-2/tom-l', '...............x', { vol: 0.75, pan: 0.3, verb: 0.4 })] : [])];
+  const chorus = (a, b, crash, tune) => [kick(), T('lm-2/snare-m', '....X.......X...', { vol: 0.75, verb: 0.55 }), clap(), ...hats(),
+    ...(crash ? [T('lm-2/crash', 'X...............', { vol: 0.5, verb: 0.3 })] : []),
+    ...halves(a, b, 'xxXxxxXx', bass), ...halves(a, b, 'x.......', pad(0.7)), ...halves(a, b, 'xxxxxxxx', arp(0.42)), ...tune.map(lead)];
+  const slots = [
+    ['Intro 1', intro('Am', 'F')], ['Intro 2', intro('C', 'G')],
+    ['Verse 1', verse('Am', 'F')], ['Verse 2', verse('C', 'G', true)],
+    ['Chorus 1', chorus('Am', 'F', true, [['E', 'X.x.............'], ['D', '...x............'], ['C', '......x.....x...'], ['A', '..........x.....']])],
+    ['Chorus 2', chorus('C', 'G', false, [['G', 'X.x.............'], ['E', '...x............'], ['D', '......x.......x.'], ['C', '..........x.....']])],
+    ['Break', [kick('X.......X.......', 0.9), T('lm-2/snare-m', '........X.......', { vol: 0.75, verb: 0.75 }),
+      ...halves('Dm', 'Em', 'x..x..x.', bass), ...halves('Dm', 'Em', 'x.......', pad(0.7)), ...halves('Dm', 'Em', 'xxxxxxxx', arp(0.38))]],
+    ['Build', [kick(), T('lm-2/snare-m', '....x...x.x.xXXX', { vol: 0.7, verb: 0.5 }), T('lm-2/hihat-closed', 'x.x.x.x.xxxxxxxx', { vol: 0.35, pan: 0.25 }),
+      ...halves('Dm', 'E', 'x.x.x.x.', bass), ...halves('Dm', 'E', 'x.......', pad(0.7)), ...halves('Dm', 'E', 'xxxxxxxx', arp(0.42))]],
+  ].map(([name, tracks]) => ({ name, sig: '4/4', tracks }));
+  const song = [['Intro', [0, 1], 2], ['Verse', [2, 3], 4], ['Chorus', [4, 5], 4], ['Break', [6, 7], 2], ['Chorus', [4, 5], 4], ['Outro', [0, 1], 2]]
+    .map(([name, p, n]) => ({ name, p, n }));
+  return { tempo: 116, swing: 0, slots, song };
+}
+const SONGS = { 'Neon Rain (80s synthwave)': neonRain };
+
+// ---- what is kept between visits
+const STORE = 'studio-drums-v3', OLD = 'studio-drums-v2';
+const fixTrack = (t, n) => ({ id: t.id, vol: clamp(t.vol, 0, 1.25, 0.8), pan: clamp(t.pan, -1, 1, 0), pitch: clamp(t.pitch, -12, 12, 0), verb: clamp(t.verb, 0, 1, 0),
+  mute: !!t.mute, solo: !!t.solo, steps: Array.from({ length: n }, (_, k) => ([1, 2].includes(t.steps[k]) ? t.steps[k] : 0)) });
+function fixSlot(p) {
+  const sig = SIGS[p?.sig] ? p.sig : '4/4', n = lenOf(sig);
+  return { name: typeof p?.name === 'string' ? p.name.slice(0, 20) : '', sig,
+    tracks: (Array.isArray(p?.tracks) ? p.tracks : []).filter((t) => t && INFO[t.id] && Array.isArray(t.steps)).slice(0, MAX_TRACKS).map((t) => fixTrack(t, n)) };
+}
+function fixSong(sg) {
+  const out = (Array.isArray(sg) ? sg : []).filter((x) => x && Array.isArray(x.p)).slice(0, MAX_SECS)
+    .map((x) => ({ name: typeof x.name === 'string' ? x.name.slice(0, 16) : '', p: x.p.map((s) => s | 0).filter((s) => s >= 0 && s < NS).slice(0, 8), n: clamp(x.n | 0, 1, 16, 1) }))
+    .filter((x) => x.p.length);
+  return out.length ? out : [{ name: '', p: [0], n: 4 }];
+}
 function loadState() {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORE));
-    if (s && Array.isArray(s.slots) && s.slots.length === 4) {
-      // drop any sound this version does not know
-      for (const p of s.slots) p.tracks = (p.tracks || []).filter((t) => INFO[t.id] && Array.isArray(t.steps) && t.steps.length === N);
-      return s;
-    }
-  } catch (e) { /* a fresh start */ }
-  const st = PRESETS['Starter groove'];
-  return { tempo: st.tempo, swing: st.swing, slot: 0, padKit: 'synth', slots: [{ tracks: st.tracks() }, { tracks: [] }, { tracks: [] }, { tracks: [] }] };
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(STORE)) || JSON.parse(localStorage.getItem(OLD)); } catch (e) { /* a fresh start */ }
+  if (s && Array.isArray(s.slots)) {
+    return { tempo: clamp(s.tempo, 60, 180, 112), swing: clamp(s.swing, 0, 100, 0), slot: clamp(s.slot | 0, 0, NS - 1, 0), padKit: PAD_KITS[s.padKit] ? s.padKit : 'synth',
+      keep: !!s.keep, mode: s.mode === 'song' ? 'song' : 'pattern', loop: s.loop !== false, slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song) };
+  }
+  const st = PRESETS['Starter groove'], slots = Array.from({ length: NS }, () => fixSlot({}));
+  slots[0] = fixSlot({ tracks: st.tracks() });
+  return { tempo: st.tempo, swing: st.swing, slot: 0, padKit: 'synth', keep: false, mode: 'pattern', loop: true, slots, song: fixSong() };
 }
 
 const soundOptions = (sel) => KITS.map((k) => `<optgroup label="${esc(k.name)}">${k.sounds.map(([id, name]) => `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('')}</optgroup>`).join('');
@@ -72,22 +152,32 @@ const soundOptions = (sel) => KITS.map((k) => `<optgroup label="${esc(k.name)}">
 // ---- the machine: one per page, shared by every view of it (the Studio OS window, the panel by the
 // drum machine on the desk, the now-playing chip). It keeps time, so the music can carry on when
 // no view of it is open, if "Keep playing when I leave" is on.
+// state.slot is the pattern on screen; ps is the one playing. They are the same except in a song,
+// where the screen follows the song until you pick another pattern to look at.
 export function createDrumMachine(S) {
   const state = loadState();
-  if (state.keep === undefined) state.keep = false;
   const pat = () => state.slots[state.slot];
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* full or blocked */ } };
   const L = new Set();
   const emit = (type, ...a) => { for (const l of L) l[type]?.(...a); };
   const shown = new Set();
-  let timer = null, nextT = 0, cur = 0, queued = null, now = -1;
+  let timer = null, nextT = 0, cur = 0, queued = null, now = -1, nowSlot = -1, ps = state.slot, endAt = null, follow = true, undo = null;
+  let pos = { i: 0, r: 0, j: 0 };   // in a song: the section, its repeat, and the pattern within it
+  const songOn = () => state.mode === 'song' && state.song.length > 0;
+  const slotAt = (p) => { const x = state.song[p.i] || state.song[0]; return x.p[p.j] ?? x.p[0]; };
 
   function play(id, o = {}) {
     if (!S.on) return;
-    const semis = Math.pow(2, (o.pitch || 0) / 12);
-    if (id.startsWith('b:')) S.note(+id.slice(2) * semis, { dur: 0.45, type: 'sawtooth', cut: 500, peak: 0.35, at: o.at, gain: o.gain, pan: o.pan });
-    else if (id.startsWith('c:')) id.slice(2).split(',').forEach((f) => S.note(+f * semis, { dur: 0.6, type: 'sawtooth', cut: 1600, peak: 0.12, at: o.at, gain: o.gain, pan: o.pan }));
-    else if (id.includes('/')) {
+    const semis = Math.pow(2, (o.pitch || 0) / 12), fs = id.slice(2).split(',').map((f) => +f * semis);
+    const base = { at: o.at, gain: o.gain, pan: o.pan, verb: o.verb || 0 };
+    switch (id.slice(0, 2)) {
+      case 'b:': S.note(fs[0], { dur: o.len ? Math.min(0.45, o.len * 0.95) : 0.45, type: 'sawtooth', cut: 500, peak: 0.35, ...base }); return;
+      case 'c:': fs.forEach((f) => S.note(f, { dur: 0.6, type: 'sawtooth', cut: 1600, peak: 0.12, ...base })); return;
+      case 'p:': fs.forEach((f) => S.voice(f, { dur: Math.max(0.2, (o.len || 1.6) - 0.04), a: 0.12, r: 0.5, s: 0.7, type: 'sawtooth', detune: [-11, 0, 11], cut: 1400, cut2: 750, q: 0.8, peak: 0.065, ...base })); return;
+      case 'a:': { const ns = [...fs, fs[0] * 2]; S.voice(ns[(o.idx || 0) % ns.length] * 2, { dur: 0.12, a: 0.003, r: 0.1, s: 0.25, type: 'square', detune: [0, 8], cut: 3600, cut2: 700, q: 6, peak: 0.07, ...base }); return; }
+      case 'l:': S.voice(fs[0], { dur: o.len ? Math.min(1.4, o.len * 0.92) : 0.4, a: 0.012, r: 0.22, s: 0.75, type: 'sawtooth', detune: [-8, 8], cut: 2800, cut2: 1700, q: 2, peak: 0.075, vib: 12, ...base }); return;
+    }
+    if (id.includes('/')) {
       const url = `sounds/${id}.wav`;
       // a pad pressed before its sample has loaded still sounds, a moment late
       if (!S.sample(url, o) && o.at == null) S.load(url).then(() => S.sample(url, o)).catch(() => {});
@@ -99,8 +189,9 @@ export function createDrumMachine(S) {
     for (const p of state.slots) for (const t of p.tracks) ids.add(t.id);
     for (const id of ids) if (id.includes('/')) S.load(`sounds/${id}.wav`).catch(() => {});
   }
+  // a pattern picked for the first time starts as a copy of the one you were on
   function toSlot(s) {
-    if (!state.slots[s].tracks.length) state.slots[s].tracks = JSON.parse(JSON.stringify(pat().tracks));
+    if (!state.slots[s].tracks.length && pat().tracks.length) { state.slots[s].sig = pat().sig; state.slots[s].tracks = JSON.parse(JSON.stringify(pat().tracks)); }
     state.slot = s;
   }
 
@@ -109,45 +200,120 @@ export function createDrumMachine(S) {
   const stepLen = () => 60 / state.tempo / 4;
   function tick() {
     const t0 = clock();
+    if (endAt !== null) { if (t0 >= endAt) stop(); return; }
     while (nextT < t0 + 0.12) {
-      const k = cur, at = nextT + (k % 2 ? (state.swing / 100) * stepLen() / 3 : 0);
-      const tr = pat().tracks, solo = tr.some((t) => t.solo);
-      for (const t of tr) {
+      const P = state.slots[ps], n = lenOf(P.sig);
+      if (cur >= n) cur = 0;   // the bar was made shorter while it played
+      const k = cur, sl = stepLen(), at = nextT + (k % 2 ? (state.swing / 100) * sl / 3 : 0);
+      const solo = P.tracks.some((t) => t.solo), live = P.tracks.filter((t) => !t.mute && (!solo || t.solo));
+      for (const t of live) {
         const v = t.steps[k];
-        if (v && !t.mute && (!solo || t.solo)) play(t.id, { at, gain: t.vol * (v === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch });
+        if (!v) continue;
+        const o = { at, gain: t.vol * (v === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch, verb: t.verb };
+        const kind = t.id.slice(0, 2);
+        if (HELD.includes(kind)) { let e = k + 1; while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++; o.len = (e - k) * sl; }
+        if (kind === 'a:') { let c = 0; for (let x = 0; x < k; x++) if (t.steps[x]) c++; o.idx = c; }
+        play(t.id, o);
       }
-      setTimeout(() => { if (timer) { now = k; emit('step', k); } }, Math.max(0, (at - t0) * 1000));
-      nextT += stepLen(); cur = (cur + 1) % N;
-      if (cur === 0 && queued !== null) {
-        toSlot(queued); queued = null; save();
-        setTimeout(() => { if (timer) emit('change', 'engine'); }, Math.max(0, (nextT - t0) * 1000 - 5));
-      }
+      const slotNow = ps;
+      setTimeout(() => { if (timer) { now = k; nowSlot = slotNow; emit('step', k, slotNow); } }, Math.max(0, (at - t0) * 1000));
+      nextT += sl; cur++;
+      if (cur >= n) { cur = 0; if (barEnd(t0)) { endAt = nextT; return; } }
     }
   }
-  function start() {
+  // the end of a bar: move on in the song, or to a pattern that was asked for. True when the song is over.
+  function barEnd(t0) {
+    const before = state.slot;
+    if (songOn()) {
+      if (queued !== null) { pos = { i: Math.min(queued, state.song.length - 1), r: 0, j: 0 }; queued = null; }
+      else {
+        if (!state.song[pos.i]) pos = { i: 0, r: 0, j: -1 };
+        const x = state.song[pos.i];
+        if (++pos.j >= x.p.length) { pos.j = 0; if (++pos.r >= x.n) { pos.r = 0; if (++pos.i >= state.song.length) { pos.i = 0; if (!state.loop) return true; } } }
+      }
+      ps = slotAt(pos);
+      if (follow) state.slot = ps;
+    } else if (queued !== null) { toSlot(queued); ps = state.slot; queued = null; save(); }
+    const changed = state.slot !== before;
+    setTimeout(() => { if (timer) { emit('bar'); if (changed) emit('change', 'engine'); } }, Math.max(0, (nextT - t0) * 1000 - 5));
+    return false;
+  }
+  function start(from = 0) {
     if (timer) return;
-    preload(); cur = 0; nextT = clock() + 0.06; tick(); timer = setInterval(tick, 25);
-    emit('play', true);
+    preload(); cur = 0; endAt = null; queued = null;
+    if (songOn()) {
+      pos = { i: Math.min(from, state.song.length - 1), r: 0, j: 0 }; ps = slotAt(pos); follow = true;
+      if (state.slot !== ps) { state.slot = ps; emit('change', 'engine'); }
+    } else ps = state.slot;
+    nextT = clock() + 0.06; tick(); timer = setInterval(tick, 25);
+    emit('play', true); emit('bar');
   }
   function stop() {
     if (!timer) return;
-    clearInterval(timer); timer = null; queued = null; now = -1;
-    emit('step', -1); emit('play', false); emit('change', 'engine');
+    clearInterval(timer); timer = null; queued = null; endAt = null; now = -1; nowSlot = -1;
+    emit('step', -1, -1); emit('play', false); emit('bar'); emit('change', 'engine');
   }
+  const snapshot = () => JSON.stringify({ tempo: state.tempo, swing: state.swing, slot: state.slot, mode: state.mode, slots: state.slots, song: state.song });
 
   return {
     state, pat, play, preload, save,
+    playPat: () => state.slots[ps],
     get playing() { return !!timer; },
     get queued() { return queued; },
     get now() { return now; },
+    get nowSlot() { return nowSlot; },
+    get ps() { return ps; },
+    // where the song is, while one plays
+    get pos() { return timer && songOn() ? pos : null; },
     get shown() { return shown.size > 0; },
+    get canUndo() { return !!undo; },
+    dropUndo() { undo = null; },
     start, stop, toggle: () => (timer ? stop() : start()),
     // a view changed the pattern: save it and tell the others (not the one that did it)
     changed(src) { save(); emit('change', src); },
     listen(l) { L.add(l); return () => L.delete(l); },
     pickSlot(s) {
+      if (timer && songOn()) { if (s !== state.slot) toSlot(s); follow = s === ps; return; }   // look at another pattern; the song plays on
       if (timer && s !== state.slot) queued = queued === s ? null : s;   // changes at the end of the bar
-      else { queued = null; toSlot(s); }
+      else { queued = null; toSlot(s); ps = state.slot; }
+    },
+    setSig(sig) {
+      const p = pat(), n = lenOf(sig);
+      p.sig = SIGS[sig] ? sig : '4/4';
+      for (const t of p.tracks) t.steps = Array.from({ length: n }, (_, k) => t.steps[k] || 0);
+    },
+    // "loop one pattern" or "play the song"; while playing, the song starts from the top at the bar's end
+    setMode(md) {
+      if (md === state.mode) return;
+      state.mode = md; queued = null; follow = true;
+      if (timer && songOn()) queued = 0;
+      else if (timer) { state.slot = ps; }
+      save(); emit('change', 'engine'); emit('bar');
+    },
+    playFrom(i) {
+      if (state.mode !== 'song') this.setMode('song');
+      if (timer) { queued = i; follow = true; emit('bar'); } else start(i);
+    },
+    songSeconds: () => state.song.reduce((a, x) => a + x.n * x.p.reduce((b, s) => b + lenOf(state.slots[s].sig), 0), 0) * stepLen(),
+    // a whole song replaces all eight patterns and the sections; one step of undo
+    loadSong(name) {
+      const f = SONGS[name]; if (!f) return false;
+      const was = !!timer; if (was) stop();
+      undo = snapshot();
+      const s = f();
+      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: s.slots.map(fixSlot), song: fixSong(s.song) });
+      state.slot = ps = state.song[0].p[0];
+      save(); preload(); emit('change', 'engine');
+      if (was) start(0);
+      return true;
+    },
+    undoLoad() {
+      if (!undo) return;
+      const was = !!timer; if (was) stop();
+      const u = JSON.parse(undo); undo = null;
+      Object.assign(state, { tempo: u.tempo, swing: u.swing, slot: u.slot, mode: u.mode, slots: u.slots.map(fixSlot), song: fixSong(u.song) });
+      ps = state.slot; save(); preload(); emit('change', 'engine');
+      if (was) start(0);
     },
     setKeep(v) { state.keep = !!v; save(); emit('keep', state.keep); },
     // which views are on screen; when the last one goes and "keep playing" is off, the music stops
@@ -158,18 +324,18 @@ export function createDrumMachine(S) {
     },
     soundChanged(on) {
       preload();
-      if (timer) { clearInterval(timer); timer = null; start(); }   // the clock changes from the page's to the audio's
+      if (timer) { clearInterval(timer); timer = null; nextT = clock() + 0.06; tick(); timer = setInterval(tick, 25); }   // the clock changes from the page's to the audio's
       emit('sound', on);
     },
   };
 }
 
-// ---- a view of the machine: pads, the sequencer and the track editor, in any element
+// ---- a view of the machine: pads, the song, the sequencer and the track editor, in any element
 // opts: { name: 'os' | 'room', toggleSound(), active() -> whether keys should reach it }
 export function mountDrums(body, m, S, opts) {
   body.classList.add('drums');
   const state = m.state, pat = m.pat, me = {};
-  let open = -1;
+  let open = -1, sel = -1, drawn = -1;
 
   body.innerHTML = `<p class="mute" ${S.on ? 'hidden' : ''}>Sound is off. <button class="small en">Enable sound</button></p>
     <div class="padbar"><span>Pads play</span><select class="padkit" aria-label="Kit for the pads">${Object.keys(PAD_KITS).map((k) => `<option value="${k}">${esc(KITS.find((x) => x.id === k).name)}</option>`).join('')}</select></div>
@@ -182,19 +348,34 @@ export function mountDrums(body, m, S, opts) {
       </div>
       <label class="keep"><input type="checkbox" role="switch" class="keepsw"><span class="sw" aria-hidden="true"></span><span><b>Keep playing when I leave</b>
         <small>The beat carries on round the room and on the computer, with a small player in the corner to stop it.</small></span></label>
+      <div class="modes" role="group" aria-label="What Play plays"><button class="mode" data-m="pattern">Loop one pattern</button><button class="mode" data-m="song">Play the song</button></div>
+      <div class="songbox">
+        <div class="songhead"><span class="songlen"></span>
+          <select class="songsel" aria-label="Load a song"><option value="">Load a song…</option>${Object.keys(SONGS).map((n) => `<option>${esc(n)}</option>`).join('')}</select>
+          <label class="loopl"><input type="checkbox" class="loop"> Loop the song</label>
+          <span class="undo" hidden>Your patterns were replaced. <button class="small undob">Undo</button></span>
+        </div>
+        <div class="timeline"></div>
+        <div class="secedit" hidden></div>
+      </div>
       <div class="seqhead">
-        <span class="slots">Pattern ${'ABCD'.split('').map((l, i) => `<button class="slot" data-s="${i}" aria-label="Pattern ${l}">${l}</button>`).join('')}</span>
-        <select class="preset" aria-label="Load a groove"><option value="">Load a groove…</option>${Object.keys(PRESETS).map((n) => `<option>${esc(n)}</option>`).join('')}</select>
+        <span class="slots">Pattern ${LETTERS.split('').map((l, i) => `<button class="slot" data-s="${i}" aria-label="Pattern ${l}">${l}</button>`).join('')}</span>
+        <label>Time <select class="sig" aria-label="Time signature of this pattern">${Object.entries(SIG_NAMES).map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
+        <input class="pname" maxlength="20" placeholder="Name it" aria-label="Name of this pattern">
+      </div>
+      <div class="seqhead">
+        <select class="preset" aria-label="Load a groove into this pattern"><option value="">Load a groove…</option>${Object.keys(PRESETS).map((n) => `<option>${esc(n)}</option>`).join('')}</select>
         <button class="small clear">Clear steps</button>
       </div>
       <div class="tracks"></div>
       <div class="addrow"><select class="addsel" aria-label="Sound for a new track">${soundOptions('lm-2/ride')}</select><button class="small add">Add track</button></div>
-      <p class="hint">Click a step for on, again for loud, again for off; drag to paint. Click a track's name to change its sound, level, pan or tuning. An empty pattern starts as a copy of the one you were on. Space plays and stops.</p>
+      <p class="hint">Click a step for on, again for loud, again for off; drag to paint. Click a track's name to change its sound, level, pan, tuning or reverb. Each pattern has its own time. "Play the song" plays sections in order: pick one to change its patterns and repeats. Space plays and stops.</p>
       <p class="credit">LinnDrum LM-2 and Roland CR-78 samples: public domain, from the oramics/sampled collection.</p>
     </div>`;
   const $ = (q) => body.querySelector(q);
-  const tracksEl = $('.tracks');
+  const tracksEl = $('.tracks'), lineEl = $('.timeline'), edEl = $('.secedit');
   const changed = () => { drawTracks(); m.changed(me); };
+  const songChanged = () => { drawSong(); m.changed(me); };
 
   // ---- the pads
   function drawPads() {
@@ -210,16 +391,20 @@ export function mountDrums(body, m, S, opts) {
 
   // ---- the tracks
   function drawTracks() {
-    const tr = pat().tracks, now = m.now;
+    const P = pat(), tr = P.tracks, n = lenOf(P.sig), starts = startsOf(P.sig), lit = m.nowSlot === state.slot ? m.now : -1;
+    if (drawn !== state.slot) open = -1;
+    drawn = state.slot;
     if (open >= tr.length) open = -1;
+    tracksEl.style.setProperty('--n', n);
     tracksEl.innerHTML = tr.length ? tr.map((t, i) => {
       const kit = kitOf(t.id);
-      const steps = t.steps.map((v, k) => `<button class="step${k % 4 === 0 ? ' beat' : ''}${k && k % 4 === 0 ? ' grp' : ''}${v ? ' lv' + v : ''}${k === now ? ' now' : ''}" data-k="${k}" aria-label="${esc(INFO[t.id].name)} step ${k + 1}"></button>`).join('');
+      const steps = t.steps.map((v, k) => `<button class="step${starts.has(k) ? ' beat' : ''}${k && starts.has(k) ? ' grp' : ''}${v ? ' lv' + v : ''}${k === lit ? ' now' : ''}" data-k="${k}" aria-label="${esc(INFO[t.id].name)} step ${k + 1}"></button>`).join('');
       const edit = open === i ? `<div class="tedit">
           <label class="wide">Sound <select class="tsound">${soundOptions(t.id)}</select></label>
           <label>Level <input class="tvol" type="range" min="0" max="1.25" step="0.05" value="${t.vol}"></label>
           <label>Pan <input class="tpan" type="range" min="-1" max="1" step="0.1" value="${t.pan}"></label>
           <label>Tune <input class="tpitch" type="range" min="-12" max="12" step="1" value="${t.pitch}"><output>${t.pitch > 0 ? '+' : ''}${t.pitch}</output></label>
+          <label>Reverb <input class="tverb" type="range" min="0" max="1" step="0.05" value="${t.verb || 0}"></label>
           <div class="tbtns"><button class="small" data-a="hear">Hear it</button><button class="small" data-a="rand">Random steps</button><button class="small" data-a="wipe">Clear row</button>
             <button class="small" data-a="dup">Copy track</button><button class="small" data-a="up" ${i ? '' : 'disabled'}>Move up</button><button class="small" data-a="down" ${i < tr.length - 1 ? '' : 'disabled'}>Move down</button><button class="small" data-a="done">Done</button></div>
         </div>` : '';
@@ -236,16 +421,109 @@ export function mountDrums(body, m, S, opts) {
   }
   function drawSlots() {
     body.querySelectorAll('.slot').forEach((b, i) => {
-      b.classList.toggle('on', i === state.slot); b.classList.toggle('queued', i === m.queued);
-      b.classList.toggle('has', state.slots[i].tracks.some((t) => t.steps.some((v) => v)));
+      const p = state.slots[i];
+      b.classList.toggle('on', i === state.slot); b.classList.toggle('queued', state.mode === 'pattern' && i === m.queued);
+      b.classList.toggle('playing', m.playing && i === m.ps && (state.mode === 'song' || i !== state.slot));
+      b.classList.toggle('has', p.tracks.some((t) => t.steps.some((v) => v)));
+      b.title = `Pattern ${LETTERS[i]}${p.name ? ': ' + p.name : ''}${p.sig !== '4/4' ? ' (' + p.sig + ')' : ''}`;
     });
+    $('.sig').value = pat().sig;
+    if (document.activeElement !== $('.pname')) $('.pname').value = pat().name;
   }
   function drawHead() {
     $('.tempo').value = state.tempo; $('.tempo-v').textContent = state.tempo + ' bpm';
     $('.swing').value = state.swing; $('.swing-v').textContent = state.swing + '%';
     $('.keepsw').checked = !!state.keep;
-    $('.play').textContent = m.playing ? 'Stop' : 'Play'; $('.play').classList.toggle('on', m.playing);
+    const song = state.mode === 'song';
+    $('.play').textContent = m.playing ? 'Stop' : song ? 'Play the song' : 'Play'; $('.play').classList.toggle('on', m.playing);
   }
+
+  // ---- the song: a line of sections, and the one picked opened up to change
+  const clock = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  function drawSong() {
+    const on = state.mode === 'song';
+    body.querySelectorAll('.mode').forEach((b) => { const a = b.dataset.m === state.mode; b.classList.toggle('on', a); b.setAttribute('aria-pressed', a); });
+    $('.songbox').hidden = !on;
+    $('.undo').hidden = !m.canUndo;
+    if (!on) return;
+    const sg = state.song;
+    if (sel >= sg.length) sel = -1;
+    $('.loop').checked = state.loop;
+    const bars = sg.reduce((a, x) => a + x.p.length * x.n, 0);
+    $('.songlen').textContent = `Song · ${bars} bar${bars === 1 ? '' : 's'} · ${clock(m.songSeconds())}`;
+    lineEl.innerHTML = sg.map((x, i) => `<button class="sec${i === sel ? ' sel' : ''}" data-i="${i}" style="flex-grow:${x.p.length * x.n}" aria-pressed="${i === sel}"
+        title="${esc(x.name || 'Part ' + (i + 1))}: ${x.p.map((s) => LETTERS[s]).join(' then ')}, ${x.n} time${x.n > 1 ? 's' : ''}"><b>${esc(x.name || 'Part ' + (i + 1))}</b><span>${x.p.map((s) => LETTERS[s]).join(' ')}${x.n > 1 ? ' ×' + x.n : ''}</span></button>`).join('')
+      + (sg.length < MAX_SECS ? '<button class="secadd" title="Add a section after the one picked">+ Section</button>' : '');
+    showPos();
+    drawSecEdit();
+  }
+  // the section playing, and how far through it
+  function showPos() {
+    const p = m.pos;
+    lineEl.querySelectorAll('.sec').forEach((b, i) => {
+      const x = state.song[i], on = !!p && p.i === i;
+      b.classList.toggle('now', on);
+      if (on) b.style.setProperty('--p', Math.round(100 * (p.r * x.p.length + p.j + 1) / (x.p.length * x.n)) + '%');
+    });
+  }
+  function drawSecEdit() {
+    const x = state.song[sel];
+    edEl.hidden = !x;
+    if (!x) { edEl.innerHTML = ''; return; }
+    const opt = (v) => LETTERS.split('').map((l, s) => `<option value="${s}"${s === v ? ' selected' : ''}>${l}${state.slots[s].name ? ' · ' + esc(state.slots[s].name) : ''}</option>`).join('');
+    edEl.innerHTML = `<label>Section <input class="secname" maxlength="16" value="${esc(x.name)}" placeholder="Part ${sel + 1}" aria-label="Section name"></label>
+      <span class="secpats">Plays ${x.p.map((s, j) => `<span class="sp"><select data-j="${j}" aria-label="Pattern ${j + 1} of this section">${opt(s)}</select>${x.p.length > 1 ? `<button class="spx" data-j="${j}" title="Take this pattern out" aria-label="Take pattern ${j + 1} out">×</button>` : ''}</span>`).join('<span class="then">then</span>')}
+        ${x.p.length < 8 ? '<button class="small" data-a="addp">+ Pattern</button>' : ''}</span>
+      <span class="rep">Repeat <button class="small" data-a="less" ${x.n > 1 ? '' : 'disabled'} aria-label="Fewer times">−</button><output>×${x.n}</output><button class="small" data-a="more" ${x.n < 16 ? '' : 'disabled'} aria-label="More times">+</button></span>
+      <div class="tbtns"><button class="small" data-a="from">Play from here</button><button class="small" data-a="left" ${sel ? '' : 'disabled'}>Move earlier</button><button class="small" data-a="right" ${sel < state.song.length - 1 ? '' : 'disabled'}>Move later</button>
+        <button class="small" data-a="copy" ${state.song.length < MAX_SECS ? '' : 'disabled'}>Copy</button><button class="small" data-a="del" ${state.song.length > 1 ? '' : 'disabled'}>Remove</button><button class="small" data-a="done">Done</button></div>`;
+  }
+  lineEl.addEventListener('click', (e) => {
+    if (e.target.closest('.secadd')) {
+      const at = sel >= 0 ? sel + 1 : state.song.length;
+      state.song.splice(at, 0, { name: '', p: [state.slot], n: 2 }); sel = at; songChanged(); return;
+    }
+    const b = e.target.closest('.sec'); if (!b) return;
+    sel = sel === +b.dataset.i ? -1 : +b.dataset.i; drawSong();
+  });
+  edEl.addEventListener('click', (e) => {
+    const x = state.song[sel]; if (!x) return;
+    const sp = e.target.closest('.spx');
+    if (sp) { x.p.splice(+sp.dataset.j, 1); songChanged(); return; }
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const sg = state.song;
+    switch (b.dataset.a) {
+      case 'addp': x.p.push(x.p[x.p.length - 1]); break;
+      case 'less': x.n = Math.max(1, x.n - 1); break;
+      case 'more': x.n = Math.min(16, x.n + 1); break;
+      case 'left': [sg[sel - 1], sg[sel]] = [sg[sel], sg[sel - 1]]; sel--; break;
+      case 'right': [sg[sel + 1], sg[sel]] = [sg[sel], sg[sel + 1]]; sel++; break;
+      case 'copy': sg.splice(sel + 1, 0, JSON.parse(JSON.stringify(x))); sel++; break;
+      case 'del': sg.splice(sel, 1); sel = Math.min(sel, sg.length - 1); break;
+      case 'done': sel = -1; drawSong(); return;
+      case 'from': m.playFrom(sel); drawHead(); return;
+    }
+    songChanged();
+  });
+  edEl.addEventListener('change', (e) => {
+    const x = state.song[sel]; if (!x || !e.target.matches('select[data-j]')) return;
+    x.p[+e.target.dataset.j] = +e.target.value; songChanged();
+  });
+  edEl.addEventListener('input', (e) => {
+    const x = state.song[sel]; if (!x || !e.target.matches('.secname')) return;
+    x.name = e.target.value;
+    const b = lineEl.querySelector(`.sec[data-i="${sel}"] b`); if (b) b.textContent = x.name || 'Part ' + (sel + 1);
+    m.changed(me);
+  });
+  body.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => { m.setMode(b.dataset.m); drawSong(); drawHead(); drawTracks(); }));
+  $('.loop').addEventListener('change', (e) => { state.loop = e.target.checked; m.changed(me); });
+  $('.songsel').addEventListener('change', (e) => {
+    const name = e.target.value; e.target.value = '';
+    if (name && m.loadSong(name)) { sel = -1; drawAll(); clearTimeout(undoT); undoT = setTimeout(() => { m.dropUndo(); if (body.isConnected) $('.undo').hidden = true; }, 30000); }
+  });
+  let undoT = 0;
+  $('.undob').addEventListener('click', () => { m.undoLoad(); sel = -1; drawAll(); });
+
   const trackOf = (el) => { const d = el.closest('.trk'); return d ? +d.dataset.i : -1; };
 
   // painting steps: the first press picks the value, dragging over others gives them the same
@@ -256,7 +534,7 @@ export function mountDrums(body, m, S, opts) {
     const i = trackOf(s), t = pat().tracks[i], k = +s.dataset.k;
     paint = (t.steps[k] + 1) % 3;
     setStep(i, k, paint, s);
-    if (paint && !m.playing) m.play(t.id, { gain: t.vol * (paint === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch });
+    if (paint && !m.playing) m.play(t.id, { gain: t.vol * (paint === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch, verb: t.verb });
   });
   // follow the pointer itself (touch keeps its events on the first step, so ask what is under it)
   const onMove = (e) => {
@@ -284,8 +562,8 @@ export function mountDrums(body, m, S, opts) {
       case 'mute': t.mute = !t.mute; break;
       case 'solo': t.solo = !t.solo; break;
       case 'remove': tr.splice(i, 1); open = open === i ? -1 : open > i ? open - 1 : open; break;
-      case 'hear': m.play(t.id, { gain: t.vol, pan: t.pan, pitch: t.pitch }); return;
-      case 'rand': { const p = busy(t.id); t.steps = t.steps.map((_, k) => (Math.random() < p * (k % 4 === 0 ? 1.6 : 1) ? (Math.random() < 0.2 ? 2 : 1) : 0)); break; }
+      case 'hear': m.play(t.id, { gain: t.vol, pan: t.pan, pitch: t.pitch, verb: t.verb }); return;
+      case 'rand': { const p = busy(t.id), st = startsOf(pat().sig); t.steps = t.steps.map((_, k) => (Math.random() < p * (st.has(k) ? 1.6 : 1) ? (Math.random() < 0.2 ? 2 : 1) : 0)); break; }
       case 'wipe': t.steps.fill(0); break;
       case 'dup': if (tr.length < MAX_TRACKS) { tr.splice(i + 1, 0, JSON.parse(JSON.stringify(t))); open = i + 1; } break;
       case 'up': [tr[i - 1], tr[i]] = [tr[i], tr[i - 1]]; open = i - 1; break;
@@ -298,6 +576,7 @@ export function mountDrums(body, m, S, opts) {
     const t = pat().tracks[i], v = +e.target.value;
     if (e.target.matches('.tvol')) t.vol = v;
     else if (e.target.matches('.tpan')) t.pan = v;
+    else if (e.target.matches('.tverb')) t.verb = v;
     else if (e.target.matches('.tpitch')) { t.pitch = v; e.target.nextElementSibling.textContent = (v > 0 ? '+' : '') + v; }
     m.changed(me);
   });
@@ -306,38 +585,44 @@ export function mountDrums(body, m, S, opts) {
     const i = trackOf(e.target); if (i < 0) return;
     const t = pat().tracks[i];
     if (e.target.matches('.tsound')) { t.id = e.target.value; m.preload(); changed(); }
-    if (!m.playing) m.play(t.id, { gain: t.vol, pan: t.pan, pitch: t.pitch });
+    if (!m.playing) m.play(t.id, { gain: t.vol, pan: t.pan, pitch: t.pitch, verb: t.verb });
   });
 
   $('.add').addEventListener('click', () => {
     const tr = pat().tracks; if (tr.length >= MAX_TRACKS) return;
-    tr.push(T($('.addsel').value)); open = tr.length - 1; m.preload(); changed();
+    tr.push(fixTrack(T($('.addsel').value), lenOf(pat().sig))); open = tr.length - 1; m.preload(); changed();
     tracksEl.lastElementChild?.scrollIntoView({ block: 'nearest' });
   });
   $('.addsel').addEventListener('change', (e) => m.play(e.target.value));
   $('.clear').addEventListener('click', () => { pat().tracks.forEach((t) => t.steps.fill(0)); changed(); });
   $('.preset').addEventListener('change', (e) => {
     const p = PRESETS[e.target.value]; e.target.value = ''; if (!p) return;
-    pat().tracks = p.tracks(); open = -1;
+    const sig = p.sig || '4/4';
+    pat().sig = sig; pat().tracks = p.tracks().map((t) => fixTrack(t, lenOf(sig))); open = -1;
     if (p.tempo) { state.tempo = p.tempo; state.swing = p.swing; drawHead(); }
-    m.preload(); changed();
+    m.preload(); changed(); drawSong();
   });
-  $('.tempo').addEventListener('input', (e) => { state.tempo = +e.target.value; drawHead(); m.changed(me); });
+  $('.sig').addEventListener('change', (e) => { m.setSig(e.target.value); changed(); drawSong(); });
+  $('.pname').addEventListener('input', (e) => { pat().name = e.target.value.slice(0, 20); drawSlots(); m.changed(me); });
+  $('.tempo').addEventListener('input', (e) => { state.tempo = +e.target.value; drawHead(); drawSong(); m.changed(me); });
   $('.swing').addEventListener('input', (e) => { state.swing = +e.target.value; drawHead(); m.changed(me); });
   $('.keepsw').addEventListener('change', (e) => m.setKeep(e.target.checked));
-  body.querySelectorAll('.slot').forEach((b) => b.addEventListener('click', () => { m.pickSlot(+b.dataset.s); open = -1; changed(); }));
+  body.querySelectorAll('.slot').forEach((b) => b.addEventListener('click', () => { m.pickSlot(+b.dataset.s); changed(); }));
   $('.play').addEventListener('click', () => m.toggle());
 
-  function showNow(k) {
+  function showNow(k, slot) {
     body.querySelectorAll('.step.now').forEach((s) => s.classList.remove('now'));
-    if (k >= 0) body.querySelectorAll(`.step[data-k="${k}"]`).forEach((s) => s.classList.add('now'));
+    if (k >= 0 && slot === state.slot) body.querySelectorAll(`.step[data-k="${k}"]`).forEach((s) => s.classList.add('now'));
   }
+  const drawAll = () => { drawPads(); drawHead(); drawSong(); drawTracks(); };
   const off = m.listen({
     step: showNow,
-    play: () => drawHead(),
+    play: () => { drawHead(); drawSlots(); },
     keep: () => drawHead(),
     sound: (on) => { $('.mute').hidden = on; },
-    change: (src) => { if (src !== me) { drawPads(); drawHead(); drawTracks(); } },
+    // each bar: where the song is; the pattern on screen changes with it while it follows the song
+    bar: () => { showPos(); drawSlots(); if (drawn !== state.slot) drawTracks(); },
+    change: (src) => { if (src !== me) drawAll(); },
   });
 
   // keys: pads and Space, caught before the room's own keys (Q W E R A S D F would walk)
@@ -354,7 +639,7 @@ export function mountDrums(body, m, S, opts) {
   const onKeyUp = (e) => { if (body.isConnected && opts.active() && keyMap[e.key?.toLowerCase()] !== undefined) e.stopPropagation(); };
   addEventListener('keyup', onKeyUp, true);
 
-  drawPads(); drawHead(); drawTracks(); m.preload();
+  drawAll(); m.preload();
   m.shownIn(opts.name, true);
   return {
     onSound: (on) => { $('.mute').hidden = on; },
@@ -367,17 +652,17 @@ export function mountDrums(body, m, S, opts) {
     },
     paintThumb(g, x, y, w, h) {
       // the pattern itself, as lit squares
-      const tr = pat().tracks.slice(0, 8), rows = Math.max(4, tr.length), cw = (w - 20) / N, rh = Math.min(14, (h - 20) / rows);
-      for (let r = 0; r < rows; r++) for (let k = 0; k < N; k++) {
+      const tr = pat().tracks.slice(0, 8), n = lenOf(pat().sig), rows = Math.max(4, tr.length), cw = (w - 20) / n, rh = Math.min(14, (h - 20) / rows);
+      for (let r = 0; r < rows; r++) for (let k = 0; k < n; k++) {
         const v = tr[r]?.steps[k] || 0;
-        g.fillStyle = v ? KIT_COLOURS[kitOf(tr[r].id)] : (k === m.now ? '#5a5664' : '#3a3742'); g.globalAlpha = v === 1 ? 0.7 : 1;
+        g.fillStyle = v ? KIT_COLOURS[kitOf(tr[r].id)] : (k === m.now && m.nowSlot === state.slot ? '#5a5664' : '#3a3742'); g.globalAlpha = v === 1 ? 0.7 : 1;
         g.fillRect(x + 10 + k * cw, y + 10 + r * rh, cw - 2, rh - 3);
       }
       g.globalAlpha = 1;
     },
   };
 }
-export const KIT_COLOURS = { synth: '#9b7be0', 'lm-2': '#e9a54c', 'cr-78': '#5fbf77', keys: '#5aa6e0' };
+export const KIT_COLOURS = { synth: '#9b7be0', 'lm-2': '#e9a54c', 'cr-78': '#5fbf77', keys: '#5aa6e0', neon: '#e05aa6' };
 export { kitOf };
 
 // ---- the small player in the corner: shown while the beat plays and no view of it is open
@@ -394,19 +679,21 @@ export function createNowPlaying(m, opts) {
   const $ = (q) => el.querySelector(q);
   let held = false;      // stopped from here: stay, so it can be started again
   function draw() {
-    const show = (m.playing || held) && !m.shown;
+    const show = (m.playing || held) && !m.shown, st = m.state, p = m.pos;
     el.hidden = !show;
     el.classList.toggle('playing', m.playing);
     $('.np-play').textContent = m.playing ? 'Stop' : 'Play';
     $('.np-play').setAttribute('aria-label', m.playing ? 'Stop the beat' : 'Play the beat');
-    $('small').textContent = `Pattern ${'ABCD'[m.state.slot]} · ${m.state.tempo} bpm${m.playing ? '' : ' · stopped'}`;
+    $('b').textContent = st.mode === 'song' ? 'Drum machine · song' : 'Drum machine';
+    $('small').textContent = p ? `${st.song[p.i]?.name || 'Part ' + (p.i + 1)} · ${LETTERS[m.ps]} · ${st.tempo} bpm`
+      : `${st.mode === 'song' ? 'Song' : 'Pattern ' + LETTERS[st.slot]} · ${st.tempo} bpm${m.playing ? '' : ' · stopped'}`;
   }
   $('.np-play').addEventListener('click', () => { held = true; m.toggle(); draw(); });
   $('.np-open').addEventListener('click', () => { held = false; opts.open(); });
   $('.np-x').addEventListener('click', () => { held = false; m.stop(); draw(); });
   m.listen({
-    play: draw, shown: (s) => { if (s) held = false; draw(); }, change: draw,
-    step: (k) => { el.querySelectorAll('.np-beat i').forEach((d, i) => d.classList.toggle('on', k >= 0 && Math.floor(k / 4) === i)); },
+    play: draw, shown: (s) => { if (s) held = false; draw(); }, change: draw, bar: draw,
+    step: (k) => { const n = lenOf(m.playPat().sig); el.querySelectorAll('.np-beat i').forEach((d, i) => d.classList.toggle('on', k >= 0 && Math.floor((k / n) * 4) === i)); },
   });
   draw();
   return { el };

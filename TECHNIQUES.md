@@ -111,17 +111,36 @@ patch cable, videos, settings). Kept in localStorage.
   play pads while the panel is open.
 - Sixteen pads (keys 1-4, Q-R, A-F, Z-V); the first nine follow the chosen kit, the last seven are
   bass notes and chords.
-- A 16-step sequencer with up to 16 tracks per pattern and four patterns, A to D. Each track has its
-  sound, level, pan, tuning (±12 semitones), mute and solo. A step is off, on or loud; drag to paint.
+- A step sequencer with up to 16 tracks per pattern and eight patterns, A to H. Each track has its
+  sound, level, pan, tuning (±12 semitones), reverb, mute and solo. A step is off, on or loud; drag to paint.
   You can add, copy, move, randomise and remove tracks. Five grooves to start from. Switching
   pattern while playing waits for the end of the bar; an empty pattern starts as a copy.
+- Time signatures, per pattern: 4/4, 3/4, 5/4, 6/8 and 7/8. A step is always a sixteenth note, so
+  a bar is 16, 12, 20, 12 or 14 steps; the groups (`SIGS`) say where the beats fall (6/8 is 6+6,
+  7/8 is 4+4+6) and the grid leaves a gap between them. Changing a pattern's time cuts or pads its
+  rows. Grooves in 3/4, 6/8 and 7/8 show them off.
+- Song mode ("Play the song"): a line of sections, each a run of patterns played a number of times
+  (Intro = A then B, twice). The machine keeps its place (section, repeat, pattern) and moves on at
+  each bar's end; it loops or stops at the end. The screen follows the song unless you pick
+  another pattern to look at; the playing one has a green mark. "Play from here" jumps at the next
+  bar. Loading a song replaces all eight patterns, with one Undo for 30 seconds.
+- "Neon Rain" (the sample song, `neonRain()`): the Four on the floor groove grown into 80s night-drive
+  synthwave at 116 bpm in A minor, Am F C G with two chords a bar, LinnDrum kit with reverb on the
+  snare. Intro, Verse, Chorus (with a lead hook), Break (Dm Em, half time), Chorus, Outro: 36 bars,
+  1:14.
+- Synths (`sound.js voice()`): pads (three detuned saws, slow rise, filter closing), arpeggios (a
+  square pluck that steps up the chord one note per hit: root, third, fifth, octave) and a saw lead
+  with vibrato. Bass, pads and leads each act as one synth: a note holds until the next note of its
+  kind in the pattern, so a pad lasts its half bar. One shared reverb (a 2.2 s noise tail, darkened)
+  that any track can send to.
 - Timing: hits are planned 120 ms ahead on the audio clock (a 25 ms timer fills the window), so the
   beat holds steady even when the room is busy. Swing delays the off-beat 16ths by up to a third of
   a step.
 - Sounds: the coded kit in `sound.js` (now with level, pan and tuning per hit), plus two sampled drum
   machines in `sounds/`: LinnDrum LM-2 (29) and Roland CR-78 (17), public domain, 1.7 MB
   (`sounds/CREDITS.md`). Samples load when sound is on and a pattern or the pads need them.
-- Saved in localStorage as `studio-drums-v2`.
+- Saved in localStorage as `studio-drums-v3` (read from `v2` the first time, which becomes pattern
+  A to D in 4/4).
 
 ## phone.html
 On a phone (coarse pointer, small screen) `index.html` sends you to `phone.html`: a still of the room
@@ -133,6 +152,8 @@ clink, seed, a drawer, the monitor, the flight, the boot, the drum pad. Silent a
 pad's two sampled kits are the only recorded sounds.
 
 ## Mistakes fixed
+- The chord called "A minor" on the drum pad was A major (C sharp); it is named A major now, and a
+  real A minor took its place on the pads.
 - Headless Edge counts as a phone (coarse pointer), so two light bakes sat on `phone.html` for
   2½ hours each and saved nothing; a `?bake=` page now skips the phone redirect.
 - The panel's width is content-box: 660 px plus padding ran off narrow windows; it is 628 px now.

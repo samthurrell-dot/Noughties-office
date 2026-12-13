@@ -13,7 +13,7 @@ import { bakeLightCPU, imageToDataURL, LAYERS, layoutHash, SKY_SCALE } from './b
 import { perspective, lookAt, multiply, invert } from '../engine/mat4.js';
 import { createOS } from './os/os.js';
 import { createSound } from './sound.js';
-import { createDrumMachine, createNowPlaying, KIT_COLOURS, kitOf } from './os/drums.js';
+import { createDrumMachine, createNowPlaying, KIT_COLOURS, kitOf, LETTERS } from './os/drums.js';
 import { createLava } from './lava.js';
 import { buildProps, setLand } from './props.js';
 import { createWalker } from './walk.js';
@@ -108,12 +108,12 @@ function drawLaptop(t) {
 }
 // while the drum machine plays, the laptop shows its pattern and the step it is on
 function drawLaptopBeat() {
-  const g = lapCanvas.getContext('2d'), W = lapCanvas.width, H = lapCanvas.height, st = drums.state, now = drums.now;
+  const g = lapCanvas.getContext('2d'), W = lapCanvas.width, H = lapCanvas.height, st = drums.state, P = drums.playPat(), now = drums.nowSlot === drums.ps ? drums.now : -1, pos = drums.pos;
   g.fillStyle = '#1c1a21'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#26232c'; g.fillRect(0, 0, W, 26);
   for (let k = 0; k < 3; k++) { g.fillStyle = ['#e0645a', '#e9b44c', '#5fbf77'][k]; g.beginPath(); g.arc(14 + k * 16, 13, 5, 0, 7); g.fill(); }
-  g.fillStyle = '#ece8f2'; g.font = '600 14px system-ui, sans-serif'; g.fillText(`Pattern ${'ABCD'[st.slot]}  ·  ${st.tempo} bpm`, 66, 18);
-  const tr = st.slots[st.slot].tracks.slice(0, 9), x0 = 16, y0 = 40, cw = (W - x0 * 2) / 16, rh = Math.min(30, (H - y0 - 12) / Math.max(4, tr.length));
+  g.fillStyle = '#ece8f2'; g.font = '600 14px system-ui, sans-serif'; g.fillText(`${pos ? (st.song[pos.i]?.name || 'Part ' + (pos.i + 1)) + '  ·  ' : ''}Pattern ${LETTERS[drums.ps]}  ·  ${st.tempo} bpm`, 66, 18);
+  const tr = P.tracks.slice(0, 9), x0 = 16, y0 = 40, cw = (W - x0 * 2) / (tr[0]?.steps.length || 16), rh = Math.min(30, (H - y0 - 12) / Math.max(4, tr.length));
   if (now >= 0) { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x0 + now * cw, y0 - 4, cw, rh * Math.max(4, tr.length) + 4); }
   tr.forEach((t, r) => t.steps.forEach((v, k) => {
     g.globalAlpha = v ? (v === 2 ? 1 : 0.65) : 1;
@@ -319,7 +319,7 @@ function frame(ms) {
   const ms_ = monitorState(t);
   if (ms_.on > 0 && !os.drawnOnce) { os.drawDesktop(monCanvas); R.upload('monitor', monCanvas, true); }
   if (os.dirty) { os.drawDesktop(monCanvas); R.upload('monitor', monCanvas, true); }
-  const lapKey = drums.playing ? `beat${drums.now}` : Math.floor(t * 8);
+  const lapKey = drums.playing ? `beat${drums.ps}:${drums.now}` : Math.floor(t * 8);
   if (lapKey !== lastLap) { lastLap = lapKey; drawLaptop(t); R.upload('laptop', lapCanvas, true); }
   if (Math.floor(t * 12) !== lastArc) { lastArc = Math.floor(t * 12); drawArcade(t); R.upload('arcade', arcCanvas, true); }
   if (t >= MON_AT && !monFlickerSeed) { monFlickerSeed = 1.7; sound.play('monitor'); }

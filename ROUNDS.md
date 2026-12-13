@@ -80,3 +80,19 @@ carry on after leaving it, with a good control to switch that on or off.
   player's Stop, Play, Open and × work; W plays a pad rather than walking; Esc closes from the switch.
 - **Three weakest now:** the desk machine's pads do not light up in time; still one bar of 16 steps;
   not heard by Sam yet.
+
+## Round 5: time signatures, songs and "Neon Rain" (13 Dec 2026)
+Sam asked for several time signatures, a way to move between patterns on their own to make a whole
+song, and a sample song from the four-on-the-floor groove: 80s cyberpunk, between night-city
+darksynth and Miami neon.
+- **What changed:** a time signature per pattern (4/4, 3/4, 5/4, 6/8, 7/8); eight patterns with
+  names; song mode with sections you name, fill with patterns, repeat, move, copy and jump to; loop
+  or stop at the end; synth pads, arpeggios and leads; a reverb send per track; "Neon Rain", a 36-bar
+  synthwave song; three grooves in odd times.
+- **Checked:** in the browser, in the desk panel and the Studio OS window: the song plays through all
+  six sections and loops (levels measured per section: chorus loudest, intro and outro about 10 dB
+  under, nothing silent); jumping, looking at another pattern while the song plays, 7/8 (14 steps,
+  beats at 4 and 8), repeats changing the length, the song stopping at its end with Loop off, and
+  pattern mode unchanged.
+- **Three weakest now:** not heard by ear (only measured); a song's patterns are one bar each, so a
+  four-chord line takes two patterns; no WAV export yet.
