@@ -9,7 +9,7 @@
 import { buildRoom, MONITOR, LAMP, ARCADE_SCREEN, LAVA } from './room.js';
 import { buildGeometry, pickRay } from './geometry.js';
 import { createRenderer } from './render.js';
-import { bakeLightCPU, imageToDataURL, LAYERS, layoutHash } from './bake.js';
+import { bakeLightCPU, imageToDataURL, LAYERS, layoutHash, SKY_SCALE } from './bake.js';
 import { perspective, lookAt, multiply, invert } from '../engine/mat4.js';
 import { createOS } from './os/os.js';
 import { createSound } from './sound.js';
@@ -64,11 +64,12 @@ async function prepareLight() {
     loadEl.textContent = 'Baking the light…';
     const res = await bakeLightCPU(R.gl, geo, R.vao, { samples: BAKE, onProgress: (f) => { loadEl.textContent = `Baking the light… ${Math.round(f * 100)} %`; }, onStage: (t) => { loadEl.textContent = t + '…'; } });
     for (const k of LAYERS) R.upload(k, res[k]);
-    window.__bake = { ms: res.ms, samples: res.samples, texels: res.texels, hash: res.hash, png: (k) => imageToDataURL(res[k]) };
+    window.__bake = { skyScale: SKY_SCALE, ms: res.ms, samples: res.samples, texels: res.texels, hash: res.hash, png: (k) => imageToDataURL(res[k]) };
     return;
   }
   let info = null;
   try { info = await (await fetch('bake/layout.json')).json(); } catch (e) { /* no bake yet */ }
+  skyBaked = info && info.skyScale ? info.skyScale : 1;
   if (!info || info.hash !== window.__geo.hash) console.warn('The baked light was made for another layout: re-bake (see TECHNIQUES.md).', info && info.hash, window.__geo.hash);
   const imgs = await Promise.all(LAYERS.map((k) => loadImage('bake/' + k + '.png').catch(() => new ImageData(1, 1))));
   LAYERS.forEach((k, i) => R.upload(k, imgs[i]));
@@ -246,6 +247,12 @@ addEventListener('resize', resize);
 resize();
 const T0 = performance.now() / 1000;
 const MON_AT = 1.1;
+// the baked sky layer comes out about ten times weaker, next to the baked sun, than daylight is
+// (measured on the floor by the window and in the sun patch); scale it up here rather than re-bake
+// daylight wants about 8 times the neutral sky of the first bakes; newer bakes store it that much
+// stronger already (layout.json skyScale), so only the rest is made up here
+let skyBaked = SKY_SCALE;
+const skyGain = () => +(q.get('skygain') || 8) / skyBaked;
 let shownAt = null, monFlickerSeed = 0, ready = false, lastLap = -1, lastArc = -1, skyState = sky.state(), skyAt = -10;
 function monitorState(t) {
   const s = t - MON_AT;
@@ -290,8 +297,8 @@ function frame(ms) {
   if (t >= MON_AT && !monFlickerSeed) { monFlickerSeed = 1.7; sound.play('monitor'); }
   const t0 = performance.now();
   R.draw({
-    vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: S.exposure, sky: 1.0,
-    lamp: light.lamp, lampC: [light.lamp, light.lamp, light.lamp], skyC: S.skyC, sunC: S.sunC,
+    vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: S.exposure, sky: 1 - 0.45 * S.day,   // the view outside, toned down by day so it keeps its colour
+    lamp: light.lamp, lampC: [light.lamp, light.lamp, light.lamp], skyC: S.skyC.map((x) => x * skyGain()), sunC: S.sunC,
     lavaC: lava.light(t), drawLava: lava.draw,
     mon: ms_.light, monTint: [1, 1, 1], monOn: ms_.on, monOpen: ms_.open, monBright: 1.0, arcadeOn: 1,
     outside: { uSunDir: S.sunDir, uDay: S.day, uGolden: S.golden, uCloud: S.cloud, uRain: S.rain, uSnow: S.snow, uSkyTint: S.skyC, uFeedZ: ROOM.z0 - 0.095, ...feeder.uniforms() },

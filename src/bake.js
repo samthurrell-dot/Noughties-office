@@ -16,6 +16,8 @@ import { BAKE_VS, GBUF_FS, RANGE } from './shaders.js';
 import { primTexture } from './geometry.js';
 import { LIGHTS, MONITOR, WINDOW, ROOM } from './room.js';
 
+// the sky layer is baked this many times stronger than the neutral sky (see bakeworker skyL)
+export const SKY_SCALE = 8;
 export const LAYERS = ['lamps', 'sky', 'sun', 'mon', 'lava'];
 export const LIGHT = { mon: [1.25, 1.4, 1.65], ground: 1.0 };
 
@@ -62,6 +64,7 @@ export function lightSettings() {
     sun: LIGHTS.sun, ground: LIGHT.ground,
     // the opening, just outside the frame (the reveals and the bars shade it)
     window: { x0: W.x0, x1: W.x1, y0: W.y0, y1: W.y1, z: ROOM.z0 - 0.125 },
+    skyScale: SKY_SCALE,
     mon: { c: M.c, L: LIGHT.mon, size: [M.w * 0.98, M.h * 0.94] },
     lava: LIGHTS.lava,
   };

@@ -40,6 +40,12 @@ Web Workers (one per core) trace every texel against the room's primitives, with
   `python tools/cdp.py "http://127.0.0.1:8614/?bake=16&weather=clear&t=3" --size 960x540 --timeout 9000 --wait "window.__bake ? 1 : 0" --step "eval:$(cat tools/save-bake.js)"`.
   It writes `bake/<layer>.png` and `bake/layout.json` (the layout hash it was made for; the page warns
   in the console when the room has changed since). It uses every core: the PC is slow meanwhile.
+  The 16-sample bake of 13 Dec took 45 minutes.
+- **Daylight level:** the first full bake's sky layer came out about ten times too weak next to the
+  sun (measured: 0.018 on the floor by the window against 1.1 in the sun patch), and dim layers lose
+  detail in 8 bits. The page now scales it up 8× (`?skygain=` to try others), and new bakes store
+  the sky 8× stronger (`SKY_SCALE`, saved as `skyScale` in layout.json) so the page divides it back.
+  By day the view outside is toned down (×0.55) so it keeps its colour next to the room.
 
 ## src/props.js – the snapshot, made solid
 Built from `data/snapshot-<date>.json`: books on the shelves (named ones with printed spines among
@@ -106,4 +112,6 @@ clink, seed, a drawer, the monitor, the flight, the boot, the drum pad. Silent a
   Wada game is now `wada-game.js`.
 - The glide's finishing callback read the glide after clearing it, so panels never opened.
 - The tent calendar's date was printed on the face turned away from the chair.
+- The arcade's picture sat 5 cm behind its solid bezel: the screen quad can now sit apart from its
+  lid (`screenOut`, `screenTilt`), which does not change the baked layout.
 - An author `display` rule undid the `hidden` attribute: the page has `[hidden] { display: none !important }`.

@@ -362,7 +362,7 @@ export function buildRoom() {
   ar([0, 1.66, 0.12], [0.62, 0.17, 0.06], [0.95, 0.8, 0.5], MAT.marquee, { glow: 0, host: 'marquee' });
   ar([0, 1.88, -0.02], [0.66, 0.06, 0.72], cab, MAT.paint, { faces: '+y +z' });
   ar([0, 1.27, 0.13], [0.6, 0.48, 0.04], [0.03, 0.03, 0.035], MAT.plastic, { faces: '+z', prim: false });
-  add({ kind: 'panel', c: ARCADE_SCREEN.c, w: ARCADE_SCREEN.w + 0.02, h: ARCADE_SCREEN.h + 0.02, tilt: ARCADE_SCREEN.tilt, rot: ARCADE_SCREEN.rotY, col: [0.02, 0.02, 0.025], mat: MAT.plastic, density: 200, screen: 'arcade', pick: 'arcade' });
+  add({ kind: 'panel', c: ARCADE_SCREEN.c, w: ARCADE_SCREEN.w + 0.02, h: ARCADE_SCREEN.h + 0.02, tilt: ARCADE_SCREEN.tilt, rot: ARCADE_SCREEN.rotY, col: [0.02, 0.02, 0.025], mat: MAT.plastic, density: 200, screen: 'arcade', pick: 'arcade', screenOut: 0.053, screenTilt: 0 });
   // a joystick and buttons on the deck
   rod(arcadeAt([-0.13, 1.0, 0.18]), arcadeAt([-0.13, 1.08, 0.2]), 0.007, [0.1, 0.1, 0.1], MAT.steel, { pick: 'arcade' });
   sph(arcadeAt([-0.13, 1.09, 0.2]), 0.02, [0.75, 0.12, 0.1], MAT.plastic, { density: 400, pick: 'arcade' });

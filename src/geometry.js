@@ -158,7 +158,10 @@ function panelParts(p) {
   const fix = (m) => { const out = xform({ ...m, pos: m.pos.map((q, i) => q - c[i % 3]), nrm: m.nrm }, R, c); return out; };
   for (const ch of charts) ch.mesh = fixWinding(fix(ch.mesh));
   const sw = p.w - 0.02, sh = p.h - 0.02;
-  const scr = fixWinding(xform(quad([-sw / 2, -sh / 2, 0.0], [sw, 0, 0], [0, sh, 0], [0, 0, 1]), R, p.c));
+  // the picture can sit apart from the lid (the arcade's sits upright, just proud of its bezel)
+  const Rs = p.screenTilt !== undefined ? compose(rotY(p.rot), rotX(p.screenTilt)) : R;
+  const sc = v.add(p.c, apply(Rs, [0, 0, p.screenOut || 0]));
+  const scr = fixWinding(xform(quad([-sw / 2, -sh / 2, 0.0], [sw, 0, 0], [0, sh, 0], [0, 0, 1]), Rs, sc));
   return { charts, screen: scr };
 }
 // a free lathe (the dust sheet): a profile [r, y] from y = 0 up, turned round c; `wobble` adds folds

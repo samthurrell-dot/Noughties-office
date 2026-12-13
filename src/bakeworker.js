@@ -148,7 +148,8 @@ function lightAt(po, q, n, I, area, ceN, out, o) {
 }
 // the neutral sky the bake uses (the page tints it for the hour and the weather): brighter
 // overhead, like an overcast sky, and a dim ground below the horizon
-function skyL(dy) { return dy > 0 ? (1 + 2 * dy) / 3 : 0.3 * L.ground; }
+// (stored SKY_SCALE times stronger, so the 8-bit layer keeps its detail; the page divides it back)
+function skyL(dy) { return (dy > 0 ? (1 + 2 * dy) / 3 : 0.3 * L.ground) * L.skyScale; }
 // The room's lamps (bulbs, shades, LED strips) are many lights: each call picks one of them,
 // more often the stronger ones, and divides by the chance it had (one shadow ray, not seven).
 let LAMPS, LCDF;
