@@ -41,6 +41,9 @@ Written 7–13 Dec 2026 (Opus 5.5) from `docs/ideas.md`. Open questions in the n
 - Leave out family history, the house histories, anything about other people, prices and where things were bought.
 - Link only to public pages (GitHub Pages, Netlify). Claude artifact and chat links are private: show the entry without a link.
 
-## Still needed from Sam
-- Which Disney parks he has been to (the map shows them all as still to go until told).
-- Links for Wallhold, Undergrowth, Chivereen and Rufus if any are public.
+## Answered by Sam (13 Dec 2026)
+- Disney parks visited: Disneyland Paris and Walt Disney World (green pins).
+- Game links: none of Wallhold, Undergrowth, Chivereen or Rufus is public yet. Wallhold and Rufus
+  are private Claude artifacts; Undergrowth (the Bug RPG) and Chivereen (the DnD map) are only on
+  Sam's PC. Their boxes stay without links until one is published. "More or less?" now links to
+  its playable page.

@@ -47,7 +47,7 @@
     "Games"
    ],
    "week": "2026-09-28",
-   "link": "https://github.com/samthurrell-dot/uk-specimens"
+   "link": "https://samthurrell-dot.github.io/uk-specimens/"
   },
   {
    "n": 4,
@@ -405,7 +405,7 @@
    "name": "More or less?",
    "kind": "UK museum specimens, higher or lower",
    "state": "In progress",
-   "link": "https://github.com/samthurrell-dot/uk-specimens",
+   "link": "https://samthurrell-dot.github.io/uk-specimens/",
    "colour": "#b08a2e"
   },
   {
@@ -1912,42 +1912,42 @@
     "where": "Anaheim, California",
     "lat": 33.81,
     "lon": -117.92,
-    "visited": null
+    "visited": false
    },
    {
     "name": "Walt Disney World",
     "where": "Orlando, Florida",
     "lat": 28.39,
     "lon": -81.56,
-    "visited": null
+    "visited": true
    },
    {
     "name": "Disneyland Paris",
     "where": "Marne-la-Vallée, France",
     "lat": 48.87,
     "lon": 2.78,
-    "visited": null
+    "visited": true
    },
    {
     "name": "Tokyo Disney Resort",
     "where": "Urayasu, Japan",
     "lat": 35.63,
     "lon": 139.88,
-    "visited": null
+    "visited": false
    },
    {
     "name": "Hong Kong Disneyland",
     "where": "Lantau Island, Hong Kong",
     "lat": 22.31,
     "lon": 114.04,
-    "visited": null
+    "visited": false
    },
    {
     "name": "Shanghai Disney Resort",
     "where": "Pudong, Shanghai",
     "lat": 31.14,
     "lon": 121.66,
-    "visited": null
+    "visited": false
    }
   ],
   "trips": [

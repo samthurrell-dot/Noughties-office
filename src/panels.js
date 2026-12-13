@@ -253,7 +253,7 @@ export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sk
     },
     counter() { return ['plaque', `<h2>${String(visits).padStart(6, '0')}</h2><p>Your visits to this room, counted on this computer. Every homepage had one.</p>`]; },
     arcade() {
-      const games = [['Bunker Billionaire', 'https://samthurrell-dot.github.io/Fable-test/builds/16-bunker-billionaire/'], ['Wada you know about colour?', 'https://wada-quiz.netlify.app/'], ['Echoes Among the Stars', 'https://samthurrell-dot.github.io/Echoes-among-stars/'], ['Wind-up derby', 'https://samthurrell-dot.github.io/Fable-test/builds/01-wind-up-derby/']];
+      const games = [['Bunker Billionaire', 'https://samthurrell-dot.github.io/Fable-test/builds/16-bunker-billionaire/'], ['Wada you know about colour?', 'https://wada-quiz.netlify.app/'], ['Echoes Among the Stars', 'https://samthurrell-dot.github.io/Echoes-among-stars/'], ['More or less?', 'https://samthurrell-dot.github.io/uk-specimens/'], ['Wind-up derby', 'https://samthurrell-dot.github.io/Fable-test/builds/01-wind-up-derby/']];
       return ['arcade', `<h2>INSERT COIN</h2><p>Games you can play now. Each opens in a new tab.</p><ul class="ring">${games.map(([t, h]) => `<li>${link(h, t)}</li>`).join('')}</ul><p class="small">A full MAME cabinet is on the idea board.</p>`];
     },
     lava() {
@@ -279,7 +279,7 @@ export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sk
     map() {
       const M = snap.map;
       return ['map', `<h2>Places</h2><h3>Disney parks</h3><ul>${M.parks.map((p) => `<li>${p.visited ? '✓' : '○'} ${esc(p.name)} <span class="small">${esc(p.where)}</span></li>`).join('')}</ul>
-        <p class="small">Which ones have been visited is not in the snapshot yet, so every pin is red for now.</p><h3>Trips</h3><ul>${M.trips.map((t) => `<li>${esc(t.name)}, ${esc(t.where)} <span class="small">${esc(t.note)}</span></li>`).join('')}</ul>`];
+        <p class="small">${M.parks.filter((p) => p.visited).length} of ${M.parks.length} visited: green pins on the map, red for the ones still to go.</p><h3>Trips</h3><ul>${M.trips.map((t) => `<li>${esc(t.name)}, ${esc(t.where)} <span class="small">${esc(t.note)}</span></li>`).join('')}</ul>`];
     },
     chips() {
       const w = index.wada;

@@ -20,5 +20,5 @@ Last updated: 13 Dec 2026
 - Frame every close view at a few window sizes; check Tab tour and M list end to end.
 - Snow/rain/night stills; tune the daylight exposure against the bake.
 - A new still for `share/og.jpg` and the phone page.
-- From Sam: which Disney parks he has been to (the map pins are all red), and public links for
-  Wallhold, Undergrowth, Chivereen and Rufus if any.
+- Map pins: Paris and Orlando visited (done). Wallhold, Undergrowth, Chivereen and Rufus have no
+  public page yet (see docs/plan.md); add a link to the snapshot when one is published.
