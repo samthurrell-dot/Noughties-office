@@ -10,6 +10,10 @@
 <meta property="og:image" content="share/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="share/icon.png">
+<script>
+  // a phone or a small touch screen: the room needs a mouse and keys, so show the list instead
+  if (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820 && !/[?&]desktop=1/.test(location.search)) location.replace('phone.html');
+</script>
 <style>
   [hidden] { display: none !important; }   /* author display rules must not undo hidden (the boot screen stayed up) */
   :root { --accent: #e9a54c; }
@@ -75,7 +79,7 @@
   #panel.plaque { background: linear-gradient(135deg, #c8a050, #e8c878 50%, #a88030); color: #3a2808; } #panel.plaque a { color: #3a2808; }
   #panel.arcade { background: #05040a; color: #ffcc33; font-family: "Courier New", monospace; } #panel.arcade a { color: #ff5a8a; } #panel.arcade h2 { font-family: "Courier New", monospace; } #panel.arcade .x { background: #ffcc33; color: #05040a; }
   #panel.lava { background: linear-gradient(#2a1830, #1a1420); color: #f4e4f0; } #panel.lava .small { color: #c4aabc; } #panel.lava .x, #panel.lava .act { background: #f4e4f0; color: #1a1420; }
-  #panel .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 14px; }
+  #panel .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px 8px; margin: 10px 0 24px; }
   #panel .swatches button { height: 70px; border: 2px solid rgba(255,255,255,.25); border-radius: 30px 30px 10px 10px; cursor: pointer; position: relative; }
   #panel .swatches span { position: absolute; left: 0; right: 0; bottom: -18px; font-size: 11px; color: #c4aabc; }
   #panel.lava label { display: inline-flex; gap: 6px; align-items: center; margin: 14px 14px 0 0; } #panel input[type=color] { width: 44px; height: 30px; border: 0; padding: 0; background: none; }

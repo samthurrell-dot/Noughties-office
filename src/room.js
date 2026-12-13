@@ -174,7 +174,7 @@ export function buildRoom() {
   // a mug
   cyl([DX + 0.5, DY + 0.05, DZ + 0.25], 0.042, 0.1, [0.78, 0.76, 0.72], MAT.plastic, { density: 280 });
   // the build ledger: a cloth-bound notebook, shut, by the keyboard
-  box([DX - 0.6, DY + 0.012, DZ + 0.16], [0.17, 0.022, 0.23], [0.15, 0.24, 0.3], MAT.book, { density: 260, rot: 0.2, pick: 'ledger' });
+  box([DX - 0.6, DY + 0.012, DZ + 0.16], [0.17, 0.022, 0.23], [0.15, 0.24, 0.3], MAT.book, { density: 260, rot: 0.2, pick: 'ledger', host: 'ledger' });
   box([DX - 0.6, DY + 0.012, DZ + 0.16], [0.16, 0.018, 0.226], [0.9, 0.87, 0.8], MAT.paper, { density: 200, rot: 0.2, faces: '+x -x -z', pick: 'ledger', prim: false });
   // a little tent calendar at the front left of the desk (its face is a prop)
   add({ kind: 'prism', c: [DX - 0.78, DY, DZ + 0.2], w: 0.11, h: 0.09, d: 0.13, col: [0.92, 0.9, 0.85], mat: MAT.paper, density: 300, pick: 'calendar', rot: 0.5 });

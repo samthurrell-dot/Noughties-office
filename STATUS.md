@@ -3,14 +3,22 @@
 Last updated: 13 Dec 2026
 
 ## Done
-- [x] Copied build 05 ("The studio") from Fable-test as it was on its `main` branch (v1 + round 1): a studio at dusk with baked light, work on the shelves, and Studio OS on the monitor. Links to the other builds now point at the Fable-test site; the print above the desk is `share/tree-print.jpg`.
-- [x] Sam's notes copied to `docs/ideas.md`.
+- [x] Copied build 05 ("The studio") from Fable-test (`main` here is that copy and runs).
+- [x] Sam's notes in `docs/ideas.md`; the plan in `docs/plan.md`.
+- [x] **`wip/room` branch** (round 2): the walkable room. Four walls of things (`src/room.js`), five
+  baked light layers, props from the snapshot (`src/props.js`), walking (`src/walk.js`), a panel for
+  each thing (`src/panels.js`), the lava lamp with colours (`src/lava.js`), sky and weather for the
+  hour (`src/sky.js`), the window feeder (`src/feeder.js`), a phone page (`phone.html`).
+  Checked in the browser with flat light: every wall, the panels, the lava colours, the feeder.
 
 ## In progress
-- **`wip/room` branch:** the first step towards the walkable room: `src/room.js` rewritten as four walls of objects (bookcase, bar, plan chest and paint chips, map, games shelf, arcade cabinet, pinboard, dust sheet, plaque, door and light switch, guestbook and counter, idea board, sill for plants), with named surfaces (`host`) for snapshot props and four light layers (lamps, sky, sun, monitor). The rest of the code does not use it yet, so that branch does not run. Plan: `docs/plan.md`.
+- The full light bake (16 samples) runs in headless Edge (see TECHNIQUES.md); the PNGs in `bake/`
+  are an old 1-sample test until it lands. When it does: look at the room by day, at dusk and at
+  night, then merge `wip/room` into `main` and push.
 
 ## Next
-- Geometry: a `lathe` part kind, record `host` faces, walk-blocking footprints.
-- Bake: four layers in the worker and the page; re-bake.
-- Walking camera, inspect views, props from a dated snapshot, panels per object.
-- Window: time of day, weather, the bird feeder.
+- Frame every close view at a few window sizes; check Tab tour and M list end to end.
+- Snow/rain/night stills; tune the daylight exposure against the bake.
+- A new still for `share/og.jpg` and the phone page.
+- From Sam: which Disney parks he has been to (the map pins are all red), and public links for
+  Wallhold, Undergrowth, Chivereen and Rufus if any.

@@ -15,7 +15,7 @@ const V = (eye, at, fov = 50) => ({ eye, at, fov });
 const VIEWS = {
   desk: V([-0.3, 1.38, -0.7], [-0.35, 0.95, -1.8], 52),
   ledger: V([-0.78, 1.15, -1.12], [-0.95, 0.74, -1.56], 46),
-  calendar: V([-0.86, 1.02, -1.2], [-1.13, 0.79, -1.52], 40),
+  calendar: V([-0.66, 1.02, -1.33], [-1.13, 0.79, -1.52], 40),
   paper: V([0.28, 1.12, -1.2], [0.31, 0.75, -1.6], 44),
   laptop: V([0.14, 1.12, -1.15], [0.36, 0.9, -1.62], 44),
   shelf: V([-1.55, 1.45, -0.95], [-1.82, 1.42, -2.1], 50),
@@ -102,7 +102,7 @@ function hueOf(hex) {
   return { h: (h * 60 + 360) % 360, s: mx ? d / mx : 0, l: (mx + mn) / 2 };
 }
 
-export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sky, visits, onClose, enterOS }) {
+export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sky, feeder, visits, onClose, enterOS }) {
   const el = document.getElementById('panel'), listEl = document.getElementById('list');
   let openId = null, pickCb = () => {};
   function show(cls, html, after) {
@@ -181,8 +181,9 @@ export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sk
       const B = snap.birds;
       return ['window', `<h2>Out of the window</h2><p class="big">${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} in Stockport · ${esc(S.label)}${S.temp != null ? ', ' + Math.round(S.temp) + '°C' : ''}</p>
         <p class="small">${S.fetched ? 'The weather is live, from Open-Meteo.' : 'The weather service did not answer, so the sky stays clear.'} The light in the room follows the sun.</p>
-        <h3>The bird feeder</h3><p>Birds most often recorded within about 10 km, 2023 to 2026. The ones that come to feeders visit when there is seed out.</p>
-        <button class="act" id="seed">Put seed out</button>
+        <h3>The bird feeder</h3><p>${S.day < 0.35 ? 'The birds are roosting: come back in daylight.' : feeder.visitors().length ? 'At the feeder now: <b>' + feeder.visitors().map(esc).join(', ') + '</b>.' : 'Nobody at the feeder just now.'} ${feeder.seed > 0.02 ? 'There is seed out.' : 'The feeder is empty.'}</p>
+        <p class="small">Visitors come from the birds most often recorded within about 10 km, 2023 to 2026, the commoner ones more often.</p>
+        <button class="act" id="seed">${feeder.seed > 0.02 ? 'Top up the seed' : 'Put seed out'}</button>
         <ol class="birds">${B.top.map((b) => `<li>${esc(b.name)}${b.records ? ` <span class="small">${b.records.toLocaleString('en-GB')}</span>` : ''}</li>`).join('')}</ol><p class="small">${esc(B.source)} (GBIF).</p>`,
       (e) => e.querySelector('#seed').addEventListener('click', () => { window.dispatchEvent(new CustomEvent('room:seed')); sound.play('seed'); e.querySelector('#seed').textContent = 'Seed is out'; })];
     },

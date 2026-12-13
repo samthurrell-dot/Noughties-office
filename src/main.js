@@ -17,6 +17,8 @@ import { createLava } from './lava.js';
 import { buildProps, setLand } from './props.js';
 import { createWalker } from './walk.js';
 import { createSky } from './sky.js';
+import { createFeeder } from './feeder.js';
+import { ROOM } from './room.js';
 import { createPanels, OBJECTS, viewFor, titleFor } from './panels.js';
 
 const q = new URLSearchParams(location.search);
@@ -46,6 +48,7 @@ const os = createOS({ sound, onLeave: () => leaveOS() });
 const lava = createLava(R.gl);
 const walker = createWalker();
 const sky = createSky();
+const feeder = createFeeder(snap);
 const allPrims = geo.prims.concat(geo.propPrims);
 window.__geo = { charts: geo.charts, used: geo.atlasUsedRows, prims: geo.prims.length, props: geo.propPrims.length, tris: geo.idx.length / 3, hash: layoutHash(geo) };
 
@@ -142,7 +145,7 @@ function toggleLamps() { light.lampTarget = light.lampTarget > 0.5 ? 0 : 1; soun
 
 // ---- the panels (one for each thing)
 const panels = createPanels({
-  snap, index: props.index, snapshots: index.snapshots, snapDate, sound, lava, sky, visits,
+  snap, index: props.index, snapshots: index.snapshots, snapDate, sound, lava, sky, feeder, visits,
   onClose: () => walker.back(),
   enterOS,
 });
@@ -278,6 +281,7 @@ function frame(ms) {
   const S = skyState;
   light.lamp += (light.lampTarget - light.lamp) * (1 - Math.exp(-dt * 14));
   lava.step(t, dt);
+  feeder.step(dt, S.day);
   const ms_ = monitorState(t);
   if (ms_.on > 0 && !os.drawnOnce) { os.drawDesktop(monCanvas); R.upload('monitor', monCanvas, true); }
   if (os.dirty) { os.drawDesktop(monCanvas); R.upload('monitor', monCanvas, true); }
@@ -290,7 +294,7 @@ function frame(ms) {
     lamp: light.lamp, lampC: [light.lamp, light.lamp, light.lamp], skyC: S.skyC, sunC: S.sunC,
     lavaC: lava.light(t), drawLava: lava.draw,
     mon: ms_.light, monTint: [1, 1, 1], monOn: ms_.on, monOpen: ms_.open, monBright: 1.0, arcadeOn: 1,
-    outside: { uSunDir: S.sunDir, uDay: S.day, uGolden: S.golden, uCloud: S.cloud, uRain: S.rain, uSnow: S.snow, uSkyTint: S.skyC },
+    outside: { uSunDir: S.sunDir, uDay: S.day, uGolden: S.golden, uCloud: S.cloud, uRain: S.rain, uSnow: S.snow, uSkyTint: S.skyC, uFeedZ: ROOM.z0 - 0.095, ...feeder.uniforms() },
     glass: { uFrost: S.frost, uRain: S.rain, uDay: S.day },
     fade: Math.min(1, t / 0.6), px: canvas.height * 0.012,
   });
@@ -302,7 +306,7 @@ function frame(ms) {
   }
   requestAnimationFrame(frame);
 }
-window.__k = { cam, geo, walker, lava, panels, sky, light, os, activate, get scale() { return SCALE; }, set scale(v) { SCALE = v; } };
+window.__k = { cam, geo, walker, lava, panels, sky, feeder, light, os, activate, get scale() { return SCALE; }, set scale(v) { SCALE = v; } };
 prepareLight().then(() => {
   ready = true; loadEl.remove();
   document.getElementById('hint').hidden = false;

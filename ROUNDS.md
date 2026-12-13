@@ -41,3 +41,18 @@ No words from Sam yet on this build.
 - Phone at 390 px; the card on each shelf object; flying back out; the drum pad and synth by ear.
 - The desk view looks at the back of the chair; the key light's box stands in front of the window;
   the keyboard is two plain blocks.
+
+## Round 2: the walkable room (13 Dec 2026, branch `wip/room`)
+The studio became the noughties office from Sam's notes: four walls of things, walked round in
+first person, each thing with a close view and a panel, filled from a dated snapshot of his Notion
+(`data/snapshot-2026-12-07.json`, private things left out).
+- **Weakest before:** one fixed view; the only things to do were the shelf cards and the computer;
+  the light was frozen at dusk.
+- **What changed:** walking and close views; 25 things with panels (ledger, calendar, the Daily Wada,
+  bar with "mix me something", bookcase, sill and the garden this month, idea board, postcards, map,
+  games, arcade, art drawers with a colour wheel, plaque with other snapshots, door, guestbook, visitor
+  counter, dust sheet); props from the snapshot lit by the bake; five light layers mixed live; a lava
+  lamp you can recolour, whose light on the walls changes with it; the sky, sun and weather for the
+  real hour in Stockport; frost, rain and snow; a window feeder with local birds; a phone page.
+- **Three weakest now:** the light still needs its full bake checked by eye; the close views have
+  not all been framed at several window sizes; the birds are flat silhouettes.

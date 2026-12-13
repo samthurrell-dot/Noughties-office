@@ -319,12 +319,18 @@ export function buildProps(snap, { today = new Date(), visits = 1 } = {}) {
     // the tent calendar on the desk (its sloping front faces the chair)
     const DX = -0.35, DZ = -1.72, DY = 0.74, c = [DX - 0.78, DY, DZ + 0.2], w = 0.11, h = 0.09, d = 0.13, rot = 0.5;
     const ca = Math.cos(rot), sa = Math.sin(rot), R = (p) => [c[0] + ca * p[0] + sa * p[2], c[1] + p[1], c[2] - sa * p[0] + ca * p[2]];
-    const mid = R([-w / 4, h / 2, 0]), nl = norm([-h, w / 2, 0]), off = 0.0015;
-    const right = (() => { const v = [0, 0, d / 2 * 0.92]; return [ca * v[0] + sa * v[2], v[1], -sa * v[0] + ca * v[2]]; })();
-    const up = (() => { const v = [w / 4 * 0.92, h / 2 * 0.92, 0]; return [ca * v[0] + sa * v[2], v[1], -sa * v[0] + ca * v[2]]; })();
+    const mid = R([w / 4, h / 2, 0]), nl = norm([h, w / 2, 0]), off = 0.0015;   // the face towards the chair
+    const right = (() => { const v = [0, 0, -d / 2 * 0.92]; return [ca * v[0] + sa * v[2], v[1], -sa * v[0] + ca * v[2]]; })();
+    const up = (() => { const v = [-w / 4 * 0.92, h / 2 * 0.92, 0]; return [ca * v[0] + sa * v[2], v[1], -sa * v[0] + ca * v[2]]; })();
     const nW = [ca * nl[0], nl[1], -sa * nl[0]];
     const img = D.rect(200, 160, (g, Wd, Hd) => drawCalendar(g, Wd, Hd, today));
     add(quadMesh(mid.map((x, i) => x + nW[i] * off), right, up, img), [1, 1, 1], PMAT.decal, 'desk', [0, 1, 0], { ao: 0.3 });
+    // the ledger's cover: a paper label on blue cloth
+    {
+      const lc = [DX - 0.6, DY + 0.0232, DZ + 0.16], lr = 0.2, cl = Math.cos(lr), sl = Math.sin(lr);
+      const lab = D.rect(150, 110, (g, Wd, Hd) => drawLedgerLabel(g, Wd, Hd, Math.max(...snap.builds.map((b) => b.n))));
+      add(quadMesh([lc[0] - sl * 0.03, lc[1], lc[2] - cl * 0.03], [cl * 0.05, 0, -sl * 0.05], [-sl * 0.037, 0, -cl * 0.037], lab), [1, 1, 1], PMAT.decal, 'ledger', [0, 1, 0], { ao: 0 });
+    }
     // the newspaper: the masthead and today's puzzle number
     const pc = [DX + 0.66, DY + 0.0115, DZ + 0.12], pr = -0.25, cp = Math.cos(pr), sp = Math.sin(pr);
     const paper = D.rect(210, 300, (g, Wd, Hd) => drawPaper(g, Wd, Hd, day, index.wada));
@@ -337,7 +343,7 @@ export function buildProps(snap, { today = new Date(), visits = 1 } = {}) {
     add(quadMesh([1.15, 1.6, ROOM.z1 - 0.0545], [-0.12, 0, 0], [0, 0.028, 0], counter), [1, 1, 1], PMAT.decal, 'counter', [0, 0, -1], { ao: 0 });
     // the guestbook's open pages
     for (const s of [-1, 1]) {
-      const gb = D.rect(180, 240, (g, Wd, Hd) => drawPage(g, Wd, Hd, s));
+      const gb = D.rect(180, 240, (g, Wd, Hd) => drawPage(g, Wd, Hd, -s));   // the left page as you face the wall
       add(quadMesh([1.15 + s * 0.095, 0.8 + 0.0195 + 0.004, 2.42 - 0.02], [-0.085, s * -0.004, 0], [0, 0, 0.115], gb), [1, 1, 1], PMAT.decal, s < 0 ? 'gbL' : 'gbR', [0, 1, 0], { ao: 0 });
     }
     // a card tucked in the first empty frame
@@ -462,6 +468,13 @@ function drawCalendar(g, W, H, d) {
   g.fillText(d.toLocaleDateString('en-GB', { month: 'long' }).toUpperCase(), W / 2, 27);
   g.fillStyle = '#26221c'; g.font = 'bold 72px Georgia'; g.fillText(String(d.getDate()), W / 2, 112);
   g.font = '15px Georgia'; g.fillStyle = '#6a6052'; g.fillText(d.toLocaleDateString('en-GB', { weekday: 'long' }), W / 2, 140);
+}
+function drawLedgerLabel(g, W, H, n) {
+  g.fillStyle = '#f4ecd6'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#2a3a5a'; g.lineWidth = 3; g.strokeRect(6, 6, W - 12, H - 12);
+  g.fillStyle = '#1a2440'; g.textAlign = 'center';
+  g.font = 'bold 26px Georgia'; g.fillText('BUILDS', W / 2, 46);
+  g.font = 'italic 17px "Segoe Print", cursive'; g.fillText('No. 1 to ' + n, W / 2, 80);
 }
 function drawPaper(g, W, H, day, wada) {
   g.fillStyle = '#efeadd'; g.fillRect(0, 0, W, H);

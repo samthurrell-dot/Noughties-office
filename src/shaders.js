@@ -14,6 +14,7 @@ float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.y
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash12(i), hash12(i + vec2(1, 0)), u.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), u.x), u.y); }
 float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
+float toSunXZ(vec3 d, vec3 sd) { return max(dot(normalize(d.xz + 1e-4), normalize(sd.xz + 1e-4)), 0.0); }
 // the dusk outside: sky, hills, lake (the same in the bake and on screen)
 vec3 duskSky(vec3 d) {
   float y = d.y;
@@ -255,58 +256,157 @@ void main() { vPos = aPos; gl_Position = uVP * vec4(aPos, 1.0); }`;
 export const OUTSIDE_FS = /* glsl */ `#version 300 es
 precision highp float;
 in vec3 vPos;
-uniform vec3 uEye;
-uniform float uTime, uExposure, uSky;
+uniform vec3 uEye, uSunDir, uSkyTint;
+uniform float uTime, uExposure, uSky, uDay, uGolden, uCloud, uRain, uSnow, uSeed, uFeedZ;
+// up to three birds at the feeder: (x, y of the perch, how far in 0..1, which way it faces),
+// and each one's back, breast and cap colours (w of the cap: the bird's size)
+uniform vec4 uB0, uB1, uB2, uB0b, uB1b, uB2b, uB0c, uB1c, uB2c, uB0h, uB1h, uB2h;
 out vec4 o;
 ${COMMON}
 float hills(float x, float s, float h) { return h * (0.55 * fbm(vec2(x * s, 1.7 * s)) + 0.45 * sin(x * s * 1.3 + s)); }
+// the sky for the hour: night, day, a golden band near the sun when it is low, grey with cloud
+vec3 skyAt(vec3 d) {
+  float y = max(d.y, 0.0);
+  vec3 dayZ = vec3(0.09, 0.2, 0.52), dayH = vec3(0.4, 0.48, 0.62);
+  vec3 nightZ = vec3(0.006, 0.01, 0.028), nightH = vec3(0.03, 0.035, 0.065);
+  vec3 c = mix(mix(nightH, nightZ, smoothstep(0.0, 0.5, y)), mix(dayH, dayZ, smoothstep(0.0, 0.6, y)), uDay);
+  float toSun = max(dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz + 1e-4)), 0.0);
+  vec3 gold = mix(vec3(1.2, 0.5, 0.25), vec3(0.45, 0.32, 0.5), smoothstep(0.0, 0.3, y));
+  c = mix(c, gold, uGolden * exp(-y * 4.0) * (0.45 + 0.55 * pow(toSun, 3.0)));
+  vec3 grey = vec3(0.42, 0.44, 0.47) * (0.06 + 0.94 * uDay) + vec3(0.25, 0.12, 0.05) * uGolden * 0.5;
+  c = mix(c, grey, uCloud * 0.85);
+  // the sun itself, and its glow, when it is up and not behind cloud
+  float sd = max(dot(d, normalize(uSunDir)), 0.0);
+  c += (vec3(1.4, 1.1, 0.8) * pow(sd, 24.0) * 0.18 + vec3(1.6, 1.35, 1.0) * smoothstep(0.99975, 0.9999, sd)) * (1.0 - uCloud) * smoothstep(-0.02, 0.02, uSunDir.y);
+  return c;
+}
+float clouds(float ax, float el) {
+  float n = fbm(vec2(ax * 3.0 + uTime * 0.006, el * 9.0 - uTime * 0.002)) * 0.65 + fbm(vec2(ax * 9.0 - uTime * 0.01, el * 30.0)) * 0.35;
+  return smoothstep(1.02 - uCloud * 0.75, 1.18 - uCloud * 0.6, n + 0.25) * smoothstep(0.02, 0.12, el);
+}
+// a bird, seen side on: body, head, tail, a cap, a breast of colour, a beak, an eye
+vec4 bird(vec2 p, vec4 B, vec4 back, vec4 breast, vec4 cap, vec4 extra) {
+  if (B.z <= 0.001) return vec4(0);
+  float f = B.w, sz = cap.w;
+  // flying in: from above and to the side, wings a blur
+  float k = 1.0 - B.z;
+  vec2 q = (p - vec2(B.x - f * k * 0.5, B.y + k * 0.35 + 0.03 * sz)) / sz;
+  q.x *= f;   // facing +x from here on
+  // a little bob and peck while it sits
+  float peck = smoothstep(0.85, 1.0, sin(uTime * 2.3 + B.x * 40.0)) * B.z;
+  vec2 hc = vec2(0.028, 0.026 - peck * 0.018);
+  float body = length(q / vec2(0.036, 0.024)) - 1.0;
+  float head = length(q - hc) / 0.0155 - 1.0;
+  float tl = breast.a > 0.0 ? breast.a : extra.x;   // tail length
+  vec2 tq = q - vec2(-0.03, 0.002);
+  float tail = max(abs(tq.y + tq.x * extra.y) - 0.006, max(tq.x, -tq.x - tl)) / 0.006;
+  float beak = max(abs(q.y - hc.y + 0.002) - 0.003 * (1.0 - (q.x - hc.x - 0.012) / 0.01), max(-(q.x - hc.x - 0.012), q.x - hc.x - 0.022)) / 0.003;
+  float legs = max(abs(abs(q.x) - 0.006) - 0.0012, max(q.y + 0.02, -q.y - 0.034)) / 0.0015;
+  float m = min(min(body, head), min(tail, min(beak, legs)));
+  if (m > 0.0) return vec4(0);
+  vec3 c = back.rgb;
+  if (body < 0.0 && q.y < 0.004 - q.x * 0.25) c = breast.rgb;
+  if (head < 0.0) c = (q.y > hc.y + 0.004 || length(q - hc - vec2(-0.008, 0.006)) < 0.009) ? cap.rgb : mix(breast.rgb, back.rgb, 0.4);
+  if (head < 0.0 && length(q - hc - vec2(0.006, 0.003)) < 0.0035) c = vec3(0.02);
+  if (beak < 0.0 && head >= 0.0) c = back.a < 0.0 ? vec3(0.9, 0.55, 0.1) : vec3(0.15, 0.13, 0.12);
+  if (legs < 0.0 && body >= 0.0) c = vec3(0.2, 0.15, 0.12);
+  if (tail < 0.0 && body >= 0.0) c = back.rgb * 0.7;
+  // a wing: a darker oval on the back, with a bar of colour for some
+  float wing = length((q - vec2(-0.006, 0.004)) / vec2(0.026, 0.013)) - 1.0;
+  if (body < 0.0 && wing < 0.0) c = mix(back.rgb * 0.75, back.a > 0.0 ? vec3(0.95, 0.8, 0.1) : back.rgb * 0.75, step(abs(q.y - 0.002), 0.003));
+  // wings beating while it flies in
+  if (k > 0.05) { float w = length((q - vec2(0.0, 0.02 + 0.02 * sin(uTime * 60.0))) / vec2(0.045, 0.012)) - 1.0; if (w < 0.0) c = back.rgb * 0.8; }
+  return vec4(c, 1.0);
+}
 void main() {
   vec3 d = normalize(vPos - uEye);
-  // where the ray would be at the far shore: elevation angle and a horizontal coordinate
   float ax = atan(d.x, -d.z), el = d.y / length(d.xz);
-  vec3 c = duskSky(vec3(d.x, max(el, 0.0), d.z));
-  // a few thin clouds catching the last light, drifting
-  float cl = fbm(vec2(ax * 4.0 + uTime * 0.004, el * 14.0)) * smoothstep(0.05, 0.25, el) * (1.0 - smoothstep(0.3, 0.6, el));
-  c = mix(c, vec3(1.1, 0.55, 0.45) * 0.9, smoothstep(0.55, 0.8, cl) * 0.6);
-  // stars coming out high up
+  vec3 light = vec3(0.04, 0.045, 0.07) + uSkyTint * 0.9;   // what lights things outside
+  vec3 c = skyAt(vec3(d.x, max(el, 0.0), d.z));
+  // clouds, lit from the side the sun is on
+  float cl = clouds(ax, el);
+  vec3 cloudC = mix(vec3(0.05, 0.055, 0.08), vec3(0.62, 0.63, 0.66), uDay) * (1.0 - 0.45 * uCloud) + vec3(0.9, 0.4, 0.2) * uGolden * 0.6;
+  c = mix(c, cloudC, cl * 0.9);
+  // stars on clear nights
   vec2 sg = floor(vec2(ax, el) * 300.0);
-  float st = step(0.9975, hash12(sg)) * smoothstep(0.25, 0.5, el) * (0.6 + 0.4 * sin(uTime * 2.0 + hash12(sg + 3.0) * 30.0));
-  c += vec3(st) * 0.8;
-  // far hills, then nearer ones, darker and bluer with distance
+  float st = step(0.9975, hash12(sg)) * smoothstep(0.2, 0.5, el) * (0.6 + 0.4 * sin(uTime * 2.0 + hash12(sg + 3.0) * 30.0));
+  c += vec3(st) * 0.8 * (1.0 - uDay) * (1.0 - uCloud) * (1.0 - cl);
+  // far hills, nearer hills; white with snow
   float h1 = 0.035 + hills(ax, 3.0, 0.025), h2 = 0.012 + hills(ax + 4.0, 6.5, 0.03);
   float water = -0.004;
-  if (el < h1) c = mix(vec3(0.19, 0.16, 0.26), duskSky(vec3(d.x, 0.04, d.z)), 0.35);
-  if (el < h2) c = vec3(0.075, 0.07, 0.11);
-  // lights in a few houses on the far shore
+  vec3 far = mix(vec3(0.3, 0.36, 0.42), vec3(0.85, 0.88, 0.95), uSnow) * light;
+  vec3 near = mix(vec3(0.16, 0.24, 0.14), vec3(0.8, 0.83, 0.88), uSnow) * light * 0.75;
+  if (el < h1) c = mix(far, skyAt(vec3(d.x, 0.04, d.z)), 0.4 + 0.3 * uCloud);
+  if (el < h2) c = near * (0.85 + 0.3 * fbm(vec2(ax * 60.0, el * 200.0)));
+  // lights in a few houses on the far shore, once it gets dark
   if (el < h2 && el > water) {
     vec2 g = vec2(ax * 160.0, 0.0);
     float id = hash12(vec2(floor(g.x), 1.0));
     float hy = water + 0.004 + id * 0.008;
-    float dot_ = step(0.93, id) * (1.0 - smoothstep(0.0, 0.0015, length(vec2(fract(g.x) - 0.5, (el - hy) * 160.0) * vec2(0.006, 0.006 * 160.0 / 160.0))));
-    c += vec3(1.6, 0.85, 0.4) * dot_ * (0.85 + 0.15 * sin(uTime * 3.0 + id * 50.0));
+    float dot_ = step(0.93, id) * (1.0 - smoothstep(0.0, 0.0015, length(vec2(fract(g.x) - 0.5, (el - hy) * 160.0) * vec2(0.006, 0.006))));
+    c += vec3(1.6, 0.85, 0.4) * dot_ * (0.85 + 0.15 * sin(uTime * 3.0 + id * 50.0)) * smoothstep(0.6, 0.15, uDay);
   }
-  // the lake: the sky mirrored, broken by slow ripples
+  // the lake: the sky mirrored, broken by ripples (more of them in the rain)
   if (el < water) {
     float depth = water - el;
     vec2 rp = vec2(ax * 40.0, 1.0 / max(depth, 0.002) * 0.4);
     float rip = fbm(rp + vec2(uTime * 0.05, uTime * 0.12)) - 0.5;
-    float mel = -el + water * 2.0 + rip * depth * 0.6;
-    vec3 refl = duskSky(vec3(d.x, mel, d.z));
-    if (mel < h1) refl = vec3(0.12, 0.1, 0.17);
-    if (mel < h2) refl = vec3(0.05, 0.05, 0.08);
-    c = refl * 0.7 + vec3(0.01, 0.015, 0.03);
-    c += vec3(1.2, 0.5, 0.2) * 0.3 * smoothstep(0.6, 1.0, rip + 0.5) * exp(-depth * 30.0) * pow(max(dot(normalize(d.xz), normalize(vec2(0.42, -1.0))), 0.0), 8.0);
+    float mel = -el + water * 2.0 + rip * depth * (0.6 + uRain * 1.5);
+    vec3 refl = skyAt(vec3(d.x, mel, d.z));
+    refl = mix(refl, cloudC, clouds(ax, mel) * 0.9);
+    if (mel < h1) refl = far * 0.8;
+    if (mel < h2) refl = near * 0.6;
+    c = refl * 0.7 + vec3(0.01, 0.015, 0.03) * light;
+    c += vec3(1.2, 0.5, 0.2) * 0.3 * smoothstep(0.6, 1.0, rip + 0.5) * exp(-depth * 30.0) * pow(toSunXZ(d, uSunDir), 8.0) * uGolden;
+  }
+  // rain: fine streaks falling; snow: flakes drifting down
+  if (uRain > 0.0) {
+    vec2 rg = vec2(ax * 220.0, el * 9.0 + uTime * 9.0);
+    float r = step(0.985, hash12(vec2(floor(rg.x), floor(rg.y)))) * smoothstep(0.0, 0.3, fract(rg.y)) * (1.0 - smoothstep(0.3, 1.0, fract(rg.y)));
+    c = mix(c, vec3(0.75, 0.78, 0.82) * light * 1.2, r * 0.35 * uRain);
+  }
+  if (uSnow > 0.0) {
+    for (int k = 0; k < 2; k++) {
+      float sc = 60.0 + float(k) * 50.0;
+      vec2 sp = vec2(ax * sc + sin(uTime * 0.7 + el * 20.0) * 0.4, el * sc + uTime * (1.2 + float(k)));
+      vec2 id = floor(sp), fp = fract(sp) - 0.5;
+      float h = hash12(id + float(k) * 17.0);
+      c = mix(c, vec3(0.95) * (0.2 + 0.8 * uDay), uSnow * step(0.6, h) * (1.0 - smoothstep(0.08, 0.16, length(fp - (vec2(h, fract(h * 13.0)) - 0.5) * 0.6))));
+    }
+  }
+  // the window feeder, stuck to the glass: a clear box, a tray of seed, a lip to perch on
+  float tf = (uFeedZ - uEye.z) / d.z;
+  if (tf > 0.0) {
+    vec2 p = (uEye + d * tf).xy, fc = vec2(1.78, 1.24);
+    vec2 r = abs(p - fc) - vec2(0.11, 0.075);
+    float box = length(max(r, 0.0)) + min(max(r.x, r.y), 0.0) - 0.012;
+    vec3 lit = light * 1.1;
+    if (box < 0.0) {
+      // seed in the bottom of the tray, as high as there is seed
+      float seedTop = fc.y - 0.075 + 0.05 * uSeed;
+      vec3 inside = c * 0.85;
+      if (p.y < seedTop && p.y > fc.y - 0.08) inside = mix(vec3(0.45, 0.32, 0.18), vec3(0.2, 0.18, 0.15), step(0.6, hash12(floor(p * 300.0)))) * lit;
+      c = mix(inside, vec3(0.9) * lit, 0.12 + 0.5 * smoothstep(-0.006, 0.0, box));
+    }
+    // the front lip, a little below the box
+    if (abs(p.y - (fc.y - 0.083)) < 0.007 && abs(p.x - fc.x) < 0.125) c = vec3(0.82, 0.85, 0.86) * lit;
+    vec4 b;
+    b = bird(p, uB0, uB0b, uB0c, uB0h, vec4(0.03, -0.25, 0.0, 0.0)); if (b.a > 0.0) c = b.rgb * lit;
+    b = bird(p, uB1, uB1b, uB1c, uB1h, vec4(0.03, -0.25, 0.0, 0.0)); if (b.a > 0.0) c = b.rgb * lit;
+    b = bird(p, uB2, uB2b, uB2c, uB2h, vec4(0.03, -0.25, 0.0, 0.0)); if (b.a > 0.0) c = b.rgb * lit;
   }
   o = vec4(c * uSky * uExposure, 1.0);
 }`;
 
-// glass in the window: a little tint and reflection, drawn blended over the view
+// glass in the window: a little tint and reflection, frost creeping in from the corners on cold
+// days, raindrops running down in the rain; drawn blended over the view
 export const GLASS_FS = /* glsl */ `#version 300 es
 precision highp float;
 in vec3 vPos;
 uniform vec3 uEye;
-uniform float uExposure, uLamp;
+uniform float uExposure, uLamp, uTime, uFrost, uRain, uDay;
 out vec4 o;
+${COMMON}
 void main() {
   vec3 V = normalize(uEye - vPos), n = vec3(0, 0, 1);
   float fres = 0.04 + 0.96 * pow(1.0 - abs(V.z), 5.0);
@@ -314,7 +414,28 @@ void main() {
   vec3 R = reflect(-V, n);
   float lamp = pow(max(dot(normalize(R), normalize(vec3(-0.93, 0.0, 0.37))), 0.0), 600.0);
   vec3 c = vec3(0.05, 0.045, 0.04) + vec3(1.0, 0.7, 0.4) * lamp * uLamp * 3.0;
-  o = vec4(c * uExposure, 0.1 + fres * 0.5);
+  float a = 0.1 + fres * 0.5;
+  // frost: feathery crystals thickest in the bottom corners of each pane
+  if (uFrost > 0.0) {
+    vec2 q = vPos.xy;
+    // the panes: split down the middle, and across by the transom at 1.73 m
+    vec2 pane = vec2(fract((q.x - 0.85) / 0.625), q.y < 1.73 ? (q.y - 0.85) / 0.88 : (q.y - 1.73) / 0.52);
+    float edge = min(min(pane.x, 1.0 - pane.x), min(pane.y * 0.7, 1.0 - pane.y));
+    float f = fbm(q * 60.0) * 0.6 + fbm(q * 220.0) * 0.4;
+    float frost = smoothstep(0.07, 0.0, edge - f * 0.09) * uFrost;
+    c = mix(c, vec3(0.85, 0.9, 0.95) * (0.25 + 0.75 * uDay) + vec3(0.3, 0.2, 0.1) * uLamp * 0.2, frost);
+    a = mix(a, 0.85, frost);
+  }
+  // raindrops on the outside, some running
+  if (uRain > 0.0) {
+    vec2 g = vPos.xy * vec2(40.0, 26.0) + vec2(0.0, uTime * 0.3 * step(0.8, hash12(floor(vPos.xy * vec2(40.0, 1.0)))));
+    vec2 id = floor(g), fp = fract(g) - 0.5;
+    float h = hash12(id);
+    float drop = step(0.55, h) * (1.0 - smoothstep(0.12, 0.2, length(fp - (vec2(h, fract(h * 7.0)) - 0.5) * 0.5)));
+    c = mix(c, vec3(0.75, 0.8, 0.85) * (0.15 + 0.85 * uDay), drop * 0.6 * uRain);
+    a = mix(a, 0.6, drop * uRain);
+  }
+  o = vec4(c * uExposure, a);
 }`;
 
 // dust in the air: points that drift, bright where the light is

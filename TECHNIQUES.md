@@ -1,57 +1,109 @@
-# 05 – the studio: techniques
+# The noughties office: techniques
 
-Raw WebGL2, no libraries. The room is made in code, its light is baked once and shipped as two
-PNG atlases, and the live page draws the baked room plus a few live parts. The computer inside is
-plain DOM, so its text is sharp.
+Raw WebGL2, no libraries. The room is made in code, its light is baked once into five PNG atlases
+(one per kind of light) and mixed live, so the hour, the weather, the lights and the lava lamp's
+colour change the room without baking again. Everything that comes from Sam's notes (books,
+bottles, games, plants, postcards...) is a prop added after the bake, lit by the baked surface it
+stands on, so a new snapshot never needs a new bake. Panels and Studio OS are plain DOM, so their
+text is sharp.
 
 ## src/room.js – one description, two uses
-Every part is a simple solid (box, sphere, cylinder, open tube). Each gives a mesh to draw and a
-primitive for the baker to trace, so what casts light and shadow in the bake is exactly what you
-see. Each mesh face gets its own chart in one 2048² light atlas (texels per metre set per part),
-so the bake spends texels where the eye is; small fiddly parts (leaves, cables) are lit per vertex,
-each vertex owning one atlas texel.
+Every part is a simple solid (box, sphere, cylinder, open tube, prism, lathe). Each gives a mesh to
+draw and a primitive for the baker to trace, so what casts light and shadow in the bake is exactly
+what you see. Each mesh face gets its own chart in one 2048² light atlas (texels per metre set per
+part); small fiddly parts (leaves, cables) are lit per vertex, each vertex owning one atlas texel.
+- Surfaces that props stand on are named (`host: 'bookshelf2'`, `'barTop'`, `'sill'`, `'map'`...).
+  Shelf, bar and games-top extents are exported (`BOOKSHELVES`, `BAR`, `GAMES`) once `buildRoom()`
+  has run, so build the room before the props.
+- `BLOCKS` are the furniture footprints the walker cannot pass through.
+
+## src/geometry.js – charts, hosts and props
+`buildGeometry(room, 2048, propsFn)` packs the charts, then records every host face with its place in
+the atlas, then calls `propsFn(hostAt)`. For each prop vertex `hostAt(host, point, normal)` projects
+the point onto the host face whose normal is closest and returns that texel, plus how far off the
+surface the point is; that distance becomes a contact shadow (stored negative in the sway slot, so
+it can never sway). Props are not in the layout hash, so the bake stays valid.
 
 ## src/bake.js and src/bakeworker.js – baking the light on the CPU
-Why the CPU: the same path tracer on the graphics chip (`?bake=N&gpu`) lost the WebGL context on
-this Intel chip even in 512² tiles. On the CPU, Web Workers (one per core) trace every texel
-against the room's primitives: direct light from the floor lamp, the LED strips, the monitor and
-the dusk sky through the window (four light samples at the first hit), then bounces. Two layers:
-the room's light, and the monitor's own light, so the page can fade the monitor's glow in when it
-flickers on without baking twice.
-- **Denoise:** an edge-aware à-trous filter guided by each texel's position and normal. A
-  neighbour's weight falls with its distance off the texel's plane (sigma 1 cm, growing with the
-  step) and gently with straight-line distance (60 cm). Mistake fixed: weighting by straight-line
-  distance with a fixed width never smoothed coarse charts, whose texels are far apart, so the
-  first bakes were speckled. Direct light uses steps 1, 2, 4; bounced light 1 to 32.
-- **Then:** dilation so bilinear lookups never see empty texels, and an 8-bit encoding (square
-  root of value over a range, dithered) into the PNGs.
-- Cost: 32 passes, 24 minutes on this PC (4 cores). `?bake=N` bakes in the page and keeps the
-  result in `window.__bake`; if the PNGs are missing the page bakes a quick version itself.
+Why the CPU: the same path tracer on the graphics chip lost the WebGL context on this Intel chip.
+Web Workers (one per core) trace every texel against the room's primitives, with a BVH.
+- **Five layers**, each kept as direct and bounced light: `lamps` (pendant, floor lamp, LED strips:
+  one picked per sample by power), `sky` (a neutral sky through the window opening, sampled as an
+  area), `sun` (a sun from the south-west, with a little spread), `mon` (the monitor), `lava` (the
+  lava lamp's glass, white). The page mixes them: `lamps × on/off + sky × hour tint + sun × hour
+  tint + mon × flicker + lava × its colour`. So the lava lamp's light on the walls changes colour
+  with no new bake: the layer is white, tinted live.
+- **Denoise:** an edge-aware à-trous filter per layer, guided by each texel's position and normal (a
+  neighbour's weight falls with its distance off the texel's plane). Direct light uses steps 1, 2,
+  4; bounced light 1 to 32. Then dilation, then an 8-bit square-root encoding (range 6) into PNGs.
+- **Running it:** `python tools/receive.py bake 8615` in one shell, then
+  `python tools/cdp.py "http://127.0.0.1:8614/?bake=16&weather=clear&t=3" --size 960x540 --timeout 9000 --wait "window.__bake ? 1 : 0" --step "eval:$(cat tools/save-bake.js)"`.
+  It writes `bake/<layer>.png` and `bake/layout.json` (the layout hash it was made for; the page warns
+  in the console when the room has changed since). It uses every core: the PC is slow meanwhile.
 
-## src/shaders.js and src/render.js – the live room
-Baked light times each material's pattern (walnut, oak floor, rug, felt, plaster, metals,
-ceramics, paper, leaves), made in the shader so nothing needs textures. Live on top: the monitor
-and laptop pictures (2D canvases uploaded as textures), the monitor's glow faded in, dust in the
-lamp light, a plant that sways, reflections on glass. Adaptive resolution: down by 7 % while frames
-are over 1/40 s, back up slowly when under 1/55 s.
+## src/props.js – the snapshot, made solid
+Built from `data/snapshot-<date>.json`: books on the shelves (named ones with printed spines among
+seeded filler, a short stack lying flat now and then, Echoes face out), bottles in six shapes with
+labels and caps (open ones have a cork-coloured cap), glasses and a shaker, game boxes (prototypes
+in shrink-wrap), five sill plants, postcards of shipped builds on the pinboard, sticky notes of
+ideas, today's ten Wada colours as paint chips (the same ten as the quiz, from `src/vendor`), a world
+map (Natural Earth land, Miller projection) with pins, and printed faces on the calendar, ledger,
+newspaper, plaque, counter and guestbook. Everything with words or pictures is a quad into one
+2048² canvas (a shelf packer hands out rectangles). Prop materials in the shader: 32 glass, 33
+printed, 34 matte, 35 foliage; props shade by which way they face and darken near their foot.
 
-## src/main.js – the visit
-A slow held camera with a little parallax from the pointer; portrait screens step back and widen.
-The monitor turns on like a tube 1.1 s after the room appears: a bright line opening out, two
-flickers, then steady. Hovering names what is under the pointer; a click on a shelf object opens
-its card (each one is a build in this repo); a click on the monitor flies the camera into the screen
-until the screen is the window, then hands over to Studio OS. Escape or "Back to the room" flies out.
-Test handles: `?t=<s>`, `?view=room|desk|shelf|window|os`, `?flat=1`, `?bake=N`.
+## src/walk.js – walking
+A person 1.62 m tall with a 25 cm radius, kept off the walls and `BLOCKS`, sliding along whatever is
+in the way. Drag to look (no pointer lock, so the mouse stays free), WASD or arrows, Shift to hurry,
+click the floor to walk there. Going to a thing glides to a close view (eased, 0.55 to 1.4 s); stepping
+back puts you a pace back from it, facing it. A footstep sound every 62 cm. Before you touch
+anything the view sways gently, so the room looks alive.
+
+## src/panels.js – one panel per thing
+Each thing has a close view (`VIEWS`) and a panel dressed like the thing (ruled ledger, newspaper,
+plant label, bar menu, brass plaque, arcade, lava lamp, colour wheel...). The close view slides
+sideways so the thing sits in the free space left of the panel. `M` lists everything; Tab goes from
+thing to thing. Guestbook notes and the visit counter live in this browser's localStorage (no server).
+The art drawers plot all the paints on a hue/lightness wheel; a tap finds the nearest Wada colour by
+CIE Lab distance.
+
+## src/lava.js – the lava lamp
+The glass is ray-marched live: eight wax blobs on slow loops (rest, rise stretched, rest, sink) as a
+metaball field, the march starting inside the glass so it sees the far wall too, liquid that glows
+and absorbs, a fresnel edge. Switched on, the wax takes about 35 s to warm and start rising. Its light
+on the room is the baked white `lava` layer tinted by a mix of the wax and liquid colours, breathing a
+little with the wax. Colours and on/off are kept in localStorage.
+
+## src/sky.js and src/feeder.js – the window
+The sun's elevation and azimuth for Stockport from the date and time (a short solar formula, good to a
+degree), the weather from Open-Meteo (no key; only the town's coordinates are sent; clear if it
+fails). Out come the sky and sun tints for the bake layers and what the view outside needs: a sky for
+the hour (night, day, a golden band when the sun is low, grey with cloud, stars on clear nights),
+clouds, hills white with snow, house lights after dark, rain streaks and ripples, falling snow, and
+frost creeping in from the pane corners on cold winter days. Test with `?hour=0..24` and
+`?weather=clear|cloud|rain|snow`.
+A window feeder is stuck to the glass, drawn in the outside shader by intersecting each ray with its
+plane. Up to three birds visit in daylight (more with seed out; the window panel puts seed out and
+the birds slowly eat it), picked from the feeder birds most often recorded round Stockport, commoner
+ones more often. Each is a painted silhouette: back, breast, cap, size, tail length, a wing bar for
+finches, an orange beak for the blackbird; it flies in, pecks, and leaves.
 
 ## src/os – Studio OS
-A boot, a desktop with a clock, a dock, windows that drag, resize and stack. Programs: Notes (the
-about text), Terminal (help, ls, cat, open, builds, whoami, fortune, weather, sudo and more), Paint
-(its picture can become the wallpaper), Drum pad, Patch cable (a small puzzle), Videos (the builds),
-Settings (wallpapers, accent colour). The desktop is also painted onto the monitor's canvas, so the
-flight in ends on the same picture. Settings are kept in localStorage.
-Mistake fixed: an author `display` rule undid the `hidden` attribute, so the boot screen never left.
-The page now has `[hidden] { display: none !important }`.
+Click the monitor to sit down: the camera glides to the desk and flies into the screen. A boot, a
+desktop with a clock, a dock, windows that drag, resize and stack (notes, terminal, paint, drum pad,
+patch cable, videos, settings). Kept in localStorage.
+
+## phone.html
+On a phone (coarse pointer, small screen) `index.html` sends you to `phone.html`: a still of the room
+and the list of what is in it from the same snapshot. `?desktop=1` skips that.
 
 ## Sound
-WebAudio only, after "Enable sound": the monitor's click, the flight, a card, the boot, and the
-drum pad. Silent at rest.
+WebAudio only, after "Enable sound", and only tied to events: footsteps, the switch, pages, a glass
+clink, seed, a drawer, the monitor, the flight, the boot, the drum pad. Silent at rest.
+
+## Mistakes fixed
+- `.mjs` was served as text/plain by Python's server on Windows, so the module failed: the vendored
+  Wada game is now `wada-game.js`.
+- The glide's finishing callback read the glide after clearing it, so panels never opened.
+- The tent calendar's date was printed on the face turned away from the chair.
+- An author `display` rule undid the `hidden` attribute: the page has `[hidden] { display: none !important }`.

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The noughties office</title>
+<meta name="description" content="Sam's office from a 2000s homepage, as a room you can walk round on a computer. On a phone: a picture of it and the list of everything in it.">
+<link rel="icon" href="share/icon.png">
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; background: #f4efe4; color: #262420; font: 16px/1.5 Georgia, serif; }
+  header { position: relative; }
+  header img { display: block; width: 100%; height: 56vh; object-fit: cover; }
+  header .tag { position: absolute; left: 14px; bottom: 14px; right: 14px; background: rgba(246,242,234,.94); border-radius: 6px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 26px 0 8px; border-bottom: 2px solid #b0503a; display: inline-block; }
+  main { padding: 6px 18px 40px; max-width: 640px; margin: 0 auto; }
+  .small { font-size: 13.5px; color: #6b665d; }
+  ul { padding: 0; list-style: none; } li { margin: 10px 0; padding: 10px 12px; background: #fffdf6; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  li b { display: block; } a { color: #8a3a1a; }
+  .stamp { font: bold 10px Arial; letter-spacing: .06em; text-transform: uppercase; padding: 1px 5px; border: 1.5px solid; border-radius: 3px; margin-left: 4px; vertical-align: 2px; }
+  .s-Shipped { color: #2a7a3a; } .s-Inprogress { color: #b06a10; } .s-Idea { color: #5a5aa0; }
+  .chips { display: flex; height: 40px; border-radius: 4px; overflow: hidden; } .chips span { flex: 1; }
+  .go { display: inline-block; margin-top: 8px; font: 14px Arial; color: #fff; background: #262420; padding: 8px 14px; border-radius: 999px; text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <img src="share/og.jpg" alt="The office: a desk with a computer, shelves of things, a window onto a lake">
+  <div class="tag"><h1>The noughties office</h1><div class="small">A room to walk round, best on a computer with a mouse and keyboard. Here is what is in it.</div><a class="go" href="index.html?desktop=1">Try the room anyway</a></div>
+</header>
+<main>
+  <p id="when" class="small"></p>
+  <h2>Today's Wada colours</h2><div class="chips" id="chips"></div><p class="small" id="chipnames"></p>
+  <h2>The build ledger</h2><ul id="builds"></ul>
+  <h2>Games</h2><ul id="games"></ul>
+  <h2>The idea board</h2><ul id="ideas"></ul>
+</main>
+<script type="module">
+import { COLOURS, dailyQuestions, puzzleNumber, display } from './src/vendor/wada-game.js';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const idx = await (await fetch('data/snapshots.json')).json();
+const snap = await (await fetch(`data/snapshot-${idx.snapshots[0].date}.json`)).json();
+document.getElementById('when').textContent = 'As it was on ' + new Date(snap.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '.';
+const day = puzzleNumber(new Date()), qs = dailyQuestions(day).map((i) => COLOURS[i]);
+document.getElementById('chips').innerHTML = qs.map(([, h]) => `<span style="background:${h}"></span>`).join('');
+document.getElementById('chipnames').textContent = 'Puzzle No. ' + day + ': ' + qs.map(([n]) => display(n)).join(', ') + '.';
+const link = (h, t = 'Open it') => (h ? ` <a href="${esc(h)}" target="_blank" rel="noopener">${t}</a>` : '');
+document.getElementById('builds').innerHTML = snap.builds.slice().reverse().map((b) => `<li><b>${b.n}. ${esc(b.name)} <span class="stamp s-${esc(b.status).replace(/\s/g, '')}">${esc(b.status)}</span></b><span class="small">${esc(b.summary)}</span>${link(b.link)}</li>`).join('');
+document.getElementById('games').innerHTML = snap.games.map((g) => `<li><b>${esc(g.name)}</b><span class="small">${esc(g.kind)}. ${esc(g.state)}.</span>${link(g.link)}</li>`).join('');
+document.getElementById('ideas').innerHTML = snap.ideas.map((t) => `<li>${esc(t)}</li>`).join('');
+</script>
+</body>
+</html>
