@@ -40,7 +40,7 @@ Web Workers (one per core) trace every texel against the room's primitives, with
   `python tools/cdp.py "http://127.0.0.1:8614/?bake=16&weather=clear&t=3" --size 960x540 --timeout 9000 --wait "window.__bake ? 1 : 0" --step "eval:$(cat tools/save-bake.js)"`.
   It writes `bake/<layer>.png` and `bake/layout.json` (the layout hash it was made for; the page warns
   in the console when the room has changed since). It uses every core: the PC is slow meanwhile.
-  The 16-sample bake of 13 Dec took 45 minutes.
+  The 16-sample bake of 13 Dec took 45 minutes with the browser busy, and 9½ minutes (563 s) with the PC to itself.
 - **Daylight level:** the first full bake's sky layer came out about ten times too weak next to the
   sun (measured: 0.018 on the floor by the window against 1.1 in the sun patch), and dim layers lose
   detail in 8 bits. The page now scales it up 8× (`?skygain=` to try others), and new bakes store
@@ -125,7 +125,7 @@ patch cable, videos, settings). Kept in localStorage.
 
 ## phone.html
 On a phone (coarse pointer, small screen) `index.html` sends you to `phone.html`: a still of the room
-and the list of what is in it from the same snapshot. `?desktop=1` skips that.
+and the list of what is in it from the same snapshot. `?desktop=1` and `?bake=` skip that.
 
 ## Sound
 WebAudio only, after "Enable sound", and only tied to events: footsteps, the switch, pages, a glass
@@ -133,6 +133,8 @@ clink, seed, a drawer, the monitor, the flight, the boot, the drum pad. Silent a
 pad's two sampled kits are the only recorded sounds.
 
 ## Mistakes fixed
+- Headless Edge counts as a phone (coarse pointer), so two light bakes sat on `phone.html` for
+  2½ hours each and saved nothing; a `?bake=` page now skips the phone redirect.
 - The panel's width is content-box: 660 px plus padding ran off narrow windows; it is 628 px now.
 - The room ignored every key from an `<input>`, so Esc did nothing with the keep-playing switch
   focused; only text fields are skipped now.

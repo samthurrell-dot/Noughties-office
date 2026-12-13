@@ -11,17 +11,16 @@ Last updated: 13 Dec 2026
   hour (`src/sky.js`), the window feeder (`src/feeder.js`), a phone page (`phone.html`).
   Checked in the browser: every wall, the panels, the lava colours, the feeder, and the full
   16-sample bake by day (13:00) and at night (21:30).
+- [x] Rebake with the sky stored 8× stronger (13 Dec, 16 samples, 9½ minutes with the PC to itself).
+  Checked by day with the lamps off and at night. A `?bake=` page now skips the phone redirect,
+  which had sent two headless bakes to `phone.html`.
 
 ## In progress
-- A rebake with the sky stored 8× stronger is running (started 13 Dec, about 45 minutes); when it
-  lands, check day and night and commit `bake/`.
 - Nothing half-done. `wip/room` is merged into `main`.
 
 ## Next
 - Drum pad (rounds 3-4): longer patterns or a song mode; export a groove as a WAV; light the desk
   machine's pads in time.
-- Re-bake (about 45 minutes, see TECHNIQUES.md) so the sky layer is stored 8× stronger: less grain in
-  daylight. The page reads the new scale by itself.
 - Loading takes about 30 s on this PC (five 2048² light PNGs, the props canvas): look at smaller or
   combined images, or show the room before every layer is in.
 - Frame every close view at a few window sizes; check Tab tour and M list end to end.

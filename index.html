@@ -12,7 +12,7 @@
 <link rel="icon" href="share/icon.png">
 <script>
   // a phone or a small touch screen: the room needs a mouse and keys, so show the list instead
-  if (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820 && !/[?&]desktop=1/.test(location.search)) location.replace('phone.html');
+  if (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820 && !/[?&](desktop=1|bake=)/.test(location.search)) location.replace('phone.html');
 </script>
 <style>
   [hidden] { display: none !important; }   /* author display rules must not undo hidden (the boot screen stayed up) */
