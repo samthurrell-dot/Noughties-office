@@ -2,17 +2,21 @@
 // Sounds made in code with WebAudio, plus the drum pad's public-domain samples (sounds/), and
 // silent until "Enable sound". Short sounds tied to events (the monitor's thunk, a card, keys, drums,
 // the game); nothing plays at rest.
-export function createSound() {
-  let ctx = null, master = null, on = false, noiseBuf = null, rev = null;
+// opts.ctx: an OfflineAudioContext to render into (the drum pad's "Save as a sound file"); then it is on.
+export function createSound(opts = {}) {
+  let ctx = null, master = null, on = !!opts.ctx, noiseBuf = null, rev = null;
   // where the coded sounds go and how far they are tuned: hit() points these at a gain and panner
   let bus = null, pm = 1;
   const buffers = new Map();
   function init() {
     if (ctx) return;
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    // "balanced" gives the audio a slightly bigger buffer than "interactive", so a busy page crackles less
+    ctx = opts.ctx || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' });
     master = ctx.createGain(); master.gain.value = 0.7;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-    master.connect(comp).connect(ctx.destination);
+    // then a hard limiter, so a full drum pad song (kick, snare and synths together) never clips
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
+    master.connect(comp).connect(lim).connect(ctx.destination);
     bus = master;
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -91,6 +95,7 @@ export function createSound() {
     const b = buffers.get(url);
     return b instanceof AudioBuffer ? Promise.resolve(b) : b;
   }
+  if (opts.ctx) init();
   return {
     get on() { return on; },
     // the audio clock, for the sequencer to plan hits ahead (null until sound has been switched on)

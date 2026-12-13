@@ -96,3 +96,14 @@ darksynth and Miami neon.
   pattern mode unchanged.
 - **Three weakest now:** not heard by ear (only measured); a song's patterns are one bar each, so a
   four-chord line takes two patterns; no WAV export yet.
+
+## Round 6: the song as a file, and steadier playback (13 Dec 2026)
+Sam found his PC struggled to play the song live and asked for it as an MP3.
+- **What changed:** "Save as a sound file" renders the song faster than real time to a WAV;
+  `share/neon-rain.mp3` (77 s, 192 kbps) made with Windows' own MP3 encoder; a limiter at the end of
+  the sound chain (the song had peaked past full scale); the beat is planned 300 ms ahead, not 120;
+  a slightly bigger audio buffer; pads use two voices, not three.
+- **Checked:** the render (26-35 s for the 77 s song in a hidden browser pane), its peak (0.92, no
+  sample over full scale), the MP3's frames (3230, 77.5 s); the button is there in the desk panel.
+- **Three weakest now:** not yet heard by Sam; live playback not checked on his PC; the MP3 cannot be
+  made from the page itself (WAV only).

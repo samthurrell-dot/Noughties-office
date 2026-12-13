@@ -8,6 +8,8 @@
 // Sounds: the coded kit and synths in sound.js, and two public-domain sample kits in sounds/
 // (sounds/CREDITS.md). Everything is kept in localStorage, so a groove is still there next visit.
 
+import { createSound } from '../sound.js';
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WORDS = { hihat: 'Hi-hat', cowb: 'Cowbell', tamb: 'Tambourine', stick: 'Sidestick', conga: 'Conga', tom: 'Tom', bongo: 'Bongo', guiro: 'Guiro', cymbal: 'Cymbal' };
 const TAIL = { h: 'high', hh: 'higher', m: 'mid', l: 'low', ll: 'lower', lll: 'lowest', alt: '2' };
@@ -140,11 +142,54 @@ function loadState() {
   try { s = JSON.parse(localStorage.getItem(STORE)) || JSON.parse(localStorage.getItem(OLD)); } catch (e) { /* a fresh start */ }
   if (s && Array.isArray(s.slots)) {
     return { tempo: clamp(s.tempo, 60, 180, 112), swing: clamp(s.swing, 0, 100, 0), slot: clamp(s.slot | 0, 0, NS - 1, 0), padKit: PAD_KITS[s.padKit] ? s.padKit : 'synth',
-      keep: !!s.keep, mode: s.mode === 'song' ? 'song' : 'pattern', loop: s.loop !== false, slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song) };
+      keep: !!s.keep, mode: s.mode === 'song' ? 'song' : 'pattern', loop: s.loop !== false, title: typeof s.title === 'string' ? s.title.slice(0, 40) : '', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song) };
   }
   const st = PRESETS['Starter groove'], slots = Array.from({ length: NS }, () => fixSlot({}));
   slots[0] = fixSlot({ tracks: st.tracks() });
   return { tempo: st.tempo, swing: st.swing, slot: 0, padKit: 'synth', keep: false, mode: 'pattern', loop: true, slots, song: fixSong() };
+}
+
+// ---- playing a sound, and every hit of one step of a pattern, on a sound engine (the page's, or
+// an offline one rendering a file)
+function sound(S, id, o = {}) {
+  if (!S.on) return;
+  const semis = Math.pow(2, (o.pitch || 0) / 12), fs = id.slice(2).split(',').map((f) => +f * semis);
+  const base = { at: o.at, gain: o.gain, pan: o.pan, verb: o.verb || 0 };
+  switch (id.slice(0, 2)) {
+    case 'b:': S.note(fs[0], { dur: o.len ? Math.min(0.45, o.len * 0.95) : 0.45, type: 'sawtooth', cut: 500, peak: 0.35, ...base }); return;
+    case 'c:': fs.forEach((f) => S.note(f, { dur: 0.6, type: 'sawtooth', cut: 1600, peak: 0.12, ...base })); return;
+    case 'p:': fs.forEach((f) => S.voice(f, { dur: Math.max(0.2, (o.len || 1.6) - 0.04), a: 0.12, r: 0.5, s: 0.7, type: 'sawtooth', detune: [-10, 10], cut: 1400, cut2: 750, q: 0.8, peak: 0.08, ...base })); return;
+    case 'a:': { const ns = [...fs, fs[0] * 2]; S.voice(ns[(o.idx || 0) % ns.length] * 2, { dur: 0.12, a: 0.003, r: 0.1, s: 0.25, type: 'square', detune: [0, 8], cut: 3600, cut2: 700, q: 6, peak: 0.07, ...base }); return; }
+    case 'l:': S.voice(fs[0], { dur: o.len ? Math.min(1.4, o.len * 0.92) : 0.4, a: 0.012, r: 0.22, s: 0.75, type: 'sawtooth', detune: [-8, 8], cut: 2800, cut2: 1700, q: 2, peak: 0.075, vib: 12, ...base }); return;
+  }
+  if (id.includes('/')) {
+    const url = `sounds/${id}.wav`;
+    // a pad pressed before its sample has loaded still sounds, a moment late
+    if (!S.sample(url, o) && o.at == null) S.load(url).then(() => S.sample(url, o)).catch(() => {});
+  } else S.hit(id, o);
+}
+function hitStep(S, P, k, at, sl) {
+  const n = lenOf(P.sig), solo = P.tracks.some((t) => t.solo), live = P.tracks.filter((t) => !t.mute && (!solo || t.solo));
+  for (const t of live) {
+    const v = t.steps[k];
+    if (!v) continue;
+    const o = { at, gain: t.vol * (v === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch, verb: t.verb };
+    const kind = t.id.slice(0, 2);
+    if (HELD.includes(kind)) { let e = k + 1; while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++; o.len = (e - k) * sl; }
+    if (kind === 'a:') { let c = 0; for (let x = 0; x < k; x++) if (t.steps[x]) c++; o.idx = c; }
+    sound(S, t.id, o);
+  }
+}
+// a rendered song as a 16-bit WAV file, brought up to about -1 dB at its loudest
+export function toWav(buf) {
+  const ch = [buf.getChannelData(0), buf.getChannelData(buf.numberOfChannels > 1 ? 1 : 0)], n = buf.length;
+  let pk = 0; for (const c of ch) for (let i = 0; i < n; i++) { const a = Math.abs(c[i]); if (a > pk) pk = a; }
+  const g = pk > 0 ? Math.min(4, 0.89 / pk) : 1, dv = new DataView(new ArrayBuffer(44 + n * 4));
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); dv.setUint32(4, 36 + n * 4, true); str(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true);
+  dv.setUint32(24, buf.sampleRate, true); dv.setUint32(28, buf.sampleRate * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true); str(36, 'data'); dv.setUint32(40, n * 4, true);
+  for (let i = 0, o = 44; i < n; i++) for (const c of ch) { dv.setInt16(o, Math.max(-1, Math.min(1, c[i] * g)) * 32767, true); o += 2; }
+  return new Blob([dv], { type: 'audio/wav' });
 }
 
 const soundOptions = (sel) => KITS.map((k) => `<optgroup label="${esc(k.name)}">${k.sounds.map(([id, name]) => `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('')}</optgroup>`).join('');
@@ -166,23 +211,7 @@ export function createDrumMachine(S) {
   const songOn = () => state.mode === 'song' && state.song.length > 0;
   const slotAt = (p) => { const x = state.song[p.i] || state.song[0]; return x.p[p.j] ?? x.p[0]; };
 
-  function play(id, o = {}) {
-    if (!S.on) return;
-    const semis = Math.pow(2, (o.pitch || 0) / 12), fs = id.slice(2).split(',').map((f) => +f * semis);
-    const base = { at: o.at, gain: o.gain, pan: o.pan, verb: o.verb || 0 };
-    switch (id.slice(0, 2)) {
-      case 'b:': S.note(fs[0], { dur: o.len ? Math.min(0.45, o.len * 0.95) : 0.45, type: 'sawtooth', cut: 500, peak: 0.35, ...base }); return;
-      case 'c:': fs.forEach((f) => S.note(f, { dur: 0.6, type: 'sawtooth', cut: 1600, peak: 0.12, ...base })); return;
-      case 'p:': fs.forEach((f) => S.voice(f, { dur: Math.max(0.2, (o.len || 1.6) - 0.04), a: 0.12, r: 0.5, s: 0.7, type: 'sawtooth', detune: [-11, 0, 11], cut: 1400, cut2: 750, q: 0.8, peak: 0.065, ...base })); return;
-      case 'a:': { const ns = [...fs, fs[0] * 2]; S.voice(ns[(o.idx || 0) % ns.length] * 2, { dur: 0.12, a: 0.003, r: 0.1, s: 0.25, type: 'square', detune: [0, 8], cut: 3600, cut2: 700, q: 6, peak: 0.07, ...base }); return; }
-      case 'l:': S.voice(fs[0], { dur: o.len ? Math.min(1.4, o.len * 0.92) : 0.4, a: 0.012, r: 0.22, s: 0.75, type: 'sawtooth', detune: [-8, 8], cut: 2800, cut2: 1700, q: 2, peak: 0.075, vib: 12, ...base }); return;
-    }
-    if (id.includes('/')) {
-      const url = `sounds/${id}.wav`;
-      // a pad pressed before its sample has loaded still sounds, a moment late
-      if (!S.sample(url, o) && o.at == null) S.load(url).then(() => S.sample(url, o)).catch(() => {});
-    } else S.hit(id, o);
-  }
+  const play = (id, o = {}) => sound(S, id, o);
   function preload() {
     if (!S.on) return;
     const ids = new Set(padIds(state.padKit));
@@ -198,23 +227,18 @@ export function createDrumMachine(S) {
   // hits are planned a little ahead on the audio clock, so timing holds steady
   const clock = () => S.time ?? performance.now() / 1000;
   const stepLen = () => 60 / state.tempo / 4;
+  // 0.3 s ahead: enough that a slow frame in the room (a weak graphics chip) does not starve the music
+  const AHEAD = 0.3;
   function tick() {
     const t0 = clock();
     if (endAt !== null) { if (t0 >= endAt) stop(); return; }
-    while (nextT < t0 + 0.12) {
+    // the page stalled for longer than the plan ahead: pick up from now rather than firing a pile of late hits
+    if (nextT < t0 - 0.05) nextT = t0 + 0.02;
+    while (nextT < t0 + AHEAD) {
       const P = state.slots[ps], n = lenOf(P.sig);
       if (cur >= n) cur = 0;   // the bar was made shorter while it played
       const k = cur, sl = stepLen(), at = nextT + (k % 2 ? (state.swing / 100) * sl / 3 : 0);
-      const solo = P.tracks.some((t) => t.solo), live = P.tracks.filter((t) => !t.mute && (!solo || t.solo));
-      for (const t of live) {
-        const v = t.steps[k];
-        if (!v) continue;
-        const o = { at, gain: t.vol * (v === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch, verb: t.verb };
-        const kind = t.id.slice(0, 2);
-        if (HELD.includes(kind)) { let e = k + 1; while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++; o.len = (e - k) * sl; }
-        if (kind === 'a:') { let c = 0; for (let x = 0; x < k; x++) if (t.steps[x]) c++; o.idx = c; }
-        play(t.id, o);
-      }
+      hitStep(S, P, k, at, sl);
       const slotNow = ps;
       setTimeout(() => { if (timer) { now = k; nowSlot = slotNow; emit('step', k, slotNow); } }, Math.max(0, (at - t0) * 1000));
       nextT += sl; cur++;
@@ -267,6 +291,29 @@ export function createDrumMachine(S) {
     get pos() { return timer && songOn() ? pos : null; },
     get shown() { return shown.size > 0; },
     get canUndo() { return !!undo; },
+    // the song (or the pattern on screen, four times) worked out as sound, faster than real time
+    async render() {
+      const bars = [];
+      if (songOn()) { for (const x of state.song) for (let r = 0; r < x.n; r++) bars.push(...x.p); } else bars.push(state.slot, state.slot, state.slot, state.slot);
+      const sl = stepLen(), rate = 44100;
+      const secs = bars.reduce((a, s) => a + lenOf(state.slots[s].sig), 0) * sl + 3;
+      const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), R = createSound({ ctx: off });
+      const urls = new Set();
+      for (const s of bars) for (const t of state.slots[s].tracks) if (t.id.includes('/')) urls.add(`sounds/${t.id}.wav`);
+      await Promise.all([...urls].map((u) => R.load(u).catch(() => {})));
+      // each bar's hits are added just before it, while the render waits: planning the whole song up
+      // front would leave thousands of silent nodes for the renderer to walk through on every block
+      const planBar = (s, t) => { const P = state.slots[s], n = lenOf(P.sig); for (let k = 0; k < n; k++) hitStep(R, P, k, t + k * sl + (k % 2 ? (state.swing / 100) * sl / 3 : 0), sl); };
+      let t = 0.05;
+      bars.forEach((s, b) => {
+        const at = t;
+        if (b === 0) planBar(s, at);
+        else off.suspend(Math.floor((at - 0.1) * rate / 128) * 128 / rate).then(() => { planBar(s, at); off.resume(); });
+        t += lenOf(state.slots[s].sig) * sl;
+      });
+      return off.startRendering();
+    },
+    get title() { return state.mode === 'song' ? state.title || 'song' : `pattern ${LETTERS[state.slot]}`; },
     dropUndo() { undo = null; },
     start, stop, toggle: () => (timer ? stop() : start()),
     // a view changed the pattern: save it and tell the others (not the one that did it)
@@ -301,7 +348,7 @@ export function createDrumMachine(S) {
       const was = !!timer; if (was) stop();
       undo = snapshot();
       const s = f();
-      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: s.slots.map(fixSlot), song: fixSong(s.song) });
+      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: s.slots.map(fixSlot), song: fixSong(s.song), title: name.replace(/ \(.*/, '') });
       state.slot = ps = state.song[0].p[0];
       save(); preload(); emit('change', 'engine');
       if (was) start(0);
@@ -345,6 +392,7 @@ export function mountDrums(body, m, S, opts) {
         <button class="small play">Play</button>
         <label>Tempo <input class="tempo" type="range" min="60" max="180" step="1"><output class="tempo-v"></output></label>
         <label>Swing <input class="swing" type="range" min="0" max="100" step="1"><output class="swing-v"></output></label>
+        <button class="small wav" title="Save the song, or this pattern four times, as a WAV file">Save as a sound file</button>
       </div>
       <label class="keep"><input type="checkbox" role="switch" class="keepsw"><span class="sw" aria-hidden="true"></span><span><b>Keep playing when I leave</b>
         <small>The beat carries on round the room and on the computer, with a small player in the corner to stop it.</small></span></label>
@@ -609,6 +657,16 @@ export function mountDrums(body, m, S, opts) {
   $('.keepsw').addEventListener('change', (e) => m.setKeep(e.target.checked));
   body.querySelectorAll('.slot').forEach((b) => b.addEventListener('click', () => { m.pickSlot(+b.dataset.s); changed(); }));
   $('.play').addEventListener('click', () => m.toggle());
+  $('.wav').addEventListener('click', async (e) => {
+    const b = e.currentTarget; if (b.disabled) return;
+    b.disabled = true; b.textContent = 'Making the file…';
+    try {
+      const url = URL.createObjectURL(toWav(await m.render()));
+      const a = document.createElement('a'); a.href = url; a.download = m.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.wav';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (err) { console.error(err); }
+    b.disabled = false; b.textContent = 'Save as a sound file';
+  });
 
   function showNow(k, slot) {
     body.querySelectorAll('.step.now').forEach((s) => s.classList.remove('now'));

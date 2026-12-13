@@ -133,12 +133,22 @@ patch cable, videos, settings). Kept in localStorage.
   with vibrato. Bass, pads and leads each act as one synth: a note holds until the next note of its
   kind in the pattern, so a pad lasts its half bar. One shared reverb (a 2.2 s noise tail, darkened)
   that any track can send to.
-- Timing: hits are planned 120 ms ahead on the audio clock (a 25 ms timer fills the window), so the
-  beat holds steady even when the room is busy. Swing delays the off-beat 16ths by up to a third of
+- Timing: hits are planned 300 ms ahead on the audio clock (a 25 ms timer fills the window), so the
+  beat holds steady even when the room is busy on a weak graphics chip; if the page stalls for longer
+  than that, it picks up from now instead of firing a pile of late hits. The audio runs with
+  `latencyHint: 'balanced'` (a slightly bigger buffer, fewer crackles). Swing delays the off-beat 16ths by up to a third of
   a step.
 - Sounds: the coded kit in `sound.js` (now with level, pan and tuning per hit), plus two sampled drum
   machines in `sounds/`: LinnDrum LM-2 (29) and Roland CR-78 (17), public domain, 1.7 MB
   (`sounds/CREDITS.md`). Samples load when sound is on and a pattern or the pads need them.
+- "Save as a sound file": the song (or the pattern on screen, four times) is rendered in an
+  OfflineAudioContext with its own `createSound({ ctx })`, about twice as fast as real time here, then
+  written as a 16-bit WAV at about -1 dB. Each bar's hits are added just before the render reaches it
+  (`suspend()`/`resume()`): planning the whole song first left tens of thousands of waiting nodes that
+  the renderer walked through on every block, and it hardly moved. `tools/tomp3.ps1` turns a WAV into
+  an MP3 with Windows' own encoder; `share/neon-rain.mp3` was made that way.
+- The sound chain ends in a hard limiter (-3 dB, ratio 20): a full song peaked at 1.22 after the
+  compressor, so it clipped when played live.
 - Saved in localStorage as `studio-drums-v3` (read from `v2` the first time, which becomes pattern
   A to D in 4/4).
 
