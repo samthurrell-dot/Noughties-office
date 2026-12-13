@@ -1,11 +1,9 @@
 // src/shaders.js
-// GLSL for the studio. Two halves:
-//  - the BAKE: a small path tracer run once per light-atlas texel over the room's primitives
-//    (boxes, spheres, cylinders, open tubes), two bounces, next-event estimation for the lamp,
-//    the LED strips and the monitor; the window lets in the dusk sky. Two outputs: the light
-//    from everything but the monitor, and the monitor's light alone (so it can flicker on live).
-//  - the LIVE pass: the room drawn unlit with the baked light, plus what has to move: the
-//    monitor's picture, the view outside, sway, dust, glass, bloom.
+// GLSL for the room. The light itself is baked on the CPU (src/bakeworker.js) into four layers
+// (lamps, sky, sun, monitor); here the BAKE_VS / GBUF_FS pair only writes each atlas texel's
+// position and normal for it. The LIVE pass draws the room with the four layers mixed for the
+// hour, the weather and the light switch, plus what has to move: the screens, the view outside,
+// sway, dust, glass, bloom.
 
 export const RANGE = 6.0;   // baked light is stored as sqrt(value / RANGE) in 8 bits
 
@@ -42,160 +40,6 @@ void main() {
   gl_PointSize = 1.0;
 }`;
 
-export const BAKE_FS = /* glsl */ `#version 300 es
-#define BAKE_MODE 0
-#define TP 9
-precision highp float;
-precision highp int;
-in vec3 vPos; in vec3 vNrm;
-layout(std140) uniform Prims { vec4 uP[640]; };
-uniform int uN, uBounces;
-uniform uint uSeed;
-uniform vec3 uBulbPos, uBulbI;
-uniform vec3 uLedA0, uLedB0, uLedN0, uLedA1, uLedB1, uLedN1, uLedI;
-uniform vec3 uMonC, uMonX, uMonY, uMonN, uMonL;
-uniform vec2 uMonSize;
-uniform float uSky, uGlow;
-layout(location = 0) out vec4 oBase;
-layout(location = 1) out vec4 oMon;
-${COMMON}
-vec3 rs3;
-float rnd() { rs3 += vec3(0.6180339, 0.4142135, 0.7320508); vec3 p = fract(rs3 * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-vec4 PR(int i, int k) { return uP[i * 5 + k]; }
-
-// closest hit; returns t (1e9 if none), the normal facing the ray, and the primitive
-float trace(vec3 ro, vec3 rd, float tmax, out vec3 nOut, out int idOut, bool any) {
-  float best = tmax; idOut = -1; nOut = vec3(0);
-  for (int i = 0; i < uN; i++) {
-    vec4 a = PR(i, 0), b = PR(i, 1);
-    int type = int(a.x + 0.5);
-#if TP == 1
-    best = min(best, abs(a.x) + 1.0); idOut = i; continue;
-#endif
-    vec3 X = PR(i, 2).xyz, Y = PR(i, 3).xyz, Z = cross(X, Y);
-    vec3 d = ro - a.yzw;
-    vec3 o = vec3(dot(d, X), dot(d, Y), dot(d, Z)), r = vec3(dot(rd, X), dot(rd, Y), dot(rd, Z));
-    float t = 1e9; vec3 nl = vec3(0);
-#if TP >= 2
-    if (type == 0) {
-      vec3 inv = 1.0 / r, t0 = (-b.xyz - o) * inv, t1 = (b.xyz - o) * inv;
-      vec3 tmn = min(t0, t1), tmx = max(t0, t1);
-      float tn = max(max(tmn.x, tmn.y), tmn.z), tf = min(min(tmx.x, tmx.y), tmx.z);
-      if (tn <= tf && tf > 1e-4) {
-        if (tn > 1e-4) { t = tn; nl = tn == tmn.x ? vec3(-sign(r.x), 0, 0) : tn == tmn.y ? vec3(0, -sign(r.y), 0) : vec3(0, 0, -sign(r.z)); }
-        else { t = tf; nl = tf == tmx.x ? vec3(sign(r.x), 0, 0) : tf == tmx.y ? vec3(0, sign(r.y), 0) : vec3(0, 0, sign(r.z)); }
-      }
-    }
-#endif
-#if TP >= 3
-    else if (type == 1) {
-      float bb = dot(o, r), c = dot(o, o) - b.x * b.x, h = bb * bb - c;
-      if (h > 0.0) { h = sqrt(h); float t0 = -bb - h; if (t0 < 1e-4) t0 = -bb + h; if (t0 > 1e-4) { t = t0; nl = (o + r * t) / b.x; } }
-    }
-#endif
-#if TP >= 4
-    else {
-      // cylinder along local y; type 3 is an open tube (no caps, both sides)
-      float A = r.x * r.x + r.z * r.z, B = o.x * r.x + o.z * r.z, C = o.x * o.x + o.z * o.z - b.x * b.x;
-      float h = B * B - A * C;
-      if (h > 0.0 && A > 1e-9) {
-        h = sqrt(h);
-        for (int s = 0; s < 2; s++) {
-          float tc = (-B + (s == 0 ? -h : h)) / A;
-          if (tc > 1e-4 && abs(o.y + r.y * tc) < b.y) { t = tc; vec3 q = o + r * tc; nl = vec3(q.x, 0, q.z) / b.x; break; }
-        }
-      }
-      if (type == 2 && abs(r.y) > 1e-9) {
-        for (int s = 0; s < 2; s++) {
-          float yy = s == 0 ? -b.y : b.y, tc = (yy - o.y) / r.y;
-          vec3 q = o + r * tc;
-          if (tc > 1e-4 && tc < t && q.x * q.x + q.z * q.z < b.x * b.x) { t = tc; nl = vec3(0, sign(yy), 0); }
-        }
-      }
-    }
-#endif
-    if (t < best) {
-      // see-through primitives (foliage) stop only some rays
-#if TP >= 5
-      if (b.w < 1.0 && hash12(vec2(float(i) * 7.13 + rs3.x, rs3.y * 0.137 + t * 31.7)) > b.w) continue;
-#endif
-      best = t; idOut = i;
-#if TP >= 5
-      vec3 nw = X * nl.x + Y * nl.y + Z * nl.z;
-      nOut = dot(nw, rd) > 0.0 ? -nw : nw;
-      if (any) return best;
-#endif
-    }
-  }
-  return best;
-}
-bool visible(vec3 p, vec3 q) {
-  vec3 d = q - p; float L = length(d); vec3 n; int id;
-  return trace(p, d / L, L - 2e-3, n, id, true) >= L - 2e-3;
-}
-vec3 cosineDir(vec3 n) {
-  float u = rnd(), v = rnd(), r = sqrt(u), a = 2.0 * PI * v;
-  vec3 t = abs(n.y) < 0.9 ? normalize(cross(n, vec3(0, 1, 0))) : normalize(cross(n, vec3(1, 0, 0)));
-  vec3 bt = cross(n, t);
-  return normalize(t * r * cos(a) + bt * r * sin(a) + n * sqrt(max(0.0, 1.0 - u)));
-}
-// direct light at p (normal n), as irradiance / pi; the monitor's share goes to mon
-vec3 direct(vec3 p, vec3 n, out vec3 mon) {
-  vec3 e = vec3(0); mon = vec3(0);
-  vec3 po = p + n * 2e-3;
-  // the bulb inside the shade (a small sphere: jitter the point for soft shadows)
-  {
-    vec3 q = uBulbPos + (vec3(rnd(), rnd(), rnd()) - 0.5) * 0.08;
-    vec3 d = q - po; float L2 = dot(d, d); vec3 l = d * inversesqrt(L2);
-    float c = dot(n, l);
-    if (c > 0.0 && visible(po, q)) e += uBulbI * c / (L2 * PI);
-  }
-  // the two LED strips (lines of small emitters facing their normal)
-  for (int s = 0; s < uBounces - 1; s++) {
-    vec3 A = s == 0 ? uLedA0 : uLedA1, B = s == 0 ? uLedB0 : uLedB1, N = s == 0 ? uLedN0 : uLedN1;
-    vec3 q = mix(A, B, rnd()) + N * 0.004;
-    vec3 d = q - po; float L2 = dot(d, d); vec3 l = d * inversesqrt(L2);
-    float c = dot(n, l), ce = dot(N, -l);
-    if (c > 0.0 && ce > 0.0 && visible(po, q)) e += uLedI * length(B - A) * c * ce / (L2 * PI);
-  }
-  // the monitor (a rectangle)
-  {
-    vec3 q = uMonC + uMonX * (rnd() - 0.5) * uMonSize.x + uMonY * (rnd() - 0.5) * uMonSize.y + uMonN * 0.012;
-    vec3 d = q - po; float L2 = dot(d, d); vec3 l = d * inversesqrt(L2);
-    float c = dot(n, l), ce = dot(uMonN, -l);
-    if (c > 0.0 && ce > 0.0 && visible(po, q)) mon += uMonL * uMonSize.x * uMonSize.y * c * ce / (L2 * PI);
-  }
-  return e;
-}
-void main() {
-  rs3 = vec3(gl_FragCoord.xy * vec2(1.37, 2.11), float(uSeed) * 17.3);
-#if BAKE_MODE == 1
-  oBase = vec4(1.0); oMon = vec4(1.0); return;
-#elif BAKE_MODE == 2
-  { vec3 hn; int id; float t = trace(vPos + vNrm * 2e-3, cosineDir(normalize(vNrm)), 1e9, hn, id, false); oBase = vec4(vec3(t), 1.0); oMon = vec4(1.0); return; }
-#elif BAKE_MODE == 3
-  { vec3 m; oBase = vec4(direct(vPos, normalize(vNrm), m), 1.0); oMon = vec4(m, 1.0); return; }
-#endif
-  vec3 p = vPos, n = normalize(vNrm);
-  vec3 base = vec3(0), mon = vec3(0), thr = vec3(1);
-  for (int bounce = 0; bounce < uBounces; bounce++) {
-    vec3 m; vec3 e = direct(p, n, m);
-    base += thr * e; mon += thr * m;
-    if (bounce == uBounces - 1) break;
-    vec3 rd = cosineDir(n);
-    vec3 hn; int id;
-    float t = trace(p + n * 2e-3, rd, 1e9, hn, id, false);
-    if (id < 0) { base += thr * duskSky(rd) * uSky; break; }   // out of the window
-    vec4 g = PR(id, 2);
-    vec3 alb = PR(id, 4).rgb;
-    if (g.w > 0.0) base += thr * uGlow * vec3(1.0, 0.72, 0.45);  // the lamp shade glows
-    thr *= alb;
-    p = p + n * 2e-3 + rd * t; n = hn;
-  }
-  oBase = vec4(base, 1.0);
-  oMon = vec4(mon, 1.0);
-}`;
-
 // position and normal of every atlas texel (for the denoise)
 export const GBUF_FS = /* glsl */ `#version 300 es
 precision highp float;
@@ -215,16 +59,19 @@ layout(location = 5) in float aMat;
 layout(location = 6) in float aWave;
 uniform mat4 uVP;
 uniform float uTime, uVStrip;
-uniform sampler2D uBase, uMonTex;
+uniform sampler2D uLamps, uSkyL, uSunL, uMonTex, uLavaL;
+uniform vec3 uLampC, uSkyC, uSunC, uMonL, uLavaC;
 out vec3 vPos; out vec3 vNrm; out vec2 vUv; out vec2 vLm; out vec3 vCol; flat out int vMat;
-out vec3 vVB; out vec3 vVM; out float vVL;
+out vec3 vVE; out float vVL;
+vec3 dec(vec4 t) { return t.rgb * t.rgb * ${RANGE.toFixed(1)}; }
 void main() {
   // vertex-lit parts own one atlas texel per vertex: read it here, not per pixel
   vVL = aLm.y > uVStrip ? 1.0 : 0.0;
   if (vVL > 0.5) {
-    vec4 b = textureLod(uBase, aLm, 0.0), m = textureLod(uMonTex, aLm, 0.0);
-    vVB = b.rgb * b.rgb * ${RANGE.toFixed(1)}; vVM = m.rgb * m.rgb * ${RANGE.toFixed(1)};
-  } else { vVB = vec3(0); vVM = vec3(0); }
+    vVE = dec(textureLod(uLamps, aLm, 0.0)) * uLampC + dec(textureLod(uSkyL, aLm, 0.0)) * uSkyC
+        + dec(textureLod(uSunL, aLm, 0.0)) * uSunC + dec(textureLod(uMonTex, aLm, 0.0)) * uMonL
+        + dec(textureLod(uLavaL, aLm, 0.0)) * uLavaC;
+  } else vVE = vec3(0);
   vec3 p = aPos;
   if (aWave > 0.0) {
     // leaves breathe in the warm air off the radiator: slow, out of step with each other
@@ -238,11 +85,10 @@ void main() {
 export const ROOM_FS = /* glsl */ `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vNrm; in vec2 vUv; in vec2 vLm; in vec3 vCol; flat in int vMat;
-in vec3 vVB; in vec3 vVM; in float vVL;
-uniform sampler2D uBase, uMonTex, uPrint;
-uniform float uMon, uExposure, uTime, uLamp;
-uniform vec3 uMonTint, uEye, uBulbPos;
-uniform vec3 uMonC;
+in vec3 vVE; in float vVL;
+uniform sampler2D uLamps, uSkyL, uSunL, uMonTex, uPrint, uLavaL;
+uniform float uExposure, uTime, uLamp;
+uniform vec3 uLampC, uSkyC, uSunC, uMonL, uLavaC, uEye, uBulbPos, uMonC;
 out vec4 o;
 ${COMMON}
 vec3 decode(vec4 t) { return t.rgb * t.rgb * ${RANGE.toFixed(1)}; }
@@ -310,8 +156,30 @@ void main() {
     gloss = 0.6; specK = 0.03;
   } else if (vMat == 25) { gloss = 0.6; specK = 0.2; }
   else if (vMat == 8 || vMat == 24) { gloss = 0.3; specK = 0.03; }
+  else if (vMat == 27) {
+    // cork: fine crumbs of light and dark
+    vec2 q = vPos.xy * 260.0 + vPos.zz * 260.0;
+    alb *= 0.72 + 0.45 * hash12(floor(q)) * (0.7 + 0.3 * vnoise(q * 0.08));
+  } else if (vMat == 28) { gloss = 0.8; specK = 0.45; alb *= 0.9 + 0.15 * vnoise(vUv * 40.0); }
+  else if (vMat == 29) {
+    // a cotton dust sheet: a soft weave and a few creases
+    alb *= 0.93 + 0.07 * vnoise(vPos.xz * 140.0 + vPos.y * 90.0);
+    alb *= 0.9 + 0.1 * smoothstep(0.2, 0.8, fbm(vec2(atan(vPos.z - 2.18, vPos.x + 1.32) * 6.0, vPos.y * 4.0)));
+  } else if (vMat == 30) { gloss = 0.45; specK = 0.04; alb *= 0.97 + 0.05 * vnoise(vUv * 60.0); }
+  else if (vMat == 31) {
+    // the arcade's lit sign: a sunburst behind a band, lit from inside
+    vec2 q = vUv - 0.5;
+    float rays = 0.5 + 0.5 * sin(atan(q.y, q.x * 3.0) * 14.0);
+    vec3 c1 = vec3(1.0, 0.45, 0.12), c2 = vec3(1.0, 0.82, 0.3);
+    vec3 sign = mix(c1, c2, rays * 0.6 + 0.2);
+    sign = mix(sign, vec3(0.15, 0.08, 0.25), step(0.3, abs(q.y)) * 0.6);
+    emit = sign * (0.55 + 0.45 * uLamp) * 1.6;
+    alb *= 0.2;
+  }
 
-  vec3 E = vVL > 0.5 ? vVB + uMon * uMonTint * vVM : decode(texture(uBase, vLm)) + uMon * uMonTint * decode(texture(uMonTex, vLm));
+  vec3 E = vVL > 0.5 ? vVE : decode(texture(uLamps, vLm)) * uLampC + decode(texture(uSkyL, vLm)) * uSkyC
+                            + decode(texture(uSunL, vLm)) * uSunC + decode(texture(uMonTex, vLm)) * uMonL
+                            + decode(texture(uLavaL, vLm)) * uLavaC;
   vec3 col = alb * E;
   // glossy highlights from the lamp and the monitor, scaled by how much light reaches here
   if (specK > 0.0) {
@@ -321,7 +189,7 @@ void main() {
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
     float lum = dot(E, vec3(0.3, 0.5, 0.2));
     vec3 s = vec3(1.0, 0.7, 0.42) * uLamp * pow(max(dot(n, Hb), 0.0), shininess) * 2.0
-           + uMon * uMonTint * pow(max(dot(n, Hm), 0.0), shininess) * 1.6;
+           + uMonL * pow(max(dot(n, Hm), 0.0), shininess) * 1.6;
     col += s * specK * (0.4 + fres * 4.0) * clamp(lum * 3.0, 0.15, 1.5);
   }
   col += emit;
@@ -442,7 +310,7 @@ uniform float uTime, uPx, uMon;
 uniform vec3 uBulbPos, uMonC;
 out vec3 vCol;
 void main() {
-  vec3 p = vec3(-2.3, 0.1, -2.1) + aSeed.xyz * vec3(4.6, 2.5, 3.6);
+  vec3 p = vec3(-2.3, 0.1, -2.1) + aSeed.xyz * vec3(4.6, 2.5, 4.6);
   p += vec3(sin(uTime * 0.07 + aSeed.w * 40.0) * 0.12, mod(uTime * 0.012 * (0.5 + aSeed.w), 1.0) * 0.3 - 0.15, cos(uTime * 0.05 + aSeed.w * 30.0) * 0.1);
   // light here: the lamp's pools above and below the shade, the window, the monitor's beam
   float dl = length(p - uBulbPos), up = abs(p.y - uBulbPos.y);

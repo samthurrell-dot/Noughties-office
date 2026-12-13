@@ -31,6 +31,10 @@ export const LAMP = { c: [-1.95, 1.5, -0.45], bulb: 0.05 };
 export const PENDANT = { c: [0.15, 2.16, 0.45], r: 0.21, hh: 0.11 };
 // the arcade cabinet stands in the front right corner, turned to face the middle of the room
 export const ARCADE = { c: [1.9, 0, 2.1], rot: -Math.PI * 0.75 };
+// the lava lamp on the games cabinet: its glass is drawn live (src/lava.js); its light is baked
+// white as a layer of its own and tinted on the page to the colour picked
+export const LAVA = { c: [2.2, 0.544, 1.3], base: 0.15, glassH: 0.27, glassR: 0.062 };
+LAVA.glassC = [LAVA.c[0], LAVA.c[1] + LAVA.base + LAVA.glassH / 2, LAVA.c[2]];
 const arcadeAt = (o) => { const a = ARCADE.rot, c = Math.cos(a), s = Math.sin(a); return [ARCADE.c[0] + c * o[0] + s * o[2], ARCADE.c[1] + o[1], ARCADE.c[2] - s * o[0] + c * o[2]]; };
 export const ARCADE_SCREEN = { c: arcadeAt([0, 1.27, 0.1]), w: 0.44, h: 0.34, tilt: -0.14, rotY: ARCADE.rot };
 
@@ -50,6 +54,8 @@ export const LIGHTS = {
     { a: [-0.72, 1.0, -2.06], b: [0.02, 1.0, -2.06], n: [0, 0, -1], I: [0.9, 0.58, 0.3] },        // behind the monitor
     { a: [-2.25, 1.405, 1.45], b: [-2.25, 1.405, 2.2], n: [0, -1, 0], I: [1.1, 0.66, 0.32] },      // under the bar's wall shelf
   ],
+  // the lava lamp's glass, as a glowing tube (its own layer)
+  lava: { c: LAVA.glassC, r: LAVA.glassR * 0.85, hh: LAVA.glassH * 0.46, Le: 2.2 },
   // the low sun of a winter afternoon, coming in through the window (towards the sun)
   sun: { dir: [0.38, 0.33, -0.86], I: [3.4, 2.5, 1.6], spread: 0.012 },
 };
@@ -385,7 +391,15 @@ export function buildRoom() {
   box([gxc - 0.005, GH + 0.012, gzc], [R.x1 - GX0 + 0.01, 0.024, GZ1 - GZ0 + 0.01], oakC, MAT.oak, { density: 170, host: 'gameTop', pick: 'games' });
   box([GX0 - 0.004, GH * 0.5, gzc], [0.008, GH - 0.08, GZ1 - GZ0 - 0.06], [0.16, 0.18, 0.2], MAT.paint, { density: 120, faces: '-x', pick: 'games' });
   block(GX0 - 0.02, GZ0, R.x1, GZ1);
-  export_GAMES.top = { host: 'gameTop', y: GH + 0.024, x0: GX0 + 0.06, x1: R.x1 - 0.04, z0: GZ0 + 0.05, z1: GZ1 - 0.05 };
+  export_GAMES.top = { host: 'gameTop', y: GH + 0.024, x0: GX0 + 0.06, x1: R.x1 - 0.04, z0: GZ0 + 0.05, z1: GZ1 - 0.22 };
+  // ---- the lava lamp: a chrome base and cap; the glass between is drawn live
+  const LV = LAVA, chrome = [0.62, 0.63, 0.66];
+  add({ kind: 'lathe', c: LV.c, profile: [[0, 0], [0.085, 0], [0.085, 0.008], [0.07, 0.05], [0.052, LV.base], [0.05, LV.base]], col: chrome, mat: MAT.steel, density: 300, pick: 'lava', primR: 0.075, primH: LV.base });
+  add({ kind: 'lathe', c: [LV.c[0], LV.c[1] + LV.base + LV.glassH - 0.004, LV.c[2]], profile: [[0.034, 0], [0.032, 0.03], [0.022, 0.07], [0, 0.072]], col: chrome, mat: MAT.steel, density: 300, pick: 'lava', primR: 0.03, primH: 0.07 });
+  // the glass as the baker sees it: a glowing column that ends any path that meets it
+  cyl(LV.glassC, LV.glassR * 0.85, LV.glassH, [1, 1, 1], MAT.glow, { mesh: false, glow: 1, pick: 'lava' });
+  // a cable down the back to the floor
+  rod([LV.c[0] + 0.08, LV.c[1] + 0.02, LV.c[2]], [R.x1 - 0.01, LV.c[1] - 0.06, LV.c[2] + 0.05], 0.004, [0.05, 0.05, 0.05], MAT.plastic, { prim: false, vertexLit: true });
 
   return { parts, works: WORKS };
 }
@@ -395,3 +409,5 @@ const export_BOOKSHELVES = [];
 const export_BAR = {};
 const export_GAMES = {};
 export const BOOKSHELVES = export_BOOKSHELVES, BAR = export_BAR, GAMES = export_GAMES;
+// the lava lamp's glass profile [r, y from the glass bottom]: a tapered rocket shape
+export const LAVA_PROFILE = [[0.05, 0], [0.058, 0.04], [0.062, 0.09], [0.056, 0.16], [0.044, 0.23], [0.034, 0.27]];

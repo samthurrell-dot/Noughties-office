@@ -8,10 +8,11 @@
 import { buildRoom, MONITOR, WORKS, LAMP, ROOM } from './room.js';
 import { buildGeometry, pickRay } from './geometry.js';
 import { createRenderer } from './render.js';
-import { bakeLight, bakeLightCPU, imageToDataURL, LIGHT } from './bake.js';
+import { bakeLightCPU, imageToDataURL, LIGHT, LAYERS } from './bake.js';
 import { perspective, lookAt, multiply, invert } from '../engine/mat4.js';
 import { createOS } from './os/os.js';
 import { createSound } from './sound.js';
+import { createLava } from './lava.js';
 
 const q = new URLSearchParams(location.search);
 const FIXED_T = q.has('t') ? parseFloat(q.get('t')) : null;
@@ -26,8 +27,9 @@ const geo = buildGeometry(room, 2048);
 const R = createRenderer(canvas, geo);
 canvas.addEventListener('webglcontextlost', () => { console.error('context lost at', performance.now().toFixed(0)); });
 const sound = createSound();
+const lava = createLava(R.gl);
 const os = createOS({ sound, onLeave: () => flyOut() });
-window.__geo = { charts: geo.charts, used: geo.atlasUsedRows, vrows: geo.vertexRows, prims: geo.prims.length, tris: geo.idx.length / 3 };
+window.__geo = { charts: geo.charts, used: geo.atlasUsedRows, vrows: geo.vertexRows, prims: geo.prims.length, tris: geo.idx.length / 3, verts: geo.vertexCount };
 
 // ---- light: baked images, or bake now
 async function loadImage(url) {
@@ -37,23 +39,16 @@ async function loadImage(url) {
 }
 let ready = false;
 async function prepareLight() {
-  if (q.has('flat')) { const g = new ImageData(1, 1); g.data.set([90, 90, 90, 255]); R.upload('base', g); R.upload('mon', g); return; }
+  if (q.has('flat')) { const g = new ImageData(1, 1); g.data.set([90, 90, 90, 255]); for (const k of LAYERS) R.upload(k, k === 'lamps' ? g : new ImageData(1, 1)); return; }
   if (BAKE) {
     loadEl.textContent = 'Baking the light…';
-    const res = await (q.has('gpu') ? bakeLight : bakeLightCPU)(R.gl, geo, R.vao, { passes: BAKE, samples: BAKE, onProgress: (f) => { loadEl.textContent = `Baking the light… ${Math.round(f * 100)} %`; } });
-    R.upload('base', res.base); R.upload('mon', res.mon);
-    window.__bake = { ms: res.ms, passes: res.passes, base: () => imageToDataURL(res.base), mon: () => imageToDataURL(res.mon) };
+    const res = await bakeLightCPU(R.gl, geo, R.vao, { samples: BAKE, onProgress: (f) => { loadEl.textContent = `Baking the light… ${Math.round(f * 100)} %`; }, onStage: (t) => { loadEl.textContent = t + '…'; } });
+    for (const k of LAYERS) R.upload(k, res[k]);
+    window.__bake = { ms: res.ms, samples: res.samples, texels: res.texels, hash: res.hash, png: (k) => imageToDataURL(res[k]) };
     return;
   }
-  try {
-    const [b, m] = await Promise.all([loadImage('bake/base.png'), loadImage('bake/mon.png')]);
-    R.upload('base', b); R.upload('mon', m);
-  } catch (e) {
-    // no baked images: bake a quick version here so the page still works
-    loadEl.textContent = 'Lighting the room…';
-    const res = await bakeLightCPU(R.gl, geo, R.vao, { samples: PHONE ? 4 : 8, bounces: 2 });
-    R.upload('base', res.base); R.upload('mon', res.mon);
-  }
+  const imgs = await Promise.all(LAYERS.map((k) => loadImage('bake/' + k + '.png')));
+  LAYERS.forEach((k, i) => R.upload(k, imgs[i]));
 }
 // a print of one build on the wall
 (async () => {
@@ -89,6 +84,11 @@ function drawLaptop(t) {
 
 // ---- the camera
 const VIEWS = {
+  door: { eye: [0.2, 1.62, 2.3], at: [0.2, 1.2, -2.2], fov: 70 },
+  left: { eye: [1.6, 1.62, 0.2], at: [-2.4, 1.2, 0.4], fov: 75 },
+  right: { eye: [-1.4, 1.62, 0.2], at: [2.4, 1.2, 0.4], fov: 75 },
+  front: { eye: [0.2, 1.62, -1.0], at: [0.2, 1.2, 2.6], fov: 75 },
+  lava: { eye: [1.6, 1.0, 1.0], at: [2.2, 0.85, 1.3], fov: 40 },
   room: { eye: [0.55, 1.42, 1.95], at: [-0.32, 1.05, -1.6], fov: 52 },
   desk: { eye: [0.05, 1.3, 0.1], at: [-0.35, 1.05, -1.8], fov: 50 },
   shelf: { eye: [-1.2, 1.45, -0.35], at: [-1.85, 1.35, -2.1], fov: 46 },
@@ -245,6 +245,7 @@ function frame(ms) {
   const c = cameraAt(t, aspect, dt);
   const proj = perspective((c.fov * Math.PI) / 180, aspect, 0.03, 40);
   const vp = multiply(proj, lookAt(c.eye, c.at, [0, 1, 0]));
+  lava.step(t, dt);
   const ms_ = monitorState(t);
   if (ms_.on > 0 && !os.drawnOnce) { os.drawDesktop(monCanvas); R.upload('monitor', monCanvas, true); }
   if (os.dirty) { os.drawDesktop(monCanvas); R.upload('monitor', monCanvas, true); }
@@ -254,6 +255,7 @@ function frame(ms) {
   const t0 = performance.now();
   R.draw({
     vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: 1.25, sky: 1.0,
+    lampC: [1, 1, 1], skyC: [0.5, 0.55, 0.7], sunC: [0, 0, 0], lavaC: lava.light(t), drawLava: lava.draw,
     mon: ms_.light, monTint: [1, 1, 1], monOn: ms_.on, monOpen: ms_.open, monBright: 1.0,
     lamp: 1.0, fade, px: canvas.height * 0.012, dust: PHONE ? 500 : undefined,
   });
@@ -265,7 +267,7 @@ function frame(ms) {
   }
   requestAnimationFrame(frame);
 }
-window.__k = { cam, geo, get scale() { return SCALE; }, set scale(v) { SCALE = v; }, os, flyIn, flyOut };
+window.__k = { lava, cam, geo, get scale() { return SCALE; }, set scale(v) { SCALE = v; }, os, flyIn, flyOut };
 prepareLight().then(() => {
   ready = true; loadEl.remove();
   if (VIEW === 'os') { cam.fly = 1; cam.flyTarget = 1; os.show(true); }

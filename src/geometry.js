@@ -85,7 +85,10 @@ function boxCharts(p) {
     const ux = [0, 0, 0]; ux[ua] = 2 * h[ua];
     const uy = [0, 0, 0]; uy[va] = 2 * h[va];
     const m = fixWinding(xform(quad(o, ux, uy, n), R, p.c));
-    out.push(chart(m, 2 * h[ua], 2 * h[va], p.density));
+    const ch = chart(m, 2 * h[ua], 2 * h[va], p.density);
+    // a host face: kept in world space so a prop can find its baked light (geometry.hostUV)
+    if (p.host) ch.face = { host: p.host, o: v.add(apply(R, o), p.c), ux: apply(R, ux), uy: apply(R, uy), n: v.norm(apply(R, n)) };
+    out.push(ch);
   }
   return out;
 }
@@ -158,8 +161,39 @@ function panelParts(p) {
   const scr = fixWinding(xform(quad([-sw / 2, -sh / 2, 0.0], [sw, 0, 0], [0, sh, 0], [0, 0, 1]), R, p.c));
   return { charts, screen: scr };
 }
+// a free lathe (the dust sheet): a profile [r, y] from y = 0 up, turned round c; `wobble` adds folds
+function latheParts(p) {
+  const m = lathe(p.profile, { seg: p.seg || 40 });
+  const ymax = Math.max(...p.profile.map((q) => q[1])) || 1;
+  if (p.wobble) {
+    for (let k = 0; k < m.pos.length; k += 3) {
+      const x = m.pos[k], y = m.pos[k + 1], z = m.pos[k + 2], r = Math.hypot(x, z);
+      if (r < 1e-4) continue;
+      const a = Math.atan2(z, x), hy = y / ymax;
+      // folds hang from the top: strongest near the floor, gone at the crown
+      const f = p.wobble * (0.65 * Math.sin(a * 7 + hy * 2.5) + 0.35 * Math.sin(a * 13 - hy * 6 + 1.3)) * Math.min(1, (1 - hy) * 2.2);
+      const sc = Math.max(0.2, (r + f) / r);
+      m.pos[k] = x * sc; m.pos[k + 2] = z * sc;
+    }
+    fixWinding(m);
+    // normals again from the faces, now the surface is folded
+    const acc = new Float32Array(m.pos.length);
+    for (let k = 0; k < m.idx.length; k += 3) {
+      const [a, b, c] = [m.idx[k], m.idx[k + 1], m.idx[k + 2]];
+      const P = (i) => [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]];
+      const fn = v.cross(v.sub(P(b), P(a)), v.sub(P(c), P(a)));
+      for (const i of [a, b, c]) for (let q = 0; q < 3; q++) acc[i * 3 + q] += fn[q];
+    }
+    for (let k = 0; k < m.nrm.length; k += 3) { const nn = v.norm([acc[k], acc[k + 1], acc[k + 2]]); m.nrm[k] = nn[0]; m.nrm[k + 1] = nn[1]; m.nrm[k + 2] = nn[2]; }
+  }
+  const out = fixWinding(xform(m, p.rot ? rotY(p.rot) : ID, p.c));
+  let len = 0, rmax = 0;
+  for (let k = 1; k < p.profile.length; k++) len += Math.hypot(p.profile[k][0] - p.profile[k - 1][0], p.profile[k][1] - p.profile[k - 1][1]);
+  for (const q of p.profile) rmax = Math.max(rmax, q[0]);
+  return [chart(out, Math.PI * 2 * rmax, len, p.density)];
+}
 function prismMesh(p) {
-  const { c, w, h, d } = p;
+  const { w, h, d } = p, c = [0, 0, 0];
   const m = { pos: [], nrm: [], uv: [], uv2: [], idx: [] };
   const add = (P, n) => { const b = m.pos.length / 3; for (const q of P) { m.pos.push(...v.add(c, q)); m.nrm.push(...n); m.uv.push(0, 0); m.uv2.push(0, 0); } return b; };
   const L = [-w / 2, 0, 0], Rr = [w / 2, 0, 0], T = [0, h, 0];
@@ -167,7 +201,7 @@ function prismMesh(p) {
   const nl = v.norm([-h, w / 2, 0]), nr = v.norm([h, w / 2, 0]);
   let b = add([v.add(L, [0, 0, -d / 2]), v.add(L, [0, 0, d / 2]), v.add(T, [0, 0, -d / 2]), v.add(T, [0, 0, d / 2])], nl); m.idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
   b = add([v.add(Rr, [0, 0, -d / 2]), v.add(Rr, [0, 0, d / 2]), v.add(T, [0, 0, -d / 2]), v.add(T, [0, 0, d / 2])], nr); m.idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-  return fixWinding(m);
+  return fixWinding(xform(fixWinding(m), p.rot ? rotY(p.rot) : ID, p.c));
 }
 // plants: leaves as quads (shape cut by the shader from uv), stems as thin rods; vertex lit.
 // wave (last attribute) is how much each vertex sways.
@@ -254,6 +288,7 @@ export function buildGeometry(room, atlasSize = 2048) {
       else if (p.kind === 'curve') { const r = curveParts(p); cs = r.charts; screens[p.screen] = r.screen; }
       else if (p.kind === 'panel') { const r = panelParts(p); cs = r.charts; screens[p.screen] = r.screen; }
       else if (p.kind === 'prism') vparts.push({ mesh: prismMesh(p), meta });
+      else if (p.kind === 'lathe') cs = latheParts(p);
       else if (p.kind === 'plant') vparts.push({ mesh: plantMesh(p, rnd), meta, plant: true });
       for (const c of cs) { c.meta = meta; charts.push(c); }
     }
@@ -267,13 +302,17 @@ export function buildGeometry(room, atlasSize = 2048) {
       else if (p.kind === 'rod') { const L = v.len(v.sub(p.b, p.a)); prims.push({ ...base, type: 2, c: v.mul(v.add(p.a, p.b), 0.5), s: [p.r, L / 2, p.r], R: frameAlong(p.a, p.b) }); }
       else if (p.kind === 'bowl') prims.push({ ...base, type: 2, c: [p.c[0], p.c[1] + p.h * 0.45, p.c[2]], s: [p.r * 0.85, p.h * 0.45, p.r * 0.85], R: ID });
       else if (p.kind === 'panel') { const R = compose(rotY(p.rot), rotX(p.tilt)); prims.push({ ...base, type: 0, c: p.c, s: [p.w / 2, p.h / 2, 0.006], R }); }
-      else if (p.kind === 'prism') prims.push({ ...base, type: 0, c: [p.c[0], p.c[1] + p.h * 0.35, p.c[2]], s: [p.w * 0.3, p.h * 0.35, p.d / 2], R: ID });
+      else if (p.kind === 'prism') prims.push({ ...base, type: 0, c: [p.c[0], p.c[1] + p.h * 0.35, p.c[2]], s: [p.w * 0.3, p.h * 0.35, p.d / 2], R: p.rot ? rotY(p.rot) : ID });
+      else if (p.kind === 'lathe') prims.push({ ...base, type: 2, c: [p.c[0], p.c[1] + p.primH / 2, p.c[2]], s: [p.primR, p.primH / 2, p.primR], R: ID });
     }
   }
   // vertex-lit texels go in the last rows of the atlas
   let vcount = 0; for (const vp of vparts) vcount += vp.mesh.pos.length / 3;
   const vrows = Math.ceil(vcount / atlasSize) + 1;
   const used = packCharts(charts, atlasSize, vrows);
+  // host faces, now each has its place in the atlas
+  const hosts = {};
+  for (const c of charts) if (c.face) (hosts[c.face.host] ||= []).push({ ...c.face, x: c.x, y: c.y, w: c.w, h: c.h });
   // assemble one vertex buffer
   const verts = [], idx = [];
   const push = (m, uv2At, meta, waveAt) => {
@@ -298,7 +337,8 @@ export function buildGeometry(room, atlasSize = 2048) {
   }
   return {
     verts: new Float32Array(verts), idx: new Uint32Array(idx), vertexStart, vertexCount: vcount, chartIndexCount,
-    atlasSize, atlasUsedRows: used, vertexRows: vrows, charts: charts.length, prims, screens, plantRanges,
+    atlasSize, atlasUsedRows: used, vertexRows: vrows, charts: charts.length, prims, screens, plantRanges, hosts,
+    hostUV: (name, p, n) => hostUV(hosts, atlasSize, name, p, n),
   };
 }
 
@@ -317,16 +357,31 @@ export function primTexture(prims) {
   return { data, width: 5, height: prims.length };
 }
 
-// ray against the primitive list on the CPU (for clicks); returns { t, prim } or null
-export function pickRay(prims, ro, rd) {
+// Where a point on a host surface keeps its baked light: the face of that host whose normal is
+// closest to n, the point projected onto it, its texel in the atlas (0..1). null if no such host.
+export function hostUV(hosts, N, name, p, n = [0, 1, 0]) {
+  const fs = hosts[name];
+  if (!fs) return null;
+  let f = fs[0], best = -2;
+  for (const q of fs) { const d = v.dot(q.n, n); if (d > best) { best = d; f = q; } }
+  const d = v.sub(p, f.o);
+  const s = Math.min(1, Math.max(0, v.dot(d, f.ux) / v.dot(f.ux, f.ux))), t = Math.min(1, Math.max(0, v.dot(d, f.uy) / v.dot(f.uy, f.uy)));
+  return [(f.x + s * f.w) / N, (f.y + t * f.h) / N];
+}
+
+// ray against every primitive on the CPU (for clicks and walking): the nearest solid thing wins,
+// so a wall hides what is behind it. Returns { t, prim, p } (prim.pick may be null) or null.
+// See-through foliage is skipped unless it is pickable.
+export function pickRay(prims, ro, rd, tmax = 1e9) {
   let best = null;
   for (const p of prims) {
-    if (!p.pick) continue;
+    if (p.alpha < 1 && !p.pick) continue;
     const X = p.R[0], Y = p.R[1], Z = v.cross(X, Y);
     const d = v.sub(ro, p.c);
     const o = [v.dot(d, X), v.dot(d, Y), v.dot(d, Z)], r = [v.dot(rd, X), v.dot(rd, Y), v.dot(rd, Z)];
-    // pad small things so they are easy to hit
-    const s = p.s.map((q) => q + 0.02);
+    // small pickable things get a little padding so they are easy to hit
+    const pad = p.pick ? 0.012 : 0;
+    const s = p.s.map((q) => q + pad);
     let t0 = -1e9, t1 = 1e9;
     for (let a = 0; a < 3; a++) {
       if (Math.abs(r[a]) < 1e-9) { if (Math.abs(o[a]) > s[a]) { t0 = 1e9; break; } continue; }
@@ -334,7 +389,10 @@ export function pickRay(prims, ro, rd) {
       if (ta > tb) [ta, tb] = [tb, ta];
       t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
     }
-    if (t0 <= t1 && t1 > 0 && (!best || t0 < best.t)) best = { t: t0, prim: p };
+    if (t0 > t1 || t1 <= 0) continue;
+    const t = Math.max(t0, 0);
+    if (t < tmax && (!best || t < best.t)) best = { t, prim: p };
   }
+  if (best) best.p = v.add(ro, v.mul(rd, best.t));
   return best;
 }

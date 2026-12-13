@@ -6,6 +6,7 @@ import { createPrograms, setUniforms, createSceneTarget } from '../engine/glkit.
 import * as S from './shaders.js';
 import { FLOATS } from './geometry.js';
 import { ROOM, WINDOW, LAMP, MONITOR } from './room.js';
+import { RANGE } from './shaders.js';
 
 export function createRenderer(canvas, geo) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -46,7 +47,7 @@ export function createRenderer(canvas, geo) {
     return { vao: a, count: m.idx.length };
   }
   const plane = (pts) => ({ pos: pts.flat(), nrm: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], uv: [0, 0, 1, 0, 0, 1, 1, 1], idx: [0, 1, 2, 1, 3, 2] });
-  const screens = { monitor: meshVAO(geo.screens.monitor), laptop: meshVAO(geo.screens.laptop) };
+  const screens = { monitor: meshVAO(geo.screens.monitor), laptop: meshVAO(geo.screens.laptop), arcade: meshVAO(geo.screens.arcade) };
   const W = WINDOW, zo = ROOM.z0 - 2.0;
   const outside = meshVAO(plane([[-14, -8, zo], [16, -8, zo], [-14, 10, zo], [16, 10, zo]]));
   const zg = ROOM.z0 - 0.075;
@@ -74,7 +75,7 @@ export function createRenderer(canvas, geo) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
     return t;
   };
-  const T = { base: tex(), mon: tex(), print: tex(gl.LINEAR, true), monitor: tex(gl.LINEAR, true), laptop: tex(gl.LINEAR, true) };
+  const T = { lamps: tex(), sky: tex(), sun: tex(), mon: tex(), lava: tex(), print: tex(gl.LINEAR, true), monitor: tex(gl.LINEAR, true), laptop: tex(gl.LINEAR, true), arcade: tex(gl.LINEAR, true) };
   function upload(name, source, mips = false) {
     gl.bindTexture(gl.TEXTURE_2D, T[name]);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
@@ -106,7 +107,8 @@ export function createRenderer(canvas, geo) {
   }
   const quadVAO = gl.createVertexArray();
 
-  // f: { vp, eye, time, scale, exposure, mon (light on the room), monOn, monOpen, monBright, lamp, fade, px }
+  // f: { vp, eye, time, scale, exposure, lamp (0..1), lampC, skyC, sunC (rgb), mon (monitor light),
+  //      monTint, monOn, monOpen, monBright, sky (outside), fade, px, outside: {...} }
   function draw(f) {
     const Wc = canvas.width, Hc = canvas.height;
     const w = Math.max(2, Math.round(Wc * f.scale)), h = Math.max(2, Math.round(Hc * f.scale));
@@ -119,33 +121,37 @@ export function createRenderer(canvas, geo) {
     gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     // the room
     gl.useProgram(P.room.program);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.base);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.mon);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.print);
+    ['lamps', 'sky', 'sun', 'mon', 'print', 'lava'].forEach((k, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, T[k]); });
+    const monL = f.monTint.map((c) => c * f.mon);
     setUniforms(gl, P.room, {
-      uVP: f.vp, uTime: f.time, uBase: 0, uMonTex: 1, uPrint: 2, uMon: f.mon, uExposure: f.exposure, uLamp: f.lamp,
-      uMonTint: f.monTint, uEye: f.eye, uBulbPos: LAMP.c, uMonC: MONITOR.c, uVStrip: (geo.atlasSize - geo.vertexRows) / geo.atlasSize,
+      uVP: f.vp, uTime: f.time, uLamps: 0, uSkyL: 1, uSunL: 2, uMonTex: 3, uPrint: 4, uLavaL: 5, uLavaC: f.lavaC || [0, 0, 0], uExposure: f.exposure, uLamp: f.lamp,
+      uLampC: f.lampC, uSkyC: f.skyC, uSunC: f.sunC, uMonL: monL,
+      uEye: f.eye, uBulbPos: LAMP.c, uMonC: MONITOR.c, uVStrip: (geo.atlasSize - geo.vertexRows) / geo.atlasSize,
     });
     gl.bindVertexArray(vao);
     gl.drawElements(gl.TRIANGLES, geo.idx.length, gl.UNSIGNED_INT, 0);
+    // the props from the snapshot, lit by the bake of what they stand on
+    if (f.drawProps) f.drawProps({ gl, T, monL, f });
     // outside, seen through the window
     gl.useProgram(P.outside.program);
-    setUniforms(gl, P.outside, { uVP: f.vp, uEye: f.eye, uTime: f.time, uExposure: f.exposure, uSky: f.sky });
+    setUniforms(gl, P.outside, { uVP: f.vp, uEye: f.eye, uTime: f.time, uExposure: f.exposure, uSky: f.sky, ...(f.outside || {}) });
     gl.bindVertexArray(outside.vao); gl.drawElements(gl.TRIANGLES, outside.count, gl.UNSIGNED_SHORT, 0);
     // the screens
     gl.useProgram(P.screen.program);
     gl.activeTexture(gl.TEXTURE0);
-    for (const [name, on, open, bright] of [['monitor', f.monOn, f.monOpen, f.monBright], ['laptop', 1, 1, 0.55]]) {
+    for (const [name, on, open, bright] of [['monitor', f.monOn, f.monOpen, f.monBright], ['laptop', 1, 1, 0.55], ['arcade', f.arcadeOn ?? 1, 1, 0.8]]) {
       gl.bindTexture(gl.TEXTURE_2D, T[name]);
       setUniforms(gl, P.screen, { uVP: f.vp, uTex: 0, uOn: on, uOpen: open, uExposure: f.exposure, uTime: f.time, uBright: bright, uEye: f.eye });
       gl.bindVertexArray(screens[name].vao); gl.drawElements(gl.TRIANGLES, screens[name].count, gl.UNSIGNED_SHORT, 0);
     }
+    // the lava lamp's glass, marched live
+    if (f.drawLava) f.drawLava(f);
     // glass and dust, blended
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     gl.useProgram(P.glass.program);
-    setUniforms(gl, P.glass, { uVP: f.vp, uEye: f.eye, uExposure: f.exposure, uLamp: f.lamp });
+    setUniforms(gl, P.glass, { uVP: f.vp, uEye: f.eye, uExposure: f.exposure, uLamp: f.lamp, uTime: f.time, ...(f.glass || {}) });
     gl.bindVertexArray(glass.vao); gl.drawElements(gl.TRIANGLES, glass.count, gl.UNSIGNED_SHORT, 0);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.useProgram(P.dust.program);
@@ -174,5 +180,5 @@ export function createRenderer(canvas, geo) {
     setUniforms(gl, P.fin, { uSrc: 0, uB1: 1, uB2: 2, uB3: 3, uTime: f.time, uFade: f.fade, uRes: [Wc, Hc] });
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  return { gl, vao, draw, upload, hdr };
+  return { gl, vao, draw, upload, hdr, T, programs: P, RANGE };
 }

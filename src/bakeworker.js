@@ -5,7 +5,8 @@
 // small bounding-volume tree over them makes each ray cost a dozen or so tests.
 // Message in:  { prims: Float32Array (20 floats a primitive, as primTexture), n, light, texels:
 //                Float32Array (px py pz nx ny nz per texel), samples, bounces, seed }
-// Message out: { base, mon, ibase, imon: Float32Array (rgb per texel; i = bounced light) } and { progress }.
+// Message out: { out: Float32Array, 30 per texel: for each layer (lamps, sky, sun, monitor, lava) the
+//                direct rgb then the bounced rgb } and { progress }.
 
 let P, NP, BV, L;           // primitives, count, tree, light settings
 let rs = 1;
@@ -130,78 +131,108 @@ function cosineDir(n) {
   const d = [t[0] * ca + bt[0] * sa + n[0] * cz, t[1] * ca + bt[1] * sa + n[1] * cz, t[2] * ca + bt[2] * sa + n[2] * cz];
   const l = Math.hypot(d[0], d[1], d[2]); return [d[0] / l, d[1] / l, d[2] / l];
 }
-function duskSky(d) {
-  const y = d[1];
-  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const zen = [0.10, 0.13, 0.30], mid = [0.42, 0.30, 0.46], hor = [1.15, 0.52, 0.26];
-  const m1 = sm(0, 0.16, y), m2 = sm(0.12, 0.6, y);
-  const c = [0, 1, 2].map((k) => { const a = hor[k] + (mid[k] - hor[k]) * m1; return a + (zen[k] - a) * m2; });
-  const hl = Math.hypot(d[0], d[2]) || 1, sl = Math.hypot(0.42, 1);
-  const g = Math.pow(Math.max((d[0] * 0.42 - d[2] * 1) / (hl * sl), 0), 18) * Math.exp(-Math.max(y, 0) * 9);
-  return [c[0] + 1.3 * g, c[1] + 0.55 * g, c[2] + 0.2 * g];
+// Direct light at p with normal n, as irradiance / pi, into four layers:
+//   out[0..2] lamps (bulbs, glowing shades, LED strips)   out[3..5] sky through the window
+//   out[6..8] the sun through the window                  out[9..11] the monitor
+//   out[12..14] the lava lamp
+// The sky and the sun are sampled through the window opening itself, so they arrive with no
+// luck involved (a path that escapes through the window adds nothing: that light is counted here).
+function lightAt(po, q, n, I, area, ceN, out, o) {
+  const d = [q[0] - po[0], q[1] - po[1], q[2] - po[2]], L2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], il = 1 / Math.sqrt(L2);
+  const c = (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) * il;
+  if (c <= 0) return;
+  const ce = ceN ? -(ceN[0] * d[0] + ceN[1] * d[1] + ceN[2] * d[2]) * il : 1;
+  if (ce <= 0 || !visible(po, q)) return;
+  const f = area * c * ce / (Math.max(L2, 0.012) * Math.PI);
+  out[o] += I[0] * f; out[o + 1] += I[1] * f; out[o + 2] += I[2] * f;
 }
-// direct light at p with normal n, as irradiance / pi; the monitor's share goes to mon
-function direct(p, n, mon) {
-  const e = [0, 0, 0]; mon[0] = mon[1] = mon[2] = 0;
+// the neutral sky the bake uses (the page tints it for the hour and the weather): brighter
+// overhead, like an overcast sky, and a dim ground below the horizon
+function skyL(dy) { return dy > 0 ? (1 + 2 * dy) / 3 : 0.3 * L.ground; }
+// The room's lamps (bulbs, shades, LED strips) are many lights: each call picks one of them,
+// more often the stronger ones, and divides by the chance it had (one shadow ray, not seven).
+let LAMPS, LCDF;
+function prepLamps() {
+  LAMPS = [];
+  for (const B of L.bulbs) LAMPS.push({ k: 0, B, w: B.I[0] + B.I[1] + B.I[2] });
+  for (const S of L.leds) { S.len = Math.hypot(S.b[0] - S.a[0], S.b[1] - S.a[1], S.b[2] - S.a[2]); LAMPS.push({ k: 1, S, w: (S.I[0] + S.I[1] + S.I[2]) * S.len * 0.6 }); }
+  for (const S of L.shades) LAMPS.push({ k: 2, S, w: (S.Le[0] + S.Le[1] + S.Le[2]) * 2 * Math.PI * S.r * 2 * S.hh * 0.5 });
+  const tot = LAMPS.reduce((a, l) => a + l.w, 0);
+  let c = 0; LCDF = LAMPS.map((l) => { l.pdf = l.w / tot; c += l.pdf; return c; });
+}
+const ONE = [0, 0, 0], LV = [0, 0, 0];
+function direct(p, n, out) {
+  out.fill(0);
   const po = [p[0] + n[0] * 2e-3, p[1] + n[1] * 2e-3, p[2] + n[2] * 2e-3];
-  // the bulb in the shade, jittered for a soft shadow
   {
-    const q = [L.bulbPos[0] + (rnd() - 0.5) * 0.08, L.bulbPos[1] + (rnd() - 0.5) * 0.08, L.bulbPos[2] + (rnd() - 0.5) * 0.08];
-    const d = [q[0] - po[0], q[1] - po[1], q[2] - po[2]], L2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], il = 1 / Math.sqrt(L2);
-    const c = (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) * il;
-    if (c > 0 && visible(po, q)) for (let k = 0; k < 3; k++) e[k] += L.bulbI[k] * c / (Math.max(L2, 0.012) * Math.PI);
+    const u = rnd(); let i = 0; while (i < LAMPS.length - 1 && u > LCDF[i]) i++;
+    const l = LAMPS[i], w = 1 / l.pdf;
+    if (l.k === 0) {
+      const B = l.B, j = B.jitter, q = [B.c[0] + (rnd() - 0.5) * j, B.c[1] + (rnd() - 0.5) * j, B.c[2] + (rnd() - 0.5) * j];
+      lightAt(po, q, n, B.I, w, null, out, 0);
+    } else if (l.k === 1) {
+      const S = l.S, uu = rnd(), N = S.n;
+      const q = [S.a[0] + (S.b[0] - S.a[0]) * uu + N[0] * 0.004, S.a[1] + (S.b[1] - S.a[1]) * uu + N[1] * 0.004, S.a[2] + (S.b[2] - S.a[2]) * uu + N[2] * 0.004];
+      lightAt(po, q, n, S.I, S.len * w, N, out, 0);
+    } else {
+      // a glowing fabric shade: sampled as a light (an open tube), never found by luck;
+      // the outside of the tube faces out, (ca, 0, sa), and light leaves that way
+      const S = l.S, a = rnd() * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), hy = (rnd() * 2 - 1) * S.hh;
+      const q = [S.c[0] + ca * (S.r + 0.004), S.c[1] + hy, S.c[2] + sa * (S.r + 0.004)];
+      ONE[0] = ca; ONE[2] = sa;
+      lightAt(po, q, n, S.Le, 2 * Math.PI * S.r * 2 * S.hh * w, ONE, out, 0);
+    }
   }
-  // the two LED strips
-  for (const s of L.leds) {
-    const u = rnd(), N = s.n;
-    const q = [s.a[0] + (s.b[0] - s.a[0]) * u + N[0] * 0.004, s.a[1] + (s.b[1] - s.a[1]) * u + N[1] * 0.004, s.a[2] + (s.b[2] - s.a[2]) * u + N[2] * 0.004];
-    const d = [q[0] - po[0], q[1] - po[1], q[2] - po[2]], L2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], il = 1 / Math.sqrt(L2);
-    const c = (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) * il, ce = -(N[0] * d[0] + N[1] * d[1] + N[2] * d[2]) * il;
-    if (c > 0 && ce > 0 && visible(po, q)) { const len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1], s.b[2] - s.a[2]); for (let k = 0; k < 3; k++) e[k] += L.ledI[k] * len * c * ce / (L2 * Math.PI); }
+  // the window: one point on the opening for the sky, one ray towards the sun
+  {
+    const W = L.window, q = [W.x0 + rnd() * (W.x1 - W.x0), W.y0 + rnd() * (W.y1 - W.y0), W.z];
+    const d = [q[0] - po[0], q[1] - po[1], q[2] - po[2]], dl = Math.hypot(d[0], d[1], d[2]);
+    const s = skyL(d[1] / dl);
+    lightAt(po, q, n, [s, s, s], (W.x1 - W.x0) * (W.y1 - W.y0), [0, 0, 1], out, 3);
   }
-  // the lamp's fabric shade glows: sample it as a light (an open tube), never by luck
-  if (L.shade) {
-    const S = L.shade, a = rnd() * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), hy = (rnd() * 2 - 1) * S.hh;
+  {
+    const S = L.sun, sp = S.spread;
+    const dir = [S.dir[0] + (rnd() - 0.5) * sp, S.dir[1] + (rnd() - 0.5) * sp, S.dir[2] + (rnd() - 0.5) * sp];
+    const dl = Math.hypot(dir[0], dir[1], dir[2]); dir[0] /= dl; dir[1] /= dl; dir[2] /= dl;
+    const c = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2];
+    if (c > 0 && trace(po, dir, 1e9, true).id < 0) { out[6] += S.I[0] * c; out[7] += S.I[1] * c; out[8] += S.I[2] * c; }
+  }
+  {
+    const M = L.mon, q = [M.c[0] + (rnd() - 0.5) * M.size[0], M.c[1] + (rnd() - 0.5) * M.size[1], M.c[2] + 0.012];
+    lightAt(po, q, n, M.L, M.size[0] * M.size[1], [0, 0, 1], out, 9);
+  }
+  {
+    // the lava lamp's glass, a glowing column (baked white, tinted on the page)
+    const S = L.lava, a = rnd() * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), hy = (rnd() * 2 - 1) * S.hh;
     const q = [S.c[0] + ca * (S.r + 0.004), S.c[1] + hy, S.c[2] + sa * (S.r + 0.004)];
-    const d = [q[0] - po[0], q[1] - po[1], q[2] - po[2]], L2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], il = 1 / Math.sqrt(L2);
-    const c = (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) * il, ce = -(ca * d[0] + sa * d[2]) * il;
-    if (c > 0 && ce > 0 && visible(po, q)) { const area = 2 * Math.PI * S.r * 2 * S.hh; for (let k = 0; k < 3; k++) e[k] += S.Le[k] * area * c * ce / (L2 * Math.PI); }
+    LV[0] = ca; LV[2] = sa;
+    lightAt(po, q, n, [S.Le, S.Le, S.Le], 2 * Math.PI * S.r * 2 * S.hh, LV, out, 12);
   }
-  // the monitor, a lit rectangle facing +z
-  {
-    const M = L.mon, ux = (rnd() - 0.5) * M.size[0], uy = (rnd() - 0.5) * M.size[1];
-    const q = [M.c[0] + ux, M.c[1] + uy, M.c[2] + 0.012];
-    const d = [q[0] - po[0], q[1] - po[1], q[2] - po[2]], L2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], il = 1 / Math.sqrt(L2);
-    const c = (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) * il, ce = -d[2] * il;
-    if (c > 0 && ce > 0 && visible(po, q)) for (let k = 0; k < 3; k++) mon[k] += M.L[k] * M.size[0] * M.size[1] * c * ce / (L2 * Math.PI);
-  }
-  return e;
 }
-const DIRECT_N = 4;   // light samples at the first hit
-function sample(px, py, pz, nx, ny, nz, bounces, base, mon, ibase, imon) {
+const DIRECT_N = 3;   // light samples at the first hit
+const NL = 5, E = new Float64Array(NL * 3), EJ = new Float64Array(NL * 3);
+// acc: 30 numbers: per layer (lamps, sky, sun, mon, lava) direct rgb then bounced rgb
+function sample(px, py, pz, nx, ny, nz, bounces, acc) {
   let p = [px, py, pz], n = [nx, ny, nz];
-  const thr = [1, 1, 1], m = [0, 0, 0];
+  const thr = [1, 1, 1];
   for (let bounce = 0; bounce < bounces; bounce++) {
-    // the first hit takes several light samples: direct light is what the eye reads most, and its
-    // noise is what the filter leaves as blotches on the walls by the lamp
-    let e;
     if (bounce === 0) {
-      e = [0, 0, 0]; const mm = [0, 0, 0];
-      for (let j = 0; j < DIRECT_N; j++) { const mj = [0, 0, 0], ej = direct(p, n, mj); for (let k = 0; k < 3; k++) { e[k] += ej[k] / DIRECT_N; mm[k] += mj[k] / DIRECT_N; } }
-      for (let k = 0; k < 3; k++) m[k] = mm[k];
-    } else e = direct(p, n, m);
-    // light found after a bounce is clamped: a path that grazes the bulb inside its shade would
-    // otherwise leave a bright speck the denoise cannot hide
-    // direct light and bounced light are kept apart: the bounced part is filtered much harder
-    if (bounce === 0) { for (let k = 0; k < 3; k++) { base[k] += e[k]; mon[k] += m[k]; } }
-    else for (let k = 0; k < 3; k++) { ibase[k] += Math.min(1.5, thr[k] * e[k]); imon[k] += Math.min(1.5, thr[k] * m[k]); }
+      // the first hit takes several light samples: direct light is what the eye reads most
+      E.fill(0);
+      for (let j = 0; j < DIRECT_N; j++) { direct(p, n, EJ); for (let k = 0; k < NL * 3; k++) E[k] += EJ[k] / DIRECT_N; }
+      for (let l = 0; l < NL; l++) for (let k = 0; k < 3; k++) acc[l * 6 + k] += E[l * 3 + k];
+    } else {
+      // light found after a bounce is clamped, so a lucky path leaves no bright speck
+      direct(p, n, E);
+      for (let l = 0; l < NL; l++) for (let k = 0; k < 3; k++) acc[l * 6 + 3 + k] += Math.min(1.5, thr[k] * E[l * 3 + k]);
+    }
     if (bounce === bounces - 1) break;
     const rd = cosineDir(n);
     const o = [p[0] + n[0] * 2e-3, p[1] + n[1] * 2e-3, p[2] + n[2] * 2e-3];
     const h = trace(o, rd, 1e9, false);
-    if (h.id < 0) { const s = duskSky(rd); for (let k = 0; k < 3; k++) ibase[k] += thr[k] * s[k] * L.sky; break; }   // out of the window
+    if (h.id < 0) break;                 // out of the window: already counted by the window samples
     const pr = P[h.id];
-    if (pr.glow > 0) break;   // the glowing shade is sampled as a light at every vertex; hitting it ends the path
+    if (pr.glow > 0) break;              // a glowing shade: sampled as a light, so the path ends
     for (let k = 0; k < 3; k++) thr[k] *= pr.col[k];
     p = [o[0] + rd[0] * h.t, o[1] + rd[1] * h.t, o[2] + rd[2] * h.t]; n = [h.n[0], h.n[1], h.n[2]];
   }
@@ -210,16 +241,16 @@ function sample(px, py, pz, nx, ny, nz, bounces, base, mon, ibase, imon) {
 self.onmessage = (ev) => {
   const { prims, n, light, texels, samples, bounces, seed } = ev.data;
   prep(prims, n); L = light; rs = (seed * 2654435761) >>> 0 || 1;
+  prepLamps();
   const count = texels.length / 6;
-  const base = new Float32Array(count * 3), mon = new Float32Array(count * 3), ibase = new Float32Array(count * 3), imon = new Float32Array(count * 3);
-  const b = [0, 0, 0], m = [0, 0, 0], ib = [0, 0, 0], im = [0, 0, 0];
+  const out = new Float32Array(count * NL * 6), acc = new Float64Array(NL * 6);
   let last = performance.now();
   for (let i = 0; i < count; i++) {
-    b[0] = b[1] = b[2] = m[0] = m[1] = m[2] = ib[0] = ib[1] = ib[2] = im[0] = im[1] = im[2] = 0;
+    acc.fill(0);
     const o = i * 6;
-    for (let s = 0; s < samples; s++) sample(texels[o], texels[o + 1], texels[o + 2], texels[o + 3], texels[o + 4], texels[o + 5], bounces, b, m, ib, im);
-    for (let k = 0; k < 3; k++) { base[i * 3 + k] = b[k] / samples; mon[i * 3 + k] = m[k] / samples; ibase[i * 3 + k] = ib[k] / samples; imon[i * 3 + k] = im[k] / samples; }
-    if ((i & 1023) === 0 && performance.now() - last > 500) { last = performance.now(); self.postMessage({ progress: i / count }); }
+    for (let s = 0; s < samples; s++) sample(texels[o], texels[o + 1], texels[o + 2], texels[o + 3], texels[o + 4], texels[o + 5], bounces, acc);
+    for (let k = 0; k < NL * 6; k++) out[i * NL * 6 + k] = acc[k] / samples;
+    if ((i & 255) === 0 && performance.now() - last > 500) { last = performance.now(); self.postMessage({ progress: i / count }); }
   }
-  self.postMessage({ base, mon, ibase, imon }, [base.buffer, mon.buffer, ibase.buffer, imon.buffer]);
+  self.postMessage({ out }, [out.buffer]);
 };
