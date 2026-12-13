@@ -151,6 +151,29 @@ patch cable, videos, settings). Kept in localStorage.
   compressor, so it clipped when played live.
 - Saved in localStorage as `studio-drums-v3` (read from `v2` the first time, which becomes pattern
   A to D in 4/4).
+- Real instruments (round 7). Recordings, one file per note, for bass guitar, piano, violins,
+  electric guitar, trumpet and alto sax (`sounds/<instrument>/`, MP3), and a real drum kit (`sounds/avl/`,
+  Pearl drums and Sabian cymbals, most hits recorded at five strengths). A note plays the nearest
+  recorded one, sped up or slowed (`playbackRate`), never more than two semitones away. Each sound
+  is played the way the instrument is: a strum goes low string to high 11 ms apart with the root an
+  octave down; strings fade in over 0.22 s and are doubled with ±7 cents and 25 ms apart to sound like
+  a section; the sax slides up 40 cents into each note and gains vibrato after 0.4 s; brass stabs are
+  short and slightly spread in tune; bass, piano, strings, strum and sax hold until the next note of
+  their kind, then release. Loud steps take drum layers 4-5, normal ones 2-3, alternating, so repeats
+  never sound like one sample fired again. `TRIM` evens out the kit (the kick was recorded far hotter).
+- MP3s start with a few ms of encoder silence; `onset()` finds where each note really starts (first
+  sample over 4% of its peak, less 3 ms) and plays from there, or every note would drag.
+- Reverb: a recorded EMT 140 plate (`sounds/ir/emt140.wav`) replaces the noise room once loaded, on a
+  new ConvolverNode (some browsers refuse a second buffer on the same one). The same plate cut off at
+  0.3-0.42 s is a gated reverb: the real kit's snare, toms, clap and sidestick send to it, the
+  big-then-gone 1980s drum sound.
+- "Neon Rain (real band)": the same song and sections for real drums, bass guitar, piano, strings,
+  picked and strummed guitar, brass stabs and a sax on the tune (an octave down, warmer).
+  `share/neon-rain-real-band.mp3`. Levels were set by soloing every track of the chorus and break
+  and measuring it (the first mix drove the limiter at 0.2 rms with the kick and bass).
+- Loading: at most six files are fetched at once. A real-band song asks for about 90; Python's test
+  server refused some of a burst that size and the render would have gone out missing a ride hit.
+  The render also tries each file twice.
 
 ## phone.html
 On a phone (coarse pointer, small screen) `index.html` sends you to `phone.html`: a still of the room

@@ -5,8 +5,8 @@
 // each play a run of patterns a number of times. One machine keeps time for the page; it shows in a
 // Studio OS window and in a panel by the drum machine on the desk, and a small player in the corner
 // when it plays on after you leave.
-// Sounds: the coded kit and synths in sound.js, and two public-domain sample kits in sounds/
-// (sounds/CREDITS.md). Everything is kept in localStorage, so a groove is still there next visit.
+// Sounds: the coded kit and synths in sound.js; two drum machines, a real drum kit and real
+// instruments (bass, piano, strings, guitar, brass, sax) recorded as samples in sounds/ (sounds/CREDITS.md). Everything is kept in localStorage, so a groove is still there next visit.
 
 import { createSound } from '../sound.js';
 
@@ -25,6 +25,27 @@ const CHORD_WORD = { Am: 'A minor', Dm: 'D minor', Em: 'E minor' };
 const LEADS = [['A', 440], ['C', 523.25], ['D', 587.33], ['E', 659.25], ['G', 783.99], ['A high', 880]];
 const CH = Object.fromEntries(CHORDS);
 
+// the real drum kit (AVL Black Pearl): most sounds recorded at five strengths, soft (1) to hard (5)
+const AVL = [['kick', 'Kick'], ['snare', 'Snare'], ['sidestick', 'Sidestick'], ['clap', 'Hand clap'], ['hat', 'Hi-hat closed'], ['hat-half', 'Hi-hat half open'], ['hat-pedal', 'Hi-hat pedal'],
+  ['tom-hi', 'Tom high'], ['tom-mid', 'Tom mid'], ['tom-floor', 'Floor tom'], ['crash', 'Crash'], ['ride', 'Ride'], ['ride-bell', 'Ride bell'], ['tamb', 'Tambourine'], ['cowbell', 'Cowbell']];
+// the recordings are not all equally loud: these bring each drum to a level that sits in a mix
+const TRIM = { kick: 0.55, 'tom-hi': 0.75, 'tom-mid': 0.75, 'tom-floor': 0.75, crash: 0.8, hat: 1.5, 'hat-half': 1.2, sidestick: 1.6 };
+const LAYERED = new Set(['kick', 'snare', 'hat', 'hat-half', 'tom-hi', 'tom-mid', 'tom-floor', 'crash', 'ride']);
+// snare, toms and clap go to the gated plate, the big-then-gone 1980s drum sound
+const GATED = /^avl\/(snare|tom|clap|sidestick)/;
+// real instruments: the notes recorded for each (the rest are the nearest one, retuned)
+const NOTES = { bass: 'E1 G1 As1 Cs2 E2 G2 As2 Cs3 E3 G3 As3 Cs4 E4 G4 As4 Cs5', piano: 'A1 C2 Ds2 Fs2 A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5 C6 Ds6 Fs6 A6 C7',
+  violin: 'G3 A3 C4 E4 G4 A4 C5 E5 G5 A5 C6 E6 G6 A6 C7', guitar: 'Cs2 E2 Fs2 A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5 C6',
+  sax: 'Cs3 E3 G3 As3 Cs4 E4 G4 As4 Cs5 E5 G5 A5', trumpet: 'F3 A3 C4 Ds4 F4 G4 As4 D5 F5 A5 C6' };
+const SEMI = { C: 0, Cs: 1, D: 2, Ds: 3, E: 4, F: 5, Fs: 6, G: 7, Gs: 8, A: 9, As: 10, B: 11 };
+const SAMPLED = Object.fromEntries(Object.entries(NOTES).map(([k, v]) => [k, v.split(' ').map((n) => ({ n, m: 12 * (+n.slice(-1) + 1) + SEMI[n.slice(0, -1)] }))]));
+const midiOf = (f) => 69 + 12 * Math.log2(f / 440);
+const nearest = (inst, m) => SAMPLED[inst].reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a));
+// the instrument and the notes (Hz) each real-instrument sound plays: bass, keys (piano), violins
+// (strings), guitar strum, picked guitar, trumpets (brass), sax
+const BAND = { 'B:': 'bass', 'K:': 'piano', 'V:': 'violin', 'G:': 'guitar', 'g:': 'guitar', 'T:': 'trumpet', 'S:': 'sax' };
+const REG = { 'V:': 2, 'T:': 2, 'g:': 2 };   // strings, brass and picking sit an octave above the chord as written
+
 export const KITS = [
   { id: 'synth', name: 'Studio synth (made in code)', sounds: [['kick', 'Kick'], ['snare', 'Snare'], ['hat', 'Hat'], ['open_hat', 'Open hat'], ['clap', 'Clap'], ['tom_low', 'Low tom'], ['tom_high', 'High tom'], ['rim', 'Rim'], ['cowbell', 'Cowbell']] },
   { id: 'lm-2', name: 'LinnDrum LM-2 (samples)', sounds: LM.map((n) => ['lm-2/' + n, nice(n)]) },
@@ -33,18 +54,24 @@ export const KITS = [
     ...CHORDS.map(([n, f]) => ['c:' + f, CHORD_WORD[n] || n]), ['c:220,277.18,329.63', 'A major']] },
   { id: 'neon', name: 'Pads, arpeggios and leads (made in code)', sounds: [...CHORDS.map(([n, f]) => ['p:' + f, 'Pad ' + n]), ...CHORDS.map(([n, f]) => ['a:' + f, 'Arp ' + n]),
     ...LEADS.map(([n, f]) => ['l:' + f, 'Lead ' + n])] },
+  { id: 'avl', name: 'Real drum kit: Pearl drums, Sabian cymbals (samples)', sounds: AVL.map(([n, name]) => ['avl/' + n, name]) },
+  { id: 'band', name: 'Real instruments (samples)', sounds: [['B:55', 'Bass guitar A'], ['B:65.41', 'Bass guitar C'], ['B:73.42', 'Bass guitar D'], ['B:82.41', 'Bass guitar E'], ['B:87.31', 'Bass guitar F'], ['B:98', 'Bass guitar G'],
+    ...[['K:', 'Piano'], ['V:', 'Strings'], ['G:', 'Guitar strum'], ['g:', 'Guitar picking'], ['T:', 'Brass stab']].flatMap(([k, w]) => CHORDS.map(([n, f]) => [k + f, `${w} ${n}`])),
+    ...LEADS.map(([n, f]) => ['S:' + f, 'Sax ' + n])] },
 ];
 const INFO = {};
 for (const k of KITS) for (const [id, name] of k.sounds) INFO[id] = { name, kit: k.id };
 const kitOf = (id) => INFO[id]?.kit || 'synth';
-const SHORT = { synth: 'Synth', 'lm-2': 'Linn', 'cr-78': 'CR-78', keys: 'Keys', neon: 'Neon' };
-// these hold until the next note of their kind in the pattern (one synth each), not for a fixed time
-const HELD = ['b:', 'p:', 'l:'];
+const SHORT = { synth: 'Synth', 'lm-2': 'Linn', 'cr-78': 'CR-78', keys: 'Keys', neon: 'Neon', avl: 'Kit', band: 'Band' };
+// these hold until the next note of their kind in the pattern (one player each), not for a fixed time
+const HELD = ['b:', 'p:', 'l:', 'B:', 'K:', 'V:', 'G:', 'S:'];
+const PICKED = ['a:', 'g:'];   // one note of the chord per step, in turn
 
 // pads 1 to 9 come from the chosen kit; the last seven are always bass notes and chords
 const PAD_KITS = {
   synth: ['kick', 'snare', 'hat', 'open_hat', 'clap', 'tom_low', 'tom_high', 'rim', 'cowbell'],
   'lm-2': ['lm-2/kick', 'lm-2/snare-m', 'lm-2/hihat-closed', 'lm-2/hihat-open', 'lm-2/clap', 'lm-2/tom-l', 'lm-2/tom-h', 'lm-2/stick-m', 'lm-2/cowb'],
+  avl: ['avl/kick', 'avl/snare', 'avl/hat', 'avl/hat-half', 'avl/clap', 'avl/tom-floor', 'avl/tom-hi', 'avl/sidestick', 'avl/cowbell'],
   'cr-78': ['cr-78/kick', 'cr-78/snare', 'cr-78/hihat', 'cr-78/cymbal', 'cr-78/guiro-short', 'cr-78/bongo-l', 'cr-78/bongo-h', 'cr-78/rim', 'cr-78/cowbell'],
 };
 const PAD_KEYS = ['1', '2', '3', '4', 'Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F', 'Z', 'X', 'C', 'V'];
@@ -83,7 +110,7 @@ const PRESETS = {
   'Empty': { tracks: () => [] },
 };
 // how busy a random row is, by what the sound is
-const busy = (id) => (/hat|hihat|cabasa|tamb|shaker|ride/.test(id) ? 0.55 : /kick/.test(id) ? 0.28 : /snare|clap/.test(id) ? 0.18 : /^a:/.test(id) ? 0.6 : 0.22);
+const busy = (id) => (/hat|hihat|cabasa|tamb|shaker|ride/.test(id) ? 0.55 : /kick/.test(id) ? 0.28 : /snare|clap/.test(id) ? 0.18 : /^[ag]:/.test(id) ? 0.6 : 0.22);
 
 // ---- songs: all eight patterns and the sections that play them
 const BASS = { Am: ['b:55', 12], F: ['b:87.31', 0], C: ['b:65.41', 12], G: ['b:98', 0], Dm: ['b:73.42', 0], Em: ['b:82.41', 0], E: ['b:82.41', 0] };
@@ -120,7 +147,41 @@ function neonRain() {
     .map(([name, p, n]) => ({ name, p, n }));
   return { tempo: 116, swing: 0, slots, song };
 }
-const SONGS = { 'Neon Rain (80s synthwave)': neonRain };
+// the same song for a band: real drums with gated reverb on the snare, bass guitar, piano, strings,
+// picked and strummed electric guitar, brass stabs and a sax on the tune
+function neonRainBand() {
+  const C = (k, v, o = {}) => (c, s) => T(k + CH[c], s, { vol: v, ...o });
+  const strings = (v) => C('V:', v, { verb: 0.45, pan: -0.15 });
+  const pick = (v) => C('g:', v, { verb: 0.4, pan: 0.35 });
+  const piano = (v) => C('K:', v, { verb: 0.3, pan: -0.25 });
+  const strum = (v) => C('G:', v, { verb: 0.2, pan: 0.4 });
+  const brass = (v) => C('T:', v, { verb: 0.35, pan: -0.3 });
+  const bass = (c, s) => T('B:' + BASS[c][0].slice(2), s, { vol: 0.85, pitch: BASS[c][1] });
+  const sax = ([n, s]) => T('S:' + LEADS.find((l) => l[0] === n)[1], s, { vol: 0.7, pitch: -12, pan: 0.05, verb: 0.4 });
+  const kick = (s = 'X...X...X...X...', vol = 0.95) => T('avl/kick', s, { vol });
+  const snare = (s = '....X.......X...', vol = 0.8) => T('avl/snare', s, { vol, verb: 0.55 });
+  const hat = (s = 'x.x.x.x.x.x.x.x.', vol = 0.45) => T('avl/hat', s, { vol, pan: 0.3 });
+  const fill = () => [T('avl/tom-hi', '............Xx..', { vol: 0.75, pan: -0.3, verb: 0.45 }), T('avl/tom-mid', '..............X.', { vol: 0.75, verb: 0.45 }), T('avl/tom-floor', '...............X', { vol: 0.8, pan: 0.3, verb: 0.45 })];
+  const intro = (a, b) => [kick('x.......x.......', 0.6), T('avl/ride', 'x.x.x.x.x.x.x.x.', { vol: 0.35, pan: -0.35 }),
+    ...halves(a, b, 'x.......', strings(0.8)), ...halves(a, b, 'xxxxxxxx', pick(0.55))];
+  const verse = (a, b, f) => [kick(), snare(), hat('x.xxx.xxx.xxx.xx'), T('avl/hat-half', '..x.......x.....', { vol: 0.35, pan: 0.3 }),
+    ...halves(a, b, 'x.x.x.x.', bass), ...halves(a, b, 'x..x..x.', piano(0.6)), ...halves(a, b, 'x.......', strings(0.45)), ...(f ? fill() : [])];
+  const chorus = (a, b, crash, tune) => [kick(), snare('....X.......X...', 0.9), hat('xxXxxxXxxxXxxxXx', 0.4),
+    ...(crash ? [T('avl/crash', 'X...............', { vol: 0.6, verb: 0.3 })] : [T('avl/hat-half', '..x...x...x...x.', { vol: 0.3, pan: 0.3 })]),
+    ...halves(a, b, 'xxXxxxXx', bass), ...halves(a, b, 'x.......', strings(0.6)), ...halves(a, b, 'x.x.x.xx', strum(0.6)), ...halves(a, b, '...x..x.', brass(0.5)), ...tune.map(sax)];
+  const slots = [
+    ['Intro 1', intro('Am', 'F')], ['Intro 2', intro('C', 'G')],
+    ['Verse 1', verse('Am', 'F')], ['Verse 2', verse('C', 'G', true)],
+    ['Chorus 1', chorus('Am', 'F', true, [['E', 'X.x.............'], ['D', '...x............'], ['C', '......x.....x...'], ['A', '..........x.....']])],
+    ['Chorus 2', chorus('C', 'G', false, [['G', 'X.x.............'], ['E', '...x............'], ['D', '......x.......x.'], ['C', '..........x.....']])],
+    ['Break', [kick('X.......X.......', 0.85), snare('........X.......', 0.9), T('avl/sidestick', '....x.......x.x.', { vol: 0.4, pan: -0.2 }),
+      ...halves('Dm', 'Em', 'x..x..x.', bass), ...halves('Dm', 'Em', 'x.......', strings(0.7)), ...halves('Dm', 'Em', 'xxxxxxxx', pick(0.5)), ...halves('Dm', 'Em', 'x.......', piano(0.5))]],
+    ['Build', [kick(), snare('....x...x.x.xXXX', 0.75), hat('x.x.x.x.xxxxxxxx', 0.4), T('avl/crash', '...............X', { vol: 0.45 }),
+      ...halves('Dm', 'E', 'x.x.x.x.', bass), ...halves('Dm', 'E', 'x.......', strings(0.75)), ...halves('Dm', 'E', 'x.x.x.x.', strum(0.5)), ...halves('Dm', 'E', 'x.....x.', brass(0.45))]],
+  ].map(([name, tracks]) => ({ name, sig: '4/4', tracks }));
+  return { tempo: 116, swing: 0, slots, song: neonRain().song.map((x) => ({ ...x })) };
+}
+const SONGS = { 'Neon Rain (80s synthwave)': neonRain, 'Neon Rain (real band)': neonRainBand };
 
 // ---- what is kept between visits
 const STORE = 'studio-drums-v3', OLD = 'studio-drums-v2';
@@ -162,21 +223,65 @@ function sound(S, id, o = {}) {
     case 'a:': { const ns = [...fs, fs[0] * 2]; S.voice(ns[(o.idx || 0) % ns.length] * 2, { dur: 0.12, a: 0.003, r: 0.1, s: 0.25, type: 'square', detune: [0, 8], cut: 3600, cut2: 700, q: 6, peak: 0.07, ...base }); return; }
     case 'l:': S.voice(fs[0], { dur: o.len ? Math.min(1.4, o.len * 0.92) : 0.4, a: 0.012, r: 0.22, s: 0.75, type: 'sawtooth', detune: [-8, 8], cut: 2800, cut2: 1700, q: 2, peak: 0.075, vib: 12, ...base }); return;
   }
+  const kind = id.slice(0, 2);
+  if (BAND[kind]) { band(S, kind, fs, o, base); return; }
   if (id.includes('/')) {
-    const url = `sounds/${id}.wav`;
+    const url = sampleUrl(id, o);
     // a pad pressed before its sample has loaded still sounds, a moment late
-    if (!S.sample(url, o) && o.at == null) S.load(url).then(() => S.sample(url, o)).catch(() => {});
+    const x = { ...o, gated: GATED.test(id), gain: (o.gain ?? 1) * (TRIM[id.slice(4)] && id.startsWith('avl/') ? TRIM[id.slice(4)] : 1) };
+    if (!S.sample(url, x) && o.at == null) S.load(url).then(() => S.sample(url, x)).catch(() => {});
   } else S.hit(id, o);
+}
+// which recording of a drum: loud steps take the hardest two, normal ones the middle two, taking turns
+// so a run of hits never sounds like one sample fired again and again
+let turn = 0;
+function sampleUrl(id, o) {
+  const n = id.slice(4);
+  if (!id.startsWith('avl/') || !LAYERED.has(n)) return `sounds/${id}.wav`;
+  const hard = o.gain == null || o.gain >= 0.9 * (o.vol ?? 1);
+  turn ^= 1;
+  return `sounds/avl/${n}-${(hard ? 4 : 2) + turn}.wav`;
+}
+// every file a sound can use, to load before it plays
+function urlsFor(id, pitch = 0) {
+  const kind = id.slice(0, 2);
+  if (BAND[kind]) {
+    const semis = Math.pow(2, pitch / 12), fs = id.slice(2).split(',').map((f) => +f * semis * (REG[kind] || 1));
+    if (kind === 'g:') fs.push(fs[0] * 2);
+    if (kind === 'G:') fs.push(fs[0] / 2);
+    return [...new Set(fs.map((f) => `sounds/${BAND[kind]}/${nearest(BAND[kind], midiOf(f)).n}.mp3`))];
+  }
+  if (id.startsWith('avl/') && LAYERED.has(id.slice(4))) return [1, 2, 3, 4, 5].map((v) => `sounds/${id}-${v}.wav`);
+  return id.includes('/') ? [`sounds/${id}.wav`] : [];
+}
+// one note or chord on a real instrument: the nearest recorded note, retuned, played the way that
+// instrument is played (a strum is low string to high, strings fade in, a sax slides into its note)
+function band(S, kind, fs, o, base) {
+  const inst = BAND[kind], g0 = o.gain ?? 1, len = o.len;
+  const play = (f, x) => {
+    const m = midiOf(f * (REG[kind] || 1)), smp = nearest(inst, m), url = `sounds/${inst}/${smp.n}.mp3`;
+    const opts = { ...base, trim: true, rate: Math.pow(2, (m - smp.m) / 12), ...x, gain: g0 * (x.g || 1) };
+    if (!S.sample(url, opts) && o.at == null) S.load(url).then(() => S.sample(url, opts)).catch(() => {});
+  };
+  switch (kind) {
+    case 'B:': play(fs[0], { dur: len ? Math.max(0.08, len * 0.9) : 0.5, r: 0.05, cut: 2400, g: 0.7 }); return;
+    case 'K:': fs.forEach((f, i) => play(f, { dur: len ? Math.max(0.15, len - 0.03) : 1.2, r: 0.2, delay: i * 0.004, g: 0.5 })); return;
+    case 'V:': fs.forEach((f, i) => [[-6, 0], [7, 0.025]].forEach(([dt, dd]) => play(f, { dur: len ? len : 1.6, a: 0.22, r: 0.7, detune: dt, delay: dd + i * 0.01, g: 0.3 }))); return;
+    case 'G:': [fs[0] / 2, ...fs].forEach((f, i) => play(f, { dur: len ? Math.min(1.6, Math.max(0.09, len * 0.85)) : 0.4, r: 0.05, delay: i * 0.011, cut: 3800, g: 0.55 })); return;
+    case 'g:': { const ns = [...fs, fs[0] * 2]; play(ns[(o.idx || 0) % ns.length], { dur: 0.32, r: 0.25, g: 0.75 }); return; }
+    case 'T:': fs.forEach((f, i) => play(f, { dur: 0.2, r: 0.12, delay: i * 0.006, detune: (i - 1) * 4, g: 0.42 })); return;
+    case 'S:': play(fs[0], { dur: len ? Math.min(1.8, len * 0.94) : 0.5, a: 0.012, r: 0.12, scoop: -40, vib: 14, g: 0.85 }); return;
+  }
 }
 function hitStep(S, P, k, at, sl) {
   const n = lenOf(P.sig), solo = P.tracks.some((t) => t.solo), live = P.tracks.filter((t) => !t.mute && (!solo || t.solo));
   for (const t of live) {
     const v = t.steps[k];
     if (!v) continue;
-    const o = { at, gain: t.vol * (v === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch, verb: t.verb };
+    const o = { at, gain: t.vol * (v === 2 ? 1 : 0.62), vol: t.vol, pan: t.pan, pitch: t.pitch, verb: t.verb };
     const kind = t.id.slice(0, 2);
     if (HELD.includes(kind)) { let e = k + 1; while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++; o.len = (e - k) * sl; }
-    if (kind === 'a:') { let c = 0; for (let x = 0; x < k; x++) if (t.steps[x]) c++; o.idx = c; }
+    if (PICKED.includes(kind)) { let c = 0; for (let x = 0; x < k; x++) if (t.steps[x]) c++; o.idx = c; }
     sound(S, t.id, o);
   }
 }
@@ -214,9 +319,10 @@ export function createDrumMachine(S) {
   const play = (id, o = {}) => sound(S, id, o);
   function preload() {
     if (!S.on) return;
-    const ids = new Set(padIds(state.padKit));
-    for (const p of state.slots) for (const t of p.tracks) ids.add(t.id);
-    for (const id of ids) if (id.includes('/')) S.load(`sounds/${id}.wav`).catch(() => {});
+    const urls = new Set();
+    for (const id of padIds(state.padKit)) for (const u of urlsFor(id)) urls.add(u);
+    for (const p of state.slots) for (const t of p.tracks) for (const u of urlsFor(t.id, t.pitch)) urls.add(u);
+    for (const u of urls) S.load(u).catch(() => {});
   }
   // a pattern picked for the first time starts as a copy of the one you were on
   function toSlot(s) {
@@ -299,8 +405,9 @@ export function createDrumMachine(S) {
       const secs = bars.reduce((a, s) => a + lenOf(state.slots[s].sig), 0) * sl + 3;
       const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), R = createSound({ ctx: off });
       const urls = new Set();
-      for (const s of bars) for (const t of state.slots[s].tracks) if (t.id.includes('/')) urls.add(`sounds/${t.id}.wav`);
-      await Promise.all([...urls].map((u) => R.load(u).catch(() => {})));
+      for (const s of bars) for (const t of state.slots[s].tracks) for (const u of urlsFor(t.id, t.pitch)) urls.add(u);
+      // tried twice: a busy server can refuse one of a burst of requests, and a file without it is a file missing a sound
+      await Promise.all([...urls].map((u) => R.load(u).catch(() => R.load(u)).catch(() => {})).concat(R.ready()));
       // each bar's hits are added just before it, while the render waits: planning the whole song up
       // front would leave thousands of silent nodes for the renderer to walk through on every block
       const planBar = (s, t) => { const P = state.slots[s], n = lenOf(P.sig); for (let k = 0; k < n; k++) hitStep(R, P, k, t + k * sl + (k % 2 ? (state.swing / 100) * sl / 3 : 0), sl); };
@@ -348,7 +455,7 @@ export function createDrumMachine(S) {
       const was = !!timer; if (was) stop();
       undo = snapshot();
       const s = f();
-      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: s.slots.map(fixSlot), song: fixSong(s.song), title: name.replace(/ \(.*/, '') });
+      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: s.slots.map(fixSlot), song: fixSong(s.song), title: name.replace(' (80s synthwave)', '').replace(/ \((.*)\)/, ' - $1') });
       state.slot = ps = state.song[0].p[0];
       save(); preload(); emit('change', 'engine');
       if (was) start(0);
@@ -417,7 +524,7 @@ export function mountDrums(body, m, S, opts) {
       </div>
       <div class="tracks"></div>
       <div class="addrow"><select class="addsel" aria-label="Sound for a new track">${soundOptions('lm-2/ride')}</select><button class="small add">Add track</button></div>
-      <p class="hint">Click a step for on, again for loud, again for off; drag to paint. Click a track's name to change its sound, level, pan, tuning or reverb. Each pattern has its own time. "Play the song" plays sections in order: pick one to change its patterns and repeats. Space plays and stops.</p>
+      <p class="hint">Click a step for on, again for loud, again for off; drag to paint. Click a track's name to change its sound, level, pan, tuning or reverb. Each pattern has its own time. "Play the song" plays sections in order: pick one to change its patterns and repeats. The real kit and instruments are recordings, so the first play loads them for a moment. Space plays and stops.</p>
       <p class="credit">LinnDrum LM-2 and Roland CR-78 samples: public domain, from the oramics/sampled collection.</p>
     </div>`;
   const $ = (q) => body.querySelector(q);
@@ -720,7 +827,7 @@ export function mountDrums(body, m, S, opts) {
     },
   };
 }
-export const KIT_COLOURS = { synth: '#9b7be0', 'lm-2': '#e9a54c', 'cr-78': '#5fbf77', keys: '#5aa6e0', neon: '#e05aa6' };
+export const KIT_COLOURS = { synth: '#9b7be0', 'lm-2': '#e9a54c', 'cr-78': '#5fbf77', keys: '#5aa6e0', neon: '#e05aa6', avl: '#d8d2c4', band: '#e0c45a' };
 export { kitOf };
 
 // ---- the small player in the corner: shown while the beat plays and no view of it is open

@@ -107,3 +107,19 @@ Sam found his PC struggled to play the song live and asked for it as an MP3.
   sample over full scale), the MP3's frames (3230, 77.5 s); the button is there in the desk panel.
 - **Three weakest now:** not yet heard by Sam; live playback not checked on his PC; the MP3 cannot be
   made from the page itself (WAV only).
+
+## Round 7: real instruments (13 Dec 2026)
+Sam liked the MP3 and asked how far the music could go towards real instruments rather than synths,
+and what he could buy to go further.
+- **What changed:** recorded bass guitar, piano, violins, electric guitar (strum and picking), brass
+  and sax as sounds on the drum pad; a real drum kit with five strengths per hit; a recorded plate
+  reverb and a gated reverb for the kit's snare and toms; "Neon Rain (real band)" and its MP3
+  (`share/neon-rain-real-band.mp3`); files fetched six at a time. About 26 MB of recordings, all free
+  licences with credits in `sounds/CREDITS.md`.
+- **Checked:** the render (17 s; peak 0.94, nothing over full scale; verse and chorus 0.16 rms, intro
+  0.06), every track's level soloed, 87 files loaded with no failures, the real kit on the pads, the
+  song playing live in the desk panel without errors.
+- **Three weakest now:** not heard by ear (only measured); the strings are one violin doubled, not a
+  section, and the sax and guitar have one recording per note (no strengths or slides between
+  notes); everything is sampled at one strength, so loud and soft notes differ only in level.
+

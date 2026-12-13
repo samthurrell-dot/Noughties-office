@@ -8,3 +8,20 @@ Downloaded 13 Dec 2026, unchanged (44.1 kHz mono WAV, 1.7 MB in all).
 - `cr-78/` Roland CompuRhythm CR-78, 17 sounds. Source named by the collection: boxedear.com/free.html.
 
 The drum pad (src/os/drums.js) plays them through WebAudio with level, pan and tuning per track.
+
+# Real instruments, kit and reverb (added 13 Dec 2026, round 7)
+
+Downloaded 13 Dec 2026 with Sam's go-ahead. Files are unchanged apart from new names and leaving out notes not used.
+
+- `bass/`, `guitar/`, `sax/`, `piano/`, `trumpet/`, `violin/`: from tonejs-instruments by Nicholaus P. Brosowsky
+  (https://github.com/nbrosowsky/tonejs-instruments), samples released under **CC-BY 3.0**. The collection names
+  its sources: bass, electric guitar and sax from Karoryfer Samples; piano, trumpet and violin from the
+  Versilian Studios Chamber Orchestra 2 (VSCO 2). MP3, one file per note.
+- `avl/`: AVL Drumkits 1.1 by Glen MacArthur, "Black Pearl" kit (Pearl drums, Sabian cymbals), via oramics/sampled
+  (https://github.com/oramics/sampled, DRUMS/avl-drumkits-1.1), licensed **CC-BY-SA 3.0** with the author's
+  exception that music made with them can be licensed freely. Created by Glen MacArthur 2015,
+  http://www.bandshed.net/avldrumkits/ . The licence notice is kept beside the samples
+  (`avl/AVL-Drumkits CC-BY-SA 3.0 License.pdf`), as its attribution terms ask. `kick-1` to `kick-5` and the
+  like are its five strengths, soft to hard.
+- `ir/emt140.wav`: EMT 140 plate reverb impulse response by Greg Hopkins (emt_140_medium_2), via oramics/sampled
+  (IR/EMT140-Plate), licensed **Creative Commons Attribution**.

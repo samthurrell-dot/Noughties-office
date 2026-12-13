@@ -2,9 +2,11 @@
 // Sounds made in code with WebAudio, plus the drum pad's public-domain samples (sounds/), and
 // silent until "Enable sound". Short sounds tied to events (the monitor's thunk, a card, keys, drums,
 // the game); nothing plays at rest.
+// Real instruments (sounds/bass, piano...) play through sample(): the nearest recorded note, sped up or
+// slowed to the note wanted, with its own attack, hold and release.
 // opts.ctx: an OfflineAudioContext to render into (the drum pad's "Save as a sound file"); then it is on.
 export function createSound(opts = {}) {
-  let ctx = null, master = null, on = !!opts.ctx, noiseBuf = null, rev = null;
+  let ctx = null, master = null, on = !!opts.ctx, noiseBuf = null, rev = null, gate = null, ready = Promise.resolve();
   // where the coded sounds go and how far they are tuned: hit() points these at a gain and panner
   let bus = null, pm = 1;
   const buffers = new Map();
@@ -29,6 +31,20 @@ export function createSound(opts = {}) {
     const dark = ctx.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = 4800;
     const back = ctx.createGain(); back.gain.value = 0.55;
     rev.connect(dark).connect(back).connect(master);
+    // a recorded EMT 140 plate (sounds/ir) replaces the noise room once it loads; the same plate cut
+    // short at 0.35 s is the gated reverb of 1980s snares and toms: big for a moment, then gone
+    gate = ctx.createConvolver();
+    const gl = ctx.createBiquadFilter(); gl.type = 'lowpass'; gl.frequency.value = 7000;
+    const gb = ctx.createGain(); gb.gain.value = 0.75;
+    gate.connect(gl).connect(gb).connect(master);
+    ready = load('sounds/ir/emt140.wav').then((b) => {
+      // a new node rather than a new buffer on the old one (some browsers refuse that); tails already
+      // sent to the noise room finish there
+      const plate = ctx.createConvolver(); plate.buffer = b; plate.connect(dark); rev = plate; dark.frequency.value = 6500;
+      const n2 = Math.min(b.length, Math.floor(b.sampleRate * 0.42)), cut = b.sampleRate * 0.3, g2 = ctx.createBuffer(b.numberOfChannels, n2, b.sampleRate);
+      for (let c = 0; c < b.numberOfChannels; c++) { const src = b.getChannelData(c), dst = g2.getChannelData(c); for (let i = 0; i < n2; i++) dst[i] = src[i] * (i < cut ? 1.6 : 1.6 * (1 - (i - cut) / (n2 - cut))); }
+      gate.buffer = g2;
+    }).catch(() => {});
   }
   const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
   function noise(t, dur, { type = 'bandpass', f = 1000, q = 1, peak = 0.3, a = 0.002, out = bus, f2 = null } = {}) {
@@ -76,24 +92,40 @@ export function createSound(opts = {}) {
     drawer: (t) => { noise(t, 0.28, { type: 'lowpass', f: 700, q: 1.2, peak: 0.08, a: 0.04 }); tone(t + 0.26, 140, 0.1, { peak: 0.08, f2: 90 }); },
   };
   // a strip for one hit: its own level, place left to right and how much goes to the reverb
-  function strip(gain = 1, pan = 0, verb = 0) {
+  function strip(gain = 1, pan = 0, verb = 0, gated = false) {
     const g = ctx.createGain(); g.gain.value = gain;
     let out = g;
     if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
     out.connect(master);
-    if (verb > 0 && rev) { const s = ctx.createGain(); s.gain.value = verb; out.connect(s).connect(rev); }
+    if (verb > 0 && rev) { const s = ctx.createGain(); s.gain.value = verb; out.connect(s).connect(gated && gate.buffer ? gate : rev); }
     return g;
   }
   const at0 = (at) => (at == null ? ctx.currentTime + 0.005 : Math.max(at, ctx.currentTime));
+  // at most six files on their way at once: a song with a real band asks for a hundred, and a small
+  // server refuses some of a burst that size
+  let busy = 0; const waiting = [];
+  const inTurn = (job) => new Promise((res) => (busy < 6 ? (busy++, res()) : waiting.push(res)))
+    .then(job).finally(() => { const next = waiting.shift(); if (next) next(); else busy--; });
   function load(url) {
     init();
     if (!buffers.has(url)) {
-      buffers.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
+      buffers.set(url, inTurn(() => fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }))
         .then((a) => ctx.decodeAudioData(a)).then((b) => { buffers.set(url, b); return b; })
         .catch((e) => { buffers.delete(url); throw e; }));
     }
     const b = buffers.get(url);
     return b instanceof AudioBuffer ? Promise.resolve(b) : b;
+  }
+  // where a recorded note really starts: MP3s begin with a few milliseconds of encoder silence
+  const onsets = new WeakMap();
+  function onset(b) {
+    if (!onsets.has(b)) {
+      const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate);
+      let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i]));
+      let i = 0; while (i < n && Math.abs(d[i]) < Math.max(0.002, pk * 0.04)) i++;
+      onsets.set(b, Math.max(0, i - b.sampleRate * 0.003) / b.sampleRate);
+    }
+    return onsets.get(b);
   }
   if (opts.ctx) init();
   return {
@@ -101,6 +133,8 @@ export function createSound(opts = {}) {
     // the audio clock, for the sequencer to plan hits ahead (null until sound has been switched on)
     get time() { return ctx && on ? ctx.currentTime : null; },
     load,
+    // resolves once the recorded reverb has loaded (or failed), so a file render has it from the start
+    ready: () => ready,
     loaded: (url) => buffers.get(url) instanceof AudioBuffer,
     // one coded drum at a set time, level, pan and tuning (semitones)
     hit(name, { at = null, gain = 1, pan = 0, pitch = 0, verb = 0 } = {}) {
@@ -108,13 +142,28 @@ export function createSound(opts = {}) {
       bus = strip(gain, pan, verb); pm = Math.pow(2, pitch / 12);
       try { SOUNDS[name](at0(at)); } finally { bus = master; pm = 1; }
     },
-    // a sample from sounds/: plays now if it is loaded, else loads it for next time
-    sample(url, { at = null, gain = 1, pan = 0, pitch = 0, verb = 0 } = {}) {
+    // a sample from sounds/: plays now if it is loaded, else loads it for next time.
+    // For a played note: rate (speed, so pitch), dur (held for, then released over r), a (fade in),
+    // delay (a strum's later strings), detune and vib (cents), scoop (cents it slides up from, as a sax
+    // player bends into a note), cut (a low-pass), trim (skip the silence at the start), gated reverb.
+    sample(url, { at = null, gain = 1, pan = 0, pitch = 0, verb = 0, rate = null, dur = null, a = 0, r = 0.08, delay = 0, detune = 0, vib = 0, scoop = 0, cut = 0, trim = false, gated = false } = {}) {
       if (!on || !ctx) return false;
       const b = buffers.get(url);
       if (!(b instanceof AudioBuffer)) { load(url).catch(() => {}); return false; }
-      const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = Math.pow(2, pitch / 12);
-      s.connect(strip(gain, pan, verb)); s.start(at0(at));
+      const t = at0(at) + delay, s = ctx.createBufferSource(); s.buffer = b;
+      s.playbackRate.value = rate ?? Math.pow(2, pitch / 12);
+      if (detune || scoop) { s.detune.setValueAtTime(detune + scoop, t); if (scoop) s.detune.linearRampToValueAtTime(detune, t + 0.07); }
+      let head = s;
+      if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 0.5; s.connect(f); head = f; }
+      const out = strip(gain, pan, verb, gated);
+      const off = trim ? onset(b) : 0, whole = (b.duration - off) / s.playbackRate.value;
+      if (dur != null && dur + r < whole) {
+        const g = ctx.createGain(), end = t + Math.max(dur, a + 0.01);
+        g.gain.setValueAtTime(a ? 0.0001 : 1, t); if (a) g.gain.linearRampToValueAtTime(1, t + a);
+        g.gain.setValueAtTime(1, end); g.gain.exponentialRampToValueAtTime(0.0001, end + r);
+        head.connect(g).connect(out); s.start(t, off); s.stop(end + r + 0.02);
+        if (vib) { const lfo = ctx.createOscillator(), d = ctx.createGain(); lfo.frequency.value = 5.2; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(vib, t + Math.min(0.4, dur)); lfo.connect(d).connect(s.detune); lfo.start(t); lfo.stop(end + r + 0.02); }
+      } else { head.connect(out); s.start(t, off); }
       return true;
     },
     toggle() { init(); on = !on; if (on) ctx.resume(); return on; },
