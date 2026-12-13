@@ -18,7 +18,8 @@ Last updated: 13 Dec 2026
 - Nothing half-done. `wip/room` is merged into `main`.
 
 ## Next
-- Drum pad (round 3): longer patterns or a song mode; export a groove as a WAV.
+- Drum pad (rounds 3-4): longer patterns or a song mode; export a groove as a WAV; light the desk
+  machine's pads in time.
 - Re-bake (about 45 minutes, see TECHNIQUES.md) so the sky layer is stored 8× stronger: less grain in
   daylight. The page reads the new scale by itself.
 - Loading takes about 30 s on this PC (five 2048² light PNGs, the props canvas): look at smaller or

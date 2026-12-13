@@ -5,7 +5,7 @@
 import { APPS } from './apps.js';
 import { WALLPAPERS, paintWallpaper } from './wallpapers.js';
 
-export function createOS({ sound, onLeave }) {
+export function createOS({ sound, drums, onLeave }) {
   const root = document.getElementById('os');
   const desk = root.querySelector('.desk');
   const dock = root.querySelector('.dock');
@@ -20,7 +20,7 @@ export function createOS({ sound, onLeave }) {
     dirty: true, drawnOnce: false,
     visible: () => visible,
     busy: () => !boot.hidden,
-    sound,
+    sound, drums,
     save() { localStorage.setItem('studio-os', JSON.stringify({ wallpaper, accent, painted: state.painted })); },
     setWallpaper(id, dataURL) {
       wallpaper = id;
@@ -165,6 +165,7 @@ export function createOS({ sound, onLeave }) {
   api.show = (instant = false) => {
     visible = true;
     root.hidden = false;
+    for (const w of wins.values()) w.app.onVisible?.(true);
     requestAnimationFrame(() => root.classList.add('on'));
     if (!booted) { booted = true; if (instant) { boot.hidden = true; open('notes'); } else runBoot(); }
     root.querySelector('.leave').focus({ preventScroll: true });
@@ -172,6 +173,7 @@ export function createOS({ sound, onLeave }) {
   api.hide = () => {
     visible = false;
     root.classList.remove('on');
+    for (const w of wins.values()) w.app.onVisible?.(false);
     setTimeout(() => { if (!visible) root.hidden = true; }, 300);
   };
 

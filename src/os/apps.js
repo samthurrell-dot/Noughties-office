@@ -4,7 +4,7 @@
 // (a small picture of itself for the monitor in the room).
 import { WORKS } from '../room.js';
 import { WALLPAPERS, paintWallpaper } from './wallpapers.js';
-import { createDrums } from './drums.js';
+import { mountDrums } from './drums.js';
 
 const svg = (inner) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -184,7 +184,7 @@ const paint = {
 const drums = {
   title: 'Drum pad', colour: '#9b7be0', size: [660, 640], min: [440, 420],
   icon: svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
-  create: (body, os) => createDrums(body, os),
+  create: (body, os) => mountDrums(body, os.drums, os.sound, { name: 'os', toggleSound: () => os.toggleSound(), active: () => os.visible() && body.closest('.win')?.classList.contains('front') }),
 };
 
 // ------------------------------------------------------------------ game: patch cable

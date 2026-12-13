@@ -68,3 +68,15 @@ Sam found the drum pad's sequencer could only switch the four fixed rows' steps 
   switch, Space to stop, the samples loading; drag-painting with scripted pointer moves.
 - **Three weakest now:** one bar of 16 steps only (no longer patterns or song mode); no way to save
   a groove as a sound file; not heard by Sam yet.
+
+## Round 4: the drum machine on the desk (13 Dec 2026)
+Sam asked for the drum pad to open from the desk as well as from Studio OS, and for the music to
+carry on after leaving it, with a good control to switch that on or off.
+- **What changed:** a drum machine prop on the desk that opens the drum pad in a panel; one shared
+  drum machine behind both views; a "Keep playing when I leave" switch; a player in the corner while
+  the beat plays on (Stop/Play, Open, ×); the laptop shows the pattern playing.
+- **Checked:** with real clicks: the desk machine opens the panel; leaving with the switch off stops
+  the beat, with it on the beat and the player carry on round the room and into the computer; the
+  player's Stop, Play, Open and × work; W plays a pad rather than walking; Esc closes from the switch.
+- **Three weakest now:** the desk machine's pads do not light up in time; still one bar of 16 steps;
+  not heard by Sam yet.

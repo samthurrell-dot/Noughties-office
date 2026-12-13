@@ -100,6 +100,15 @@ desktop with a clock, a dock, windows that drag, resize and stack (notes, termin
 patch cable, videos, settings). Kept in localStorage.
 
 ### The drum pad (`src/os/drums.js`)
+- One machine for the page (`createDrumMachine`) keeps the pattern and the time. Views of it
+  (`mountDrums`) are the Studio OS window and a panel by the drum machine on the desk (a prop, back
+  left, pick id `drums`); both change the same pattern and listen for each other's changes.
+- "Keep playing when I leave": each view says when it is on screen (`shownIn`). When the last one
+  goes, the beat stops unless the switch is on. While it plays with no view open, a small player sits
+  bottom left (Stop/Play, Open, ×), in the room and on the computer; the laptop shows the pattern
+  and the step it is on.
+- In the room the pad keys are caught before the walking keys (capture phase), so Q W E R A S D F
+  play pads while the panel is open.
 - Sixteen pads (keys 1-4, Q-R, A-F, Z-V); the first nine follow the chosen kit, the last seven are
   bass notes and chords.
 - A 16-step sequencer with up to 16 tracks per pattern and four patterns, A to D. Each track has its
@@ -124,6 +133,9 @@ clink, seed, a drawer, the monitor, the flight, the boot, the drum pad. Silent a
 pad's two sampled kits are the only recorded sounds.
 
 ## Mistakes fixed
+- The panel's width is content-box: 660 px plus padding ran off narrow windows; it is 628 px now.
+- The room ignored every key from an `<input>`, so Esc did nothing with the keep-playing switch
+  focused; only text fields are skipped now.
 - A global `.bar` style (the OS top bar) took over every fourth drum step, which had a `bar` class
   for the gap between beats; it is `grp` now.
 - `.mjs` was served as text/plain by Python's server on Windows, so the module failed: the vendored

@@ -97,6 +97,9 @@ function wrap(g, text, x, y, maxW, lh) {
 // Build every prop. snap: the snapshot; today: a Date; visits: a number for the counter.
 // Returns a function for buildGeometry (hostUV -> { parts, prims }) and the decal canvas, and
 // fills `index` with what each pick id means.
+// where the drum machine sits (the close view in panels.js looks at it)
+export const DRUM_MACHINE = { c: [-0.98, 0.74, -1.86], rot: 0.6 };
+
 export function buildProps(snap, { today = new Date(), visits = 1 } = {}) {
   const D = createDecals(2048);
   const parts = [], prims = [], index = {};
@@ -312,6 +315,24 @@ export function buildProps(snap, { today = new Date(), visits = 1 } = {}) {
     const at = (lat, lon) => { const [u, v] = mapUV(lat, lon); return [X - 0.008, C[1] + H / 2 - v * H, C[2] - W / 2 + u * W]; };
     for (const p of snap.map.parks) add(sphereMesh(at(p.lat, p.lon), 0.008), p.visited ? [0.1, 0.5, 0.15] : [0.75, 0.08, 0.06], PMAT.glass, 'map', [-1, 0, 0]);
     for (const t of snap.map.trips) add(sphereMesh(at(t.lat, t.lon), 0.008), [0.1, 0.25, 0.8], PMAT.glass, 'map', [-1, 0, 0]);
+  }
+
+  // ------------------------------------------------------------ the drum machine, back left on the desk
+  // a little pad controller turned towards the chair: click it for the drum pad (src/os/drums.js)
+  {
+    const c = DRUM_MACHINE.c, rot = DRUM_MACHINE.rot, ca = Math.cos(rot), sa = Math.sin(rot);
+    const at = (x, y, z) => [c[0] + ca * x + sa * z, c[1] + y, c[2] - sa * x + ca * z];
+    add(boxMesh(at(0, 0.017, 0), [0.27, 0.034, 0.21], rot), [0.075, 0.072, 0.08], PMAT.matte, 'desk', [0, 1, 0], { ao: 0.35 });
+    add(boxMesh(at(0, 0.0345, 0), [0.255, 0.002, 0.195], rot), [0.035, 0.034, 0.04], PMAT.matte, 'desk', [0, 1, 0]);
+    // sixteen pads in the drum pad's own colours, back row first
+    const rows = ['#d2644e', '#e9a54c', '#7fc98a', '#7fb2e6'].map(hexLin);
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+      add(boxMesh(at(-0.035 + (k - 1.5) * 0.043, 0.039, -0.0 + (r - 1.5) * 0.043), [0.036, 0.008, 0.036], rot), rows[r], PMAT.matte, 'desk', [0, 1, 0], { ao: 0.1 });
+    }
+    // a small green screen and three knobs on the right
+    add(boxMesh(at(0.085, 0.0365, -0.06), [0.07, 0.003, 0.034], rot), hexLin('#5fbf77').map((x) => x * 0.45), PMAT.matte, 'desk', [0, 1, 0]);
+    for (let n = 0; n < 3; n++) add(boxMesh(at(0.085, 0.041, -0.012 + n * 0.035), [0.016, 0.012, 0.016], rot + 0.3 * n), [0.6, 0.58, 0.55], PMAT.matte, 'desk', [0, 1, 0], { ao: 0.1 });
+    pickBox('drums', at(0, 0.03, 0), [0.29, 0.07, 0.23], rot);
   }
 
   // ------------------------------------------------------------ printed faces on the desk and the walls

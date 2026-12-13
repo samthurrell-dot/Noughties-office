@@ -6,18 +6,20 @@ import { WORKS, ARCADE_SCREEN } from './room.js';
 import { COLOURS, display, clueOf, enumOf } from './vendor/wada-game.js';
 import { LAVA_COLOURS, mixLight } from './lava.js';
 import { ukTime } from './sky.js';
+import { mountDrums } from './os/drums.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const link = (href, text) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : '');
 
 // where each thing is seen from: eye, a point to look at, a field of view
-const V = (eye, at, fov = 50) => ({ eye, at, fov });
+const V = (eye, at, fov = 50, panel = 400) => ({ eye, at, fov, panel });
 const VIEWS = {
   desk: V([-0.3, 1.38, -0.7], [-0.35, 0.95, -1.8], 52),
   ledger: V([-0.78, 1.15, -1.12], [-0.95, 0.74, -1.56], 46),
   calendar: V([-0.66, 1.02, -1.33], [-1.13, 0.79, -1.52], 40),
   paper: V([0.28, 1.12, -1.2], [0.31, 0.75, -1.6], 44),
   laptop: V([0.14, 1.12, -1.15], [0.36, 0.9, -1.62], 44),
+  drums: V([-0.72, 1.2, -1.32], [-0.98, 0.76, -1.86], 46, 660),
   shelf: V([-1.55, 1.45, -0.95], [-1.82, 1.42, -2.1], 50),
   'work:13': V([-0.35, 1.72, -0.95], [-0.35, 1.84, -2.2], 44),
   window: V([1.45, 1.45, -0.95], [1.5, 1.35, -2.4], 56),
@@ -49,14 +51,14 @@ export function viewFor(id, withPanel = true) {
   const right = [-f[2], 0, f[0]], rl = Math.hypot(...right) || 1;
   const back = 0.18, eye = v.eye.map((x, i) => x - f[i] * l * back);
   const half = Math.tan((v.fov * Math.PI) / 360) * l * (1 + back) * (innerWidth / innerHeight);
-  const share = Math.min(0.5, 436 / innerWidth);
+  const share = Math.min(0.62, (v.panel + 36) / innerWidth);
   const side = right.map((x) => (x / rl) * half * share);
   return { eye: eye.map((x, i) => x + side[i] * 0.8), at: v.at.map((x, i) => x + side[i]), fov: v.fov };
 }
 
 // names on hover and in the list
 export const OBJECTS = {
-  desk: 'The desk', monitor: 'Use the computer', laptop: 'The laptop', ledger: 'The build ledger', calendar: 'The desk calendar', paper: 'The Daily Wada',
+  desk: 'The desk', monitor: 'Use the computer', laptop: 'The laptop', drums: 'The drum machine', ledger: 'The build ledger', calendar: 'The desk calendar', paper: 'The Daily Wada',
   shelf: 'Fable test builds', window: 'The window', sill: 'The window sill', ideas: 'The idea board', frames: 'Two empty frames', books: 'The bookcase', bar: 'The bar',
   pinboard: 'Postcards of shipped builds', sheet: 'Under the dust sheet', plaque: 'The plaque', door: 'The door to other rooms', guestbook: 'The guestbook', counter: 'The visitor counter',
   arcade: 'The arcade cabinet', lava: 'The lava lamp', games: 'The games shelf', map: 'The map', chips: 'Today\'s Wada colours', art: 'The plan chest of art supplies',
@@ -102,22 +104,24 @@ function hueOf(hex) {
   return { h: (h * 60 + 360) % 360, s: mx ? d / mx : 0, l: (mx + mn) / 2 };
 }
 
-export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sky, feeder, visits, onClose, enterOS }) {
+export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sky, feeder, visits, onClose, enterOS, drums, toggleSound }) {
   const el = document.getElementById('panel'), listEl = document.getElementById('list');
-  let openId = null, pickCb = () => {};
+  let openId = null, pickCb = () => {}, cleanup = null;
   function show(cls, html, after) {
+    if (cleanup) { cleanup(); cleanup = null; }
     el.className = 'panel ' + cls;
     el.innerHTML = `<button class="x" aria-label="Step back">Step back <kbd>Esc</kbd></button>${html}`;
     el.hidden = false;
     requestAnimationFrame(() => el.classList.add('in'));
     el.querySelector('.x').addEventListener('click', () => close());
     el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => pickCb(b.dataset.go)));
-    if (after) after(el);
+    if (after) { const c = after(el); if (typeof c === 'function') cleanup = c; }
     sound.play('card');
   }
   function close(quiet = false) {
     if (!openId && el.hidden) { if (!quiet) onClose(); return; }
     openId = null;
+    if (cleanup) { cleanup(); cleanup = null; }
     el.classList.remove('in');
     setTimeout(() => { if (!openId) el.hidden = true; }, 220);
     if (!quiet) { sound.play('close'); onClose(); }
@@ -128,10 +132,17 @@ export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sk
   const P = {
     desk() {
       return ['desk', `<h2>The desk</h2><p>The computer runs Studio OS. Click the screen to sit down and use it.</p><button class="act" id="useos">Use the computer</button>
-        <p class="small">On the desk: <button class="lk" data-go="ledger">the build ledger</button>, <button class="lk" data-go="calendar">the calendar</button>, <button class="lk" data-go="paper">today's paper</button> and <button class="lk" data-go="laptop">the laptop</button>.</p>`,
+        <p class="small">On the desk: <button class="lk" data-go="ledger">the build ledger</button>, <button class="lk" data-go="calendar">the calendar</button>, <button class="lk" data-go="paper">today's paper</button>, <button class="lk" data-go="laptop">the laptop</button> and <button class="lk" data-go="drums">the drum machine</button>.</p>`,
       (e) => e.querySelector('#useos').addEventListener('click', enterOS)];
     },
-    laptop() { return ['card', `<h2>The laptop</h2><p>A session in a sound editor, the play head creeping along. Each build's sounds start here: paper, clicks, a music box, never a drone.</p>`]; },
+    laptop() { return ['card', `<h2>The laptop</h2><p>A session in a sound editor, the play head creeping along. Each build's sounds start here: paper, clicks, a music box, never a drone.</p><p>When the <button class="lk" data-go="drums">drum machine</button> plays, the laptop shows its pattern.</p>`]; },
+    drums() {
+      return ['drumpanel', `<h2>The drum machine</h2><p class="small">The same drum pad as on the computer: what you make here is there too.</p><div class="drumhost"></div>`, (box) => {
+        const host = box.querySelector('.drumhost');
+        const v = mountDrums(host, drums, sound, { name: 'room', toggleSound, active: () => openId === 'drums' });
+        return () => v.onClose();
+      }];
+    },
     ledger() {
       // one page per week, newest first
       const weeks = [...new Set(builds.map((b) => b.week))].sort().reverse();

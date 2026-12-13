@@ -1,6 +1,8 @@
 // src/os/drums.js
-// The drum pad on Studio OS: sixteen pads to play by hand, and a step sequencer whose tracks you
-// add, remove and edit (sound, level, pan, tuning, mute, solo), in four patterns A to D.
+// The drum pad: sixteen pads to play by hand, and a step sequencer whose tracks you add, remove and
+// edit (sound, level, pan, tuning, mute, solo), in four patterns A to D. One machine keeps time for
+// the page; it shows in a Studio OS window and in a panel by the drum machine on the desk, and a
+// small player in the corner when it plays on after you leave.
 // Sounds: the coded kit in sound.js, and two public-domain sample kits in sounds/ (sounds/CREDITS.md).
 // Everything is kept in localStorage, so a groove is still there next visit.
 
@@ -67,37 +69,19 @@ function loadState() {
 
 const soundOptions = (sel) => KITS.map((k) => `<optgroup label="${esc(k.name)}">${k.sounds.map(([id, name]) => `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('')}</optgroup>`).join('');
 
-export function createDrums(body, os) {
-  body.classList.add('drums');
-  const S = os.sound;
+// ---- the machine: one per page, shared by every view of it (the Studio OS window, the panel by the
+// drum machine on the desk, the now-playing chip). It keeps time, so the music can carry on when
+// no view of it is open, if "Keep playing when I leave" is on.
+export function createDrumMachine(S) {
   const state = loadState();
+  if (state.keep === undefined) state.keep = false;
   const pat = () => state.slots[state.slot];
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* full or blocked */ } };
-  let open = -1, queued = null, now = -1;
+  const L = new Set();
+  const emit = (type, ...a) => { for (const l of L) l[type]?.(...a); };
+  const shown = new Set();
+  let timer = null, nextT = 0, cur = 0, queued = null, now = -1;
 
-  body.innerHTML = `<p class="mute" ${S.on ? 'hidden' : ''}>Sound is off. <button class="small en">Enable sound</button></p>
-    <div class="padbar"><span>Pads play</span><select class="padkit" aria-label="Kit for the pads">${Object.keys(PAD_KITS).map((k) => `<option value="${k}">${esc(KITS.find((x) => x.id === k).name)}</option>`).join('')}</select></div>
-    <div class="pads">${PAD_KEYS.map((key, i) => `<button class="pad p${Math.floor(i / 4)}" data-i="${i}"><b></b><span>${key}</span></button>`).join('')}</div>
-    <div class="seq">
-      <div class="seqhead">
-        <button class="small play">Play</button>
-        <label>Tempo <input class="tempo" type="range" min="60" max="180" step="1"><output class="tempo-v"></output></label>
-        <label>Swing <input class="swing" type="range" min="0" max="100" step="1"><output class="swing-v"></output></label>
-      </div>
-      <div class="seqhead">
-        <span class="slots">Pattern ${'ABCD'.split('').map((l, i) => `<button class="slot" data-s="${i}" aria-label="Pattern ${l}">${l}</button>`).join('')}</span>
-        <select class="preset" aria-label="Load a groove"><option value="">Load a groove…</option>${Object.keys(PRESETS).map((n) => `<option>${esc(n)}</option>`).join('')}</select>
-        <button class="small clear">Clear steps</button>
-      </div>
-      <div class="tracks"></div>
-      <div class="addrow"><select class="addsel" aria-label="Sound for a new track">${soundOptions('lm-2/ride')}</select><button class="small add">Add track</button></div>
-      <p class="hint">Click a step for on, again for loud, again for off; drag to paint. Click a track's name to change its sound, level, pan or tuning. An empty pattern starts as a copy of the one you were on. Space plays and stops.</p>
-      <p class="credit">LinnDrum LM-2 and Roland CR-78 samples: public domain, from the oramics/sampled collection.</p>
-    </div>`;
-  const $ = (q) => body.querySelector(q);
-  const tracksEl = $('.tracks');
-
-  // ---- making a sound
   function play(id, o = {}) {
     if (!S.on) return;
     const semis = Math.pow(2, (o.pitch || 0) / 12);
@@ -115,6 +99,102 @@ export function createDrums(body, os) {
     for (const p of state.slots) for (const t of p.tracks) ids.add(t.id);
     for (const id of ids) if (id.includes('/')) S.load(`sounds/${id}.wav`).catch(() => {});
   }
+  function toSlot(s) {
+    if (!state.slots[s].tracks.length) state.slots[s].tracks = JSON.parse(JSON.stringify(pat().tracks));
+    state.slot = s;
+  }
+
+  // hits are planned a little ahead on the audio clock, so timing holds steady
+  const clock = () => S.time ?? performance.now() / 1000;
+  const stepLen = () => 60 / state.tempo / 4;
+  function tick() {
+    const t0 = clock();
+    while (nextT < t0 + 0.12) {
+      const k = cur, at = nextT + (k % 2 ? (state.swing / 100) * stepLen() / 3 : 0);
+      const tr = pat().tracks, solo = tr.some((t) => t.solo);
+      for (const t of tr) {
+        const v = t.steps[k];
+        if (v && !t.mute && (!solo || t.solo)) play(t.id, { at, gain: t.vol * (v === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch });
+      }
+      setTimeout(() => { if (timer) { now = k; emit('step', k); } }, Math.max(0, (at - t0) * 1000));
+      nextT += stepLen(); cur = (cur + 1) % N;
+      if (cur === 0 && queued !== null) {
+        toSlot(queued); queued = null; save();
+        setTimeout(() => { if (timer) emit('change', 'engine'); }, Math.max(0, (nextT - t0) * 1000 - 5));
+      }
+    }
+  }
+  function start() {
+    if (timer) return;
+    preload(); cur = 0; nextT = clock() + 0.06; tick(); timer = setInterval(tick, 25);
+    emit('play', true);
+  }
+  function stop() {
+    if (!timer) return;
+    clearInterval(timer); timer = null; queued = null; now = -1;
+    emit('step', -1); emit('play', false); emit('change', 'engine');
+  }
+
+  return {
+    state, pat, play, preload, save,
+    get playing() { return !!timer; },
+    get queued() { return queued; },
+    get now() { return now; },
+    get shown() { return shown.size > 0; },
+    start, stop, toggle: () => (timer ? stop() : start()),
+    // a view changed the pattern: save it and tell the others (not the one that did it)
+    changed(src) { save(); emit('change', src); },
+    listen(l) { L.add(l); return () => L.delete(l); },
+    pickSlot(s) {
+      if (timer && s !== state.slot) queued = queued === s ? null : s;   // changes at the end of the bar
+      else { queued = null; toSlot(s); }
+    },
+    setKeep(v) { state.keep = !!v; save(); emit('keep', state.keep); },
+    // which views are on screen; when the last one goes and "keep playing" is off, the music stops
+    shownIn(name, on) {
+      if (on) shown.add(name); else shown.delete(name);
+      if (!shown.size && timer && !state.keep) stop();
+      emit('shown', shown.size > 0);
+    },
+    soundChanged(on) {
+      preload();
+      if (timer) { clearInterval(timer); timer = null; start(); }   // the clock changes from the page's to the audio's
+      emit('sound', on);
+    },
+  };
+}
+
+// ---- a view of the machine: pads, the sequencer and the track editor, in any element
+// opts: { name: 'os' | 'room', toggleSound(), active() -> whether keys should reach it }
+export function mountDrums(body, m, S, opts) {
+  body.classList.add('drums');
+  const state = m.state, pat = m.pat, me = {};
+  let open = -1;
+
+  body.innerHTML = `<p class="mute" ${S.on ? 'hidden' : ''}>Sound is off. <button class="small en">Enable sound</button></p>
+    <div class="padbar"><span>Pads play</span><select class="padkit" aria-label="Kit for the pads">${Object.keys(PAD_KITS).map((k) => `<option value="${k}">${esc(KITS.find((x) => x.id === k).name)}</option>`).join('')}</select></div>
+    <div class="pads">${PAD_KEYS.map((key, i) => `<button class="pad p${Math.floor(i / 4)}" data-i="${i}"><b></b><span>${key}</span></button>`).join('')}</div>
+    <div class="seq">
+      <div class="seqhead">
+        <button class="small play">Play</button>
+        <label>Tempo <input class="tempo" type="range" min="60" max="180" step="1"><output class="tempo-v"></output></label>
+        <label>Swing <input class="swing" type="range" min="0" max="100" step="1"><output class="swing-v"></output></label>
+      </div>
+      <label class="keep"><input type="checkbox" role="switch" class="keepsw"><span class="sw" aria-hidden="true"></span><span><b>Keep playing when I leave</b>
+        <small>The beat carries on round the room and on the computer, with a small player in the corner to stop it.</small></span></label>
+      <div class="seqhead">
+        <span class="slots">Pattern ${'ABCD'.split('').map((l, i) => `<button class="slot" data-s="${i}" aria-label="Pattern ${l}">${l}</button>`).join('')}</span>
+        <select class="preset" aria-label="Load a groove"><option value="">Load a groove…</option>${Object.keys(PRESETS).map((n) => `<option>${esc(n)}</option>`).join('')}</select>
+        <button class="small clear">Clear steps</button>
+      </div>
+      <div class="tracks"></div>
+      <div class="addrow"><select class="addsel" aria-label="Sound for a new track">${soundOptions('lm-2/ride')}</select><button class="small add">Add track</button></div>
+      <p class="hint">Click a step for on, again for loud, again for off; drag to paint. Click a track's name to change its sound, level, pan or tuning. An empty pattern starts as a copy of the one you were on. Space plays and stops.</p>
+      <p class="credit">LinnDrum LM-2 and Roland CR-78 samples: public domain, from the oramics/sampled collection.</p>
+    </div>`;
+  const $ = (q) => body.querySelector(q);
+  const tracksEl = $('.tracks');
+  const changed = () => { drawTracks(); m.changed(me); };
 
   // ---- the pads
   function drawPads() {
@@ -123,14 +203,15 @@ export function createDrums(body, os) {
     $('.padkit').value = state.padKit;
   }
   const flash = (el) => { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); };
-  const hitPad = (i) => { const el = body.querySelectorAll('.pad')[i]; flash(el); play(el.dataset.id); };
+  const hitPad = (i) => { const el = body.querySelectorAll('.pad')[i]; flash(el); m.play(el.dataset.id); };
   body.querySelectorAll('.pad').forEach((b, i) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); hitPad(i); }));
-  $('.padkit').addEventListener('change', (e) => { state.padKit = e.target.value; drawPads(); save(); preload(); });
-  $('.en').addEventListener('click', () => os.toggleSound());
+  $('.padkit').addEventListener('change', (e) => { state.padKit = e.target.value; drawPads(); m.changed(me); m.preload(); });
+  $('.en').addEventListener('click', () => opts.toggleSound());
 
   // ---- the tracks
   function drawTracks() {
-    const tr = pat().tracks;
+    const tr = pat().tracks, now = m.now;
+    if (open >= tr.length) open = -1;
     tracksEl.innerHTML = tr.length ? tr.map((t, i) => {
       const kit = kitOf(t.id);
       const steps = t.steps.map((v, k) => `<button class="step${k % 4 === 0 ? ' beat' : ''}${k && k % 4 === 0 ? ' grp' : ''}${v ? ' lv' + v : ''}${k === now ? ' now' : ''}" data-k="${k}" aria-label="${esc(INFO[t.id].name)} step ${k + 1}"></button>`).join('');
@@ -151,16 +232,20 @@ export function createDrums(body, os) {
         </div>${edit}</div>`;
     }).join('') : '<p class="empty">No tracks in this pattern. Load a groove or add a track below.</p>';
     $('.add').disabled = tr.length >= MAX_TRACKS;
+    drawSlots();
+  }
+  function drawSlots() {
     body.querySelectorAll('.slot').forEach((b, i) => {
-      b.classList.toggle('on', i === state.slot); b.classList.toggle('queued', i === queued);
+      b.classList.toggle('on', i === state.slot); b.classList.toggle('queued', i === m.queued);
       b.classList.toggle('has', state.slots[i].tracks.some((t) => t.steps.some((v) => v)));
     });
   }
   function drawHead() {
     $('.tempo').value = state.tempo; $('.tempo-v').textContent = state.tempo + ' bpm';
     $('.swing').value = state.swing; $('.swing-v').textContent = state.swing + '%';
+    $('.keepsw').checked = !!state.keep;
+    $('.play').textContent = m.playing ? 'Stop' : 'Play'; $('.play').classList.toggle('on', m.playing);
   }
-  const changed = () => { drawTracks(); save(); };
   const trackOf = (el) => { const d = el.closest('.trk'); return d ? +d.dataset.i : -1; };
 
   // painting steps: the first press picks the value, dragging over others gives them the same
@@ -171,21 +256,23 @@ export function createDrums(body, os) {
     const i = trackOf(s), t = pat().tracks[i], k = +s.dataset.k;
     paint = (t.steps[k] + 1) % 3;
     setStep(i, k, paint, s);
-    if (paint && !timer) play(t.id, { gain: t.vol * (paint === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch });
+    if (paint && !m.playing) m.play(t.id, { gain: t.vol * (paint === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch });
   });
   // follow the pointer itself (touch keeps its events on the first step, so ask what is under it)
-  addEventListener('pointermove', (e) => {
+  const onMove = (e) => {
     if (paint === null || !body.isConnected) return;
     const s = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.step');
     if (!s || !tracksEl.contains(s)) return;
     const i = trackOf(s), k = +s.dataset.k;
     if (pat().tracks[i].steps[k] !== paint) setStep(i, k, paint, s);
-  });
-  addEventListener('pointerup', () => { if (paint !== null) { paint = null; save(); } });
+  };
+  const onUp = () => { if (paint !== null) { paint = null; m.changed(me); } };
+  addEventListener('pointermove', onMove);
+  addEventListener('pointerup', onUp);
   function setStep(i, k, v, el) {
     pat().tracks[i].steps[k] = v;
     el.classList.remove('lv1', 'lv2'); if (v) el.classList.add('lv' + v);
-    body.querySelectorAll('.slot')[state.slot].classList.toggle('has', pat().tracks.some((t) => t.steps.some((x) => x)));
+    drawSlots();
   }
 
   tracksEl.addEventListener('click', (e) => {
@@ -197,7 +284,7 @@ export function createDrums(body, os) {
       case 'mute': t.mute = !t.mute; break;
       case 'solo': t.solo = !t.solo; break;
       case 'remove': tr.splice(i, 1); open = open === i ? -1 : open > i ? open - 1 : open; break;
-      case 'hear': play(t.id, { gain: t.vol, pan: t.pan, pitch: t.pitch }); return;
+      case 'hear': m.play(t.id, { gain: t.vol, pan: t.pan, pitch: t.pitch }); return;
       case 'rand': { const p = busy(t.id); t.steps = t.steps.map((_, k) => (Math.random() < p * (k % 4 === 0 ? 1.6 : 1) ? (Math.random() < 0.2 ? 2 : 1) : 0)); break; }
       case 'wipe': t.steps.fill(0); break;
       case 'dup': if (tr.length < MAX_TRACKS) { tr.splice(i + 1, 0, JSON.parse(JSON.stringify(t))); open = i + 1; } break;
@@ -212,96 +299,115 @@ export function createDrums(body, os) {
     if (e.target.matches('.tvol')) t.vol = v;
     else if (e.target.matches('.tpan')) t.pan = v;
     else if (e.target.matches('.tpitch')) { t.pitch = v; e.target.nextElementSibling.textContent = (v > 0 ? '+' : '') + v; }
-    save();
+    m.changed(me);
   });
   // let go of a slider and hear what it does now
   tracksEl.addEventListener('change', (e) => {
     const i = trackOf(e.target); if (i < 0) return;
     const t = pat().tracks[i];
-    if (e.target.matches('.tsound')) { t.id = e.target.value; preload(); changed(); }
-    if (!timer) play(t.id, { gain: t.vol, pan: t.pan, pitch: t.pitch });
+    if (e.target.matches('.tsound')) { t.id = e.target.value; m.preload(); changed(); }
+    if (!m.playing) m.play(t.id, { gain: t.vol, pan: t.pan, pitch: t.pitch });
   });
 
   $('.add').addEventListener('click', () => {
     const tr = pat().tracks; if (tr.length >= MAX_TRACKS) return;
-    tr.push(T($('.addsel').value)); open = tr.length - 1; preload(); changed();
+    tr.push(T($('.addsel').value)); open = tr.length - 1; m.preload(); changed();
     tracksEl.lastElementChild?.scrollIntoView({ block: 'nearest' });
   });
-  $('.addsel').addEventListener('change', (e) => play(e.target.value));
+  $('.addsel').addEventListener('change', (e) => m.play(e.target.value));
   $('.clear').addEventListener('click', () => { pat().tracks.forEach((t) => t.steps.fill(0)); changed(); });
   $('.preset').addEventListener('change', (e) => {
     const p = PRESETS[e.target.value]; e.target.value = ''; if (!p) return;
     pat().tracks = p.tracks(); open = -1;
     if (p.tempo) { state.tempo = p.tempo; state.swing = p.swing; drawHead(); }
-    preload(); changed();
+    m.preload(); changed();
   });
-  $('.tempo').addEventListener('input', (e) => { state.tempo = +e.target.value; drawHead(); save(); });
-  $('.swing').addEventListener('input', (e) => { state.swing = +e.target.value; drawHead(); save(); });
-  function toSlot(s) {
-    if (!state.slots[s].tracks.length) state.slots[s].tracks = JSON.parse(JSON.stringify(pat().tracks));
-    state.slot = s; open = -1;
-  }
-  body.querySelectorAll('.slot').forEach((b) => b.addEventListener('click', () => {
-    const s = +b.dataset.s;
-    if (timer && s !== state.slot) queued = queued === s ? null : s; // changes at the end of the bar
-    else { queued = null; toSlot(s); }
-    changed();
-  }));
+  $('.tempo').addEventListener('input', (e) => { state.tempo = +e.target.value; drawHead(); m.changed(me); });
+  $('.swing').addEventListener('input', (e) => { state.swing = +e.target.value; drawHead(); m.changed(me); });
+  $('.keepsw').addEventListener('change', (e) => m.setKeep(e.target.checked));
+  body.querySelectorAll('.slot').forEach((b) => b.addEventListener('click', () => { m.pickSlot(+b.dataset.s); open = -1; changed(); }));
+  $('.play').addEventListener('click', () => m.toggle());
 
-  // ---- the sequencer: hits are planned a little ahead on the audio clock, so timing holds steady
-  let timer = null, nextT = 0, cur = 0;
-  const clock = () => S.time ?? performance.now() / 1000;
-  const stepLen = () => 60 / state.tempo / 4;
   function showNow(k) {
-    now = k;
     body.querySelectorAll('.step.now').forEach((s) => s.classList.remove('now'));
     if (k >= 0) body.querySelectorAll(`.step[data-k="${k}"]`).forEach((s) => s.classList.add('now'));
   }
-  function tick() {
-    const t0 = clock();
-    while (nextT < t0 + 0.12) {
-      const k = cur, at = nextT + (k % 2 ? (state.swing / 100) * stepLen() / 3 : 0);
-      const tr = pat().tracks, solo = tr.some((t) => t.solo);
-      for (const t of tr) {
-        const v = t.steps[k];
-        if (v && !t.mute && (!solo || t.solo)) play(t.id, { at, gain: t.vol * (v === 2 ? 1 : 0.62), pan: t.pan, pitch: t.pitch });
-      }
-      setTimeout(() => { if (timer) showNow(k); }, Math.max(0, (at - t0) * 1000));
-      nextT += stepLen(); cur = (cur + 1) % N;
-      if (cur === 0 && queued !== null) { toSlot(queued); queued = null; save(); setTimeout(() => { if (timer) drawTracks(); }, Math.max(0, (nextT - t0) * 1000 - 5)); }
-    }
-  }
-  function start() { preload(); cur = 0; nextT = clock() + 0.06; tick(); timer = setInterval(tick, 25); $('.play').textContent = 'Stop'; $('.play').classList.add('on'); }
-  function stop() { clearInterval(timer); timer = null; queued = null; showNow(-1); $('.play').textContent = 'Play'; $('.play').classList.remove('on'); drawTracks(); }
-  $('.play').addEventListener('click', () => (timer ? stop() : start()));
+  const off = m.listen({
+    step: showNow,
+    play: () => drawHead(),
+    keep: () => drawHead(),
+    sound: (on) => { $('.mute').hidden = on; },
+    change: (src) => { if (src !== me) { drawPads(); drawHead(); drawTracks(); } },
+  });
 
+  // keys: pads and Space, caught before the room's own keys (Q W E R A S D F would walk)
   const keyMap = {}; PAD_KEYS.forEach((k, i) => { keyMap[k.toLowerCase()] = i; });
   const onKey = (e) => {
-    if (!body.isConnected || e.repeat || !body.closest('.win')?.classList.contains('front')) return;
+    if (!body.isConnected || !opts.active() || e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = e.target.tagName;
-    if ((tag === 'INPUT' && e.target.type !== 'range') || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (e.code === 'Space') { e.preventDefault(); timer ? stop() : start(); return; }
-    const i = keyMap[e.key.toLowerCase()]; if (i !== undefined) hitPad(i);
+    if ((tag === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) m.toggle(); return; }
+    const i = keyMap[e.key.toLowerCase()];
+    if (i !== undefined) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) hitPad(i); }
   };
-  addEventListener('keydown', onKey);
+  addEventListener('keydown', onKey, true);
+  const onKeyUp = (e) => { if (body.isConnected && opts.active() && keyMap[e.key?.toLowerCase()] !== undefined) e.stopPropagation(); };
+  addEventListener('keyup', onKeyUp, true);
 
-  drawPads(); drawHead(); drawTracks(); preload();
+  drawPads(); drawHead(); drawTracks(); m.preload();
+  m.shownIn(opts.name, true);
   return {
-    onSound: (on) => {
-      $('.mute').hidden = on; preload();
-      if (timer) { stop(); start(); } // the clock changes from the page's to the audio's
+    onSound: (on) => { $('.mute').hidden = on; },
+    // the view went off screen (true) or came back (false)
+    onVisible: (v) => m.shownIn(opts.name, v),
+    onClose: () => {
+      off(); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKeyUp, true);
+      removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
+      m.shownIn(opts.name, false);
     },
-    onClose: () => { if (timer) clearInterval(timer); removeEventListener('keydown', onKey); },
     paintThumb(g, x, y, w, h) {
       // the pattern itself, as lit squares
       const tr = pat().tracks.slice(0, 8), rows = Math.max(4, tr.length), cw = (w - 20) / N, rh = Math.min(14, (h - 20) / rows);
-      const cs = { synth: '#9b7be0', 'lm-2': '#e9a54c', 'cr-78': '#5fbf77', keys: '#5aa6e0' };
       for (let r = 0; r < rows; r++) for (let k = 0; k < N; k++) {
         const v = tr[r]?.steps[k] || 0;
-        g.fillStyle = v ? cs[kitOf(tr[r].id)] : '#3a3742'; g.globalAlpha = v === 1 ? 0.7 : 1;
+        g.fillStyle = v ? KIT_COLOURS[kitOf(tr[r].id)] : (k === m.now ? '#5a5664' : '#3a3742'); g.globalAlpha = v === 1 ? 0.7 : 1;
         g.fillRect(x + 10 + k * cw, y + 10 + r * rh, cw - 2, rh - 3);
       }
       g.globalAlpha = 1;
     },
   };
+}
+export const KIT_COLOURS = { synth: '#9b7be0', 'lm-2': '#e9a54c', 'cr-78': '#5fbf77', keys: '#5aa6e0' };
+export { kitOf };
+
+// ---- the small player in the corner: shown while the beat plays and no view of it is open
+// opts: { open() goes to the drum pad }
+export function createNowPlaying(m, opts) {
+  const el = document.createElement('div');
+  el.id = 'nowplaying'; el.hidden = true; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Drum machine player');
+  el.innerHTML = `<span class="np-beat" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="np-t"><b>Drum machine</b><small></small></span>
+    <button class="np-play" title="Play or stop (the beat)">Stop</button>
+    <button class="np-open" title="Open the drum pad">Open</button>
+    <button class="np-x" title="Stop and close the player" aria-label="Stop and close the player">×</button>`;
+  document.body.appendChild(el);
+  const $ = (q) => el.querySelector(q);
+  let held = false;      // stopped from here: stay, so it can be started again
+  function draw() {
+    const show = (m.playing || held) && !m.shown;
+    el.hidden = !show;
+    el.classList.toggle('playing', m.playing);
+    $('.np-play').textContent = m.playing ? 'Stop' : 'Play';
+    $('.np-play').setAttribute('aria-label', m.playing ? 'Stop the beat' : 'Play the beat');
+    $('small').textContent = `Pattern ${'ABCD'[m.state.slot]} · ${m.state.tempo} bpm${m.playing ? '' : ' · stopped'}`;
+  }
+  $('.np-play').addEventListener('click', () => { held = true; m.toggle(); draw(); });
+  $('.np-open').addEventListener('click', () => { held = false; opts.open(); });
+  $('.np-x').addEventListener('click', () => { held = false; m.stop(); draw(); });
+  m.listen({
+    play: draw, shown: (s) => { if (s) held = false; draw(); }, change: draw,
+    step: (k) => { el.querySelectorAll('.np-beat i').forEach((d, i) => d.classList.toggle('on', k >= 0 && Math.floor(k / 4) === i)); },
+  });
+  draw();
+  return { el };
 }

@@ -13,6 +13,7 @@ import { bakeLightCPU, imageToDataURL, LAYERS, layoutHash, SKY_SCALE } from './b
 import { perspective, lookAt, multiply, invert } from '../engine/mat4.js';
 import { createOS } from './os/os.js';
 import { createSound } from './sound.js';
+import { createDrumMachine, createNowPlaying, KIT_COLOURS, kitOf } from './os/drums.js';
 import { createLava } from './lava.js';
 import { buildProps, setLand } from './props.js';
 import { createWalker } from './walk.js';
@@ -44,7 +45,9 @@ const R = createRenderer(canvas, geo);
 R.upload('decal', props.canvas, true);
 canvas.addEventListener('webglcontextlost', () => { console.error('context lost at', performance.now().toFixed(0)); });
 const sound = createSound();
-const os = createOS({ sound, onLeave: () => leaveOS() });
+// one drum machine for the page: the Studio OS window and the panel by the desk machine both show it
+const drums = createDrumMachine(sound);
+const os = createOS({ sound, drums, onLeave: () => leaveOS() });
 const lava = createLava(R.gl);
 const walker = createWalker();
 const sky = createSky();
@@ -84,6 +87,7 @@ monCanvas.width = 1024; monCanvas.height = Math.round(1024 * MONITOR.h / MONITOR
 const lapCanvas = document.createElement('canvas'); lapCanvas.width = 512; lapCanvas.height = 320;
 const arcCanvas = document.createElement('canvas'); arcCanvas.width = 320; arcCanvas.height = 248;
 function drawLaptop(t) {
+  if (drums.playing) { drawLaptopBeat(); return; }
   const g = lapCanvas.getContext('2d'), W = lapCanvas.width, H = lapCanvas.height;
   g.fillStyle = '#16181d'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#20232a'; g.fillRect(0, 0, W, 26);
@@ -101,6 +105,23 @@ function drawLaptop(t) {
     g.stroke();
   }
   g.fillStyle = '#ffffff'; g.fillRect(72 + ((t * 18) % (W - 84)), 32, 1.5, H - 40);
+}
+// while the drum machine plays, the laptop shows its pattern and the step it is on
+function drawLaptopBeat() {
+  const g = lapCanvas.getContext('2d'), W = lapCanvas.width, H = lapCanvas.height, st = drums.state, now = drums.now;
+  g.fillStyle = '#1c1a21'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#26232c'; g.fillRect(0, 0, W, 26);
+  for (let k = 0; k < 3; k++) { g.fillStyle = ['#e0645a', '#e9b44c', '#5fbf77'][k]; g.beginPath(); g.arc(14 + k * 16, 13, 5, 0, 7); g.fill(); }
+  g.fillStyle = '#ece8f2'; g.font = '600 14px system-ui, sans-serif'; g.fillText(`Pattern ${'ABCD'[st.slot]}  ·  ${st.tempo} bpm`, 66, 18);
+  const tr = st.slots[st.slot].tracks.slice(0, 9), x0 = 16, y0 = 40, cw = (W - x0 * 2) / 16, rh = Math.min(30, (H - y0 - 12) / Math.max(4, tr.length));
+  if (now >= 0) { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x0 + now * cw, y0 - 4, cw, rh * Math.max(4, tr.length) + 4); }
+  tr.forEach((t, r) => t.steps.forEach((v, k) => {
+    g.globalAlpha = v ? (v === 2 ? 1 : 0.65) : 1;
+    g.fillStyle = v ? KIT_COLOURS[kitOf(t.id)] : (k % 4 ? '#2e2b35' : '#38353f');
+    if (v && k === now) g.fillStyle = '#ffffff';
+    g.fillRect(x0 + k * cw + 2, y0 + r * rh + 2, cw - 4, rh - 5);
+  }));
+  g.globalAlpha = 1;
 }
 function drawArcade(t) {
   // attract mode: the title, a little row of invaders marching, a blinking INSERT COIN
@@ -148,8 +169,12 @@ function toggleLamps() { light.lampTarget = light.lampTarget > 0.5 ? 0 : 1; soun
 const panels = createPanels({
   snap, index: props.index, snapshots: index.snapshots, snapDate, sound, lava, sky, feeder, visits,
   onClose: () => walker.back(),
-  enterOS,
+  enterOS, drums,
+  toggleSound: () => document.getElementById('sound').click(),
 });
+// the player in the corner while the beat plays on: from the room it walks to the drum machine,
+// on the computer it opens the drum pad window
+createNowPlaying(drums, { open: () => { if (cam.flyTarget === 1) os.open('drums'); else activate('drums'); } });
 
 // ---- picking
 function rayFrom(x, y) {
@@ -210,10 +235,12 @@ canvas.addEventListener('pointerup', (e) => {
   else if (h && h.floor) { if (walker.looking) { panels.close(); } else walker.walkTo(h.p[0], h.p[2]); }
 });
 canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
-const TOUR = ['monitor', 'ledger', 'paper', 'calendar', 'window', 'ideas', 'work:13', 'shelf', 'frames', 'books', 'bar', 'pinboard', 'sheet', 'plaque', 'door', 'guestbook', 'arcade', 'lava', 'games', 'map', 'chips', 'art'];
+const TOUR = ['monitor', 'ledger', 'paper', 'calendar', 'drums', 'window', 'ideas', 'work:13', 'shelf', 'frames', 'books', 'bar', 'pinboard', 'sheet', 'plaque', 'door', 'guestbook', 'arcade', 'lava', 'games', 'map', 'chips', 'art'];
 let tourAt = -1;
 addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('input, textarea, #os')) return;
+  // typing goes to the field, not the room; switches and sliders still let Esc and the walk keys through
+  const tg = e.target;
+  if (tg.closest && (tg.closest('textarea, #os') || (tg.matches('input') && !['checkbox', 'range', 'radio', 'button'].includes(tg.type)))) return;
   if (cam.flyTarget === 1) { if (e.key === 'Escape' && !os.busy()) leaveOS(); return; }
   if (e.key === 'Escape') { if (panels.isOpen() || walker.looking) panels.close(); else panels.list(false); return; }
   if (e.key === 'Tab') {
@@ -236,9 +263,9 @@ walker.onStep(() => sound.play('step'));
 panels.onPick((id) => activate(id));
 document.getElementById('sound').addEventListener('click', (e) => {
   const on = sound.toggle(); e.currentTarget.textContent = on ? 'Sound on' : 'Enable sound'; e.currentTarget.setAttribute('aria-pressed', on);
-  os.setSound(on);
+  os.setSound(on); drums.soundChanged(on);
 });
-os.onSound((on) => { const b = document.getElementById('sound'); b.textContent = on ? 'Sound on' : 'Enable sound'; b.setAttribute('aria-pressed', on); });
+os.onSound((on) => { const b = document.getElementById('sound'); b.textContent = on ? 'Sound on' : 'Enable sound'; b.setAttribute('aria-pressed', on); drums.soundChanged(on); });
 
 // ---- the frame
 let SCALE = 1, ema = 1 / 60, goodFor = 0, lastNow = 0;
@@ -292,7 +319,8 @@ function frame(ms) {
   const ms_ = monitorState(t);
   if (ms_.on > 0 && !os.drawnOnce) { os.drawDesktop(monCanvas); R.upload('monitor', monCanvas, true); }
   if (os.dirty) { os.drawDesktop(monCanvas); R.upload('monitor', monCanvas, true); }
-  if (Math.floor(t * 8) !== lastLap) { lastLap = Math.floor(t * 8); drawLaptop(t); R.upload('laptop', lapCanvas, true); }
+  const lapKey = drums.playing ? `beat${drums.now}` : Math.floor(t * 8);
+  if (lapKey !== lastLap) { lastLap = lapKey; drawLaptop(t); R.upload('laptop', lapCanvas, true); }
   if (Math.floor(t * 12) !== lastArc) { lastArc = Math.floor(t * 12); drawArcade(t); R.upload('arcade', arcCanvas, true); }
   if (t >= MON_AT && !monFlickerSeed) { monFlickerSeed = 1.7; sound.play('monitor'); }
   const t0 = performance.now();
@@ -313,7 +341,7 @@ function frame(ms) {
   }
   requestAnimationFrame(frame);
 }
-window.__k = { cam, geo, walker, lava, panels, sky, feeder, light, os, activate, get scale() { return SCALE; }, set scale(v) { SCALE = v; } };
+window.__k = { cam, geo, walker, lava, panels, sky, feeder, light, os, drums, activate, get scale() { return SCALE; }, set scale(v) { SCALE = v; } };
 prepareLight().then(() => {
   ready = true; loadEl.remove();
   document.getElementById('hint').hidden = false;
