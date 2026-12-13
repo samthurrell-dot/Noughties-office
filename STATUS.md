@@ -20,7 +20,8 @@ Last updated: 13 Dec 2026
   (pick "Play the song", then "Load a song…"); "Save as a sound file" makes a WAV, and
   `share/neon-rain.mp3` is the song rendered.
 - [x] Round 7: real instruments on the drum pad (bass guitar, piano, strings, guitar, brass, sax, a
-  real drum kit, plate and gated reverb) and "Neon Rain (real band)", `share/neon-rain-real-band.mp3`.
+  real drum kit, plate and gated reverb) and "Neon Rain (real band)", `share/neon-rain-real-band.mp3`;
+  "Save as MIDI" (both songs are in `share/` as .mid).
 
 ## In progress
 - Nothing half-done. `wip/room` is merged into `main`.

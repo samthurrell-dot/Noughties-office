@@ -119,6 +119,8 @@ and what he could buy to go further.
 - **Checked:** the render (17 s; peak 0.94, nothing over full scale; verse and chorus 0.16 rms, intro
   0.06), every track's level soloed, 87 files loaded with no failures, the real kit on the pads, the
   song playing live in the desk panel without errors.
+- **Then:** "Save as MIDI" for taking a song into a music program (see TECHNIQUES.md); both
+  versions of Neon Rain saved in `share/` as .mid.
 - **Three weakest now:** not heard by ear (only measured); the strings are one violin doubled, not a
   section, and the sax and guitar have one recording per note (no strengths or slides between
   notes); everything is sampled at one strength, so loud and soft notes differ only in level.

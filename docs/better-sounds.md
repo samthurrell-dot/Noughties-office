@@ -30,6 +30,8 @@ the room itself. Free libraries with open licences (CC0, CC-BY) can go in the ro
 - **Native Instruments Komplete** (Standard): Scarbee basses, Session Guitarist, and much more.
 - **Valhalla VintageVerb** (about $50): 1980s reverbs, gated ones too.
 
-## How a song would get from the drum pad to those tools
-The drum pad would need a "Save as MIDI" button: a MIDI file holds the notes, not the sound. That file
-then opens in any DAW, where each track can be given one of the instruments above.
+## How a song gets from the drum pad to those tools
+Press "Save as MIDI" on the drum pad. A MIDI file holds the notes, not the sound: open it in any DAW
+and each track (Drums, Bass guitar, Piano, Strings, Sax...) arrives with its tempo and section
+markers, ready to be given one of the instruments above. Both versions of Neon Rain are already in
+`share/` as .mid files.

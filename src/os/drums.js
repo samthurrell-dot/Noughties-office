@@ -297,6 +297,66 @@ export function toWav(buf) {
   return new Blob([dv], { type: 'audio/wav' });
 }
 
+// ---- the song as a MIDI file: the notes, not the sound, for any music program (a DAW) to play on
+// its own instruments. One track per kind of sound, each with a General MIDI instrument; drums on
+// channel 10 with the standard drum notes; tempo, time signatures and section names as markers.
+const GM = { 'b:': [38, 'Synth bass'], 'c:': [62, 'Synth stabs'], 'p:': [89, 'Synth pad'], 'a:': [80, 'Synth arpeggio'], 'l:': [81, 'Synth lead'],
+  'B:': [33, 'Bass guitar'], 'K:': [0, 'Piano'], 'V:': [48, 'Strings'], 'G:': [27, 'Guitar strum'], 'g:': [27, 'Guitar picking'], 'T:': [61, 'Brass'], 'S:': [65, 'Sax'] };
+// a drum's General MIDI note, from its name (any kit)
+const DRUM_NOTES = [[/kick/, 36], [/side|stick|rim/, 37], [/snare/, 38], [/clap/, 39], [/pedal/, 44], [/open|half/, 46], [/cabasa/, 69], [/guiro-long/, 74], [/guiro/, 73], [/hat/, 42],
+  [/tom.*(floor|ll|l$|low)/, 43], [/tom.*(mid|m$)/, 47], [/tom/, 50], [/crash|cymbal/, 49], [/cow/, 56], [/bell/, 53], [/ride/, 51], [/tamb/, 54],
+  [/bongo-h/, 60], [/bongo/, 61], [/conga-(hh|h)/, 62], [/conga/, 64], [/shaker|maraca/, 70]];
+const drumNote = (id) => { const n = id.replace(/^.*\//, '').replace('open_hat', 'open'); for (const [re, k] of DRUM_NOTES) if (re.test(n)) return k; return 37; };
+export function toMidi(state, bars, marks = []) {
+  const PPQ = 96, SIX = PPQ / 4;   // a step (a sixteenth) is 24 ticks
+  const ev = new Map();   // track key -> [[tick, order, bytes]]
+  const put = (key, tick, ord, bytes) => { if (!ev.has(key)) ev.set(key, []); ev.get(key).push([Math.round(tick), ord, bytes]); };
+  const keys = Object.keys(GM), chan = (kind) => { const i = keys.indexOf(kind); return i < 9 ? i : i + 1; };   // skip channel 10
+  const note = (key, ch, n, vel, t0, t1) => { if (n < 0 || n > 127) return; put(key, t0, 1, [0x90 | ch, n, vel]); put(key, Math.max(t0 + 2, t1), 0, [0x80 | ch, n, 0]); };
+  const meta = [];   // conductor track: tempo, time signatures, markers
+  meta.push([0, 0, [0xff, 0x51, 3, ...[16, 8, 0].map((b) => ((60000000 / state.tempo) >> b) & 255)]]);
+  let t = 0, lastSig = '';
+  bars.forEach((s, b) => {
+    const P = state.slots[s], n = lenOf(P.sig);
+    if (P.sig !== lastSig) { const [nu, de] = P.sig.split('/').map(Number); meta.push([t, 0, [0xff, 0x58, 4, nu, Math.log2(de), 24, 8]]); lastSig = P.sig; }
+    for (const [at, name] of marks) if (at === b) meta.push([t, 1, [0xff, 0x06, ...vlq(utf8(name).length), ...utf8(name)]]);
+    const solo = P.tracks.some((x) => x.solo), live = P.tracks.filter((x) => !x.mute && (!solo || x.solo));
+    const at = (k) => t + k * SIX + (k % 2 ? (state.swing / 100) * SIX / 3 : 0);
+    for (const tr of live) {
+      const kind = tr.id.slice(0, 2), semis = Math.pow(2, tr.pitch / 12);
+      for (let k = 0; k < n; k++) {
+        const v = tr.steps[k]; if (!v) continue;
+        const vel = Math.max(1, Math.min(127, Math.round((v === 2 ? 112 : 80) * Math.min(1.15, tr.vol / 0.8))));
+        if (!GM[kind]) { const dn = drumNote(tr.id); put('drums', at(k), 1, [0x99, dn, vel]); put('drums', at(k) + SIX / 2, 0, [0x89, dn, 0]); continue; }
+        let e = k + 1;
+        if (HELD.includes(kind)) while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++;
+        const end = HELD.includes(kind) ? at(e) - 3 : at(k) + (kind === 'c:' ? 6 : kind === 'T:' ? 2 : 1) * SIX - 3;
+        let fs = tr.id.slice(2).split(',').map((f) => +f * semis * (REG[kind] || 1));
+        if (PICKED.includes(kind)) { let c = 0; for (let x = 0; x < k; x++) if (tr.steps[x]) c++; const ns = [...fs, fs[0] * 2]; fs = [ns[c % ns.length] * (kind === 'a:' ? 2 : 1)]; }
+        else if (kind === 'b:' || kind === 'B:' || kind === 'l:' || kind === 'S:') fs = [fs[0]];
+        else if (kind === 'G:') fs = [fs[0] / 2, ...fs];
+        for (const f of fs) note(kind, chan(kind), Math.round(midiOf(f)), vel, at(k), end);
+      }
+    }
+    t += n * SIX;
+  });
+  const chunk = (id, bytes) => [...utf8(id), ...[24, 16, 8, 0].map((b) => (bytes.length >> b) & 255), ...bytes];
+  const track = (name, list, head = []) => {
+    list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const out = [0, 0xff, 0x03, ...vlq(utf8(name).length), ...utf8(name), ...head];
+    let last = 0;
+    for (const [tk, , bytes] of list) { out.push(...vlq(Math.max(0, tk - last)), ...bytes); last = Math.max(last, tk); }
+    out.push(...vlq(Math.max(0, t - last)), 0xff, 0x2f, 0);
+    return chunk('MTrk', out);
+  };
+  const tracks = [track(state.title || 'Drum pad', meta)];
+  if (ev.has('drums')) tracks.push(track('Drums', ev.get('drums')));
+  for (const k of keys) if (ev.has(k)) tracks.push(track(GM[k][1], ev.get(k), [0, 0xc0 | chan(k), GM[k][0]]));
+  return new Blob([new Uint8Array([...chunk('MThd', [0, 1, 0, tracks.length, 0, PPQ]), ...tracks.flat()])], { type: 'audio/midi' });
+}
+function vlq(n) { const b = [n & 127]; while ((n >>= 7) > 0) b.unshift((n & 127) | 128); return b; }
+const utf8 = (s) => [...new TextEncoder().encode(s)];
+
 const soundOptions = (sel) => KITS.map((k) => `<optgroup label="${esc(k.name)}">${k.sounds.map(([id, name]) => `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('')}</optgroup>`).join('');
 
 // ---- the machine: one per page, shared by every view of it (the Studio OS window, the panel by the
@@ -383,6 +443,8 @@ export function createDrumMachine(S) {
     clearInterval(timer); timer = null; queued = null; endAt = null; now = -1; nowSlot = -1;
     emit('step', -1, -1); emit('play', false); emit('bar'); emit('change', 'engine');
   }
+  // every bar the song plays, in order (or the pattern on screen, four times)
+  const barList = () => { const bars = []; if (songOn()) { for (const x of state.song) for (let r = 0; r < x.n; r++) bars.push(...x.p); } else bars.push(state.slot, state.slot, state.slot, state.slot); return bars; };
   const snapshot = () => JSON.stringify({ tempo: state.tempo, swing: state.swing, slot: state.slot, mode: state.mode, slots: state.slots, song: state.song });
 
   return {
@@ -398,9 +460,14 @@ export function createDrumMachine(S) {
     get shown() { return shown.size > 0; },
     get canUndo() { return !!undo; },
     // the song (or the pattern on screen, four times) worked out as sound, faster than real time
+    // the song as notes in a MIDI file (or the pattern on screen, four times)
+    midi() {
+      const bars = barList(), marks = [];
+      if (songOn()) { let b = 0; for (const x of state.song) { marks.push([b, x.name || 'Section']); b += x.n * x.p.length; } }
+      return toMidi(state, bars, marks);
+    },
     async render() {
-      const bars = [];
-      if (songOn()) { for (const x of state.song) for (let r = 0; r < x.n; r++) bars.push(...x.p); } else bars.push(state.slot, state.slot, state.slot, state.slot);
+      const bars = barList();
       const sl = stepLen(), rate = 44100;
       const secs = bars.reduce((a, s) => a + lenOf(state.slots[s].sig), 0) * sl + 3;
       const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), R = createSound({ ctx: off });
@@ -500,6 +567,7 @@ export function mountDrums(body, m, S, opts) {
         <label>Tempo <input class="tempo" type="range" min="60" max="180" step="1"><output class="tempo-v"></output></label>
         <label>Swing <input class="swing" type="range" min="0" max="100" step="1"><output class="swing-v"></output></label>
         <button class="small wav" title="Save the song, or this pattern four times, as a WAV file">Save as a sound file</button>
+        <button class="small mid" title="Save the notes as a MIDI file, to open in a music program (a DAW) and play on its instruments">Save as MIDI</button>
       </div>
       <label class="keep"><input type="checkbox" role="switch" class="keepsw"><span class="sw" aria-hidden="true"></span><span><b>Keep playing when I leave</b>
         <small>The beat carries on round the room and on the computer, with a small player in the corner to stop it.</small></span></label>
@@ -764,6 +832,11 @@ export function mountDrums(body, m, S, opts) {
   $('.keepsw').addEventListener('change', (e) => m.setKeep(e.target.checked));
   body.querySelectorAll('.slot').forEach((b) => b.addEventListener('click', () => { m.pickSlot(+b.dataset.s); changed(); }));
   $('.play').addEventListener('click', () => m.toggle());
+  $('.mid').addEventListener('click', () => {
+    const url = URL.createObjectURL(m.midi());
+    const a = document.createElement('a'); a.href = url; a.download = m.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.mid';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
   $('.wav').addEventListener('click', async (e) => {
     const b = e.currentTarget; if (b.disabled) return;
     b.disabled = true; b.textContent = 'Making the file…';

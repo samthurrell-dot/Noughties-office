@@ -171,6 +171,15 @@ patch cable, videos, settings). Kept in localStorage.
   picked and strummed guitar, brass stabs and a sax on the tune (an octave down, warmer).
   `share/neon-rain-real-band.mp3`. Levels were set by soloing every track of the chorus and break
   and measuring it (the first mix drove the limiter at 0.2 rms with the kick and bass).
+- "Save as MIDI" (`toMidi()`): the notes, not the sound, as a Standard MIDI File (type 1, 96 ticks a
+  beat, a step is 24 ticks), so a song opens in any DAW and can be played on its instruments. One
+  track per kind of sound with a General MIDI instrument (bass guitar 34, piano 1, strings 49, alto
+  sax 66, and so on); drums on channel 10, each drum given its standard note from its name, whatever
+  the kit; tempo, a time signature wherever it changes, section names as markers; swing, mute and
+  solo kept. Notes are worked out as playback does: held sounds last to the next of their kind, a
+  strum adds the root an octave down, picking walks up the chord. `share/neon-rain.mid` and
+  `share/neon-rain-real-band.mid` were made this way. Checked by reading the files back: 36 bars,
+  116 bpm, every note-on matched by a note-off, 7/8 written as 7/8.
 - Loading: at most six files are fetched at once. A real-band song asks for about 90; Python's test
   server refused some of a burst that size and the render would have gone out missing a ride hit.
   The render also tries each file twice.
