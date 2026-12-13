@@ -56,3 +56,15 @@ first person, each thing with a close view and a panel, filled from a dated snap
   real hour in Stockport; frost, rain and snow; a window feeder with local birds; a phone page.
 - **Three weakest now:** the light still needs its full bake checked by eye; the close views have
   not all been framed at several window sizes; the birds are flat silhouettes.
+
+## Round 3: the drum pad (13 Dec 2026)
+Sam found the drum pad's sequencer could only switch the four fixed rows' steps on and off.
+- **Weakest before:** four fixed rows; no way to add, change or remove a track; one coded kit.
+- **What changed:** tracks you add, remove, copy, move and edit (sound, level, pan, tuning, mute,
+  solo); loud steps; drag-painting; four patterns that switch on the bar; swing; five grooves; a
+  steadier clock; two public-domain sampled drum machines (LinnDrum LM-2, CR-78) beside the coded kit,
+  also on the pads.
+- **Checked:** in the browser with real clicks: editor, add, remove, random, pattern copy and queued
+  switch, Space to stop, the samples loading; drag-painting with scripted pointer moves.
+- **Three weakest now:** one bar of 16 steps only (no longer patterns or song mode); no way to save
+  a groove as a sound file; not heard by Sam yet.

@@ -13,9 +13,12 @@ Last updated: 13 Dec 2026
   16-sample bake by day (13:00) and at night (21:30).
 
 ## In progress
+- A rebake with the sky stored 8× stronger is running (started 13 Dec, about 45 minutes); when it
+  lands, check day and night and commit `bake/`.
 - Nothing half-done. `wip/room` is merged into `main`.
 
 ## Next
+- Drum pad (round 3): longer patterns or a song mode; export a groove as a WAV.
 - Re-bake (about 45 minutes, see TECHNIQUES.md) so the sky layer is stored 8× stronger: less grain in
   daylight. The page reads the new scale by itself.
 - Loading takes about 30 s on this PC (five 2048² light PNGs, the props canvas): look at smaller or

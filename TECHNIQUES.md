@@ -99,15 +99,33 @@ Click the monitor to sit down: the camera glides to the desk and flies into the 
 desktop with a clock, a dock, windows that drag, resize and stack (notes, terminal, paint, drum pad,
 patch cable, videos, settings). Kept in localStorage.
 
+### The drum pad (`src/os/drums.js`)
+- Sixteen pads (keys 1-4, Q-R, A-F, Z-V); the first nine follow the chosen kit, the last seven are
+  bass notes and chords.
+- A 16-step sequencer with up to 16 tracks per pattern and four patterns, A to D. Each track has its
+  sound, level, pan, tuning (±12 semitones), mute and solo. A step is off, on or loud; drag to paint.
+  You can add, copy, move, randomise and remove tracks. Five grooves to start from. Switching
+  pattern while playing waits for the end of the bar; an empty pattern starts as a copy.
+- Timing: hits are planned 120 ms ahead on the audio clock (a 25 ms timer fills the window), so the
+  beat holds steady even when the room is busy. Swing delays the off-beat 16ths by up to a third of
+  a step.
+- Sounds: the coded kit in `sound.js` (now with level, pan and tuning per hit), plus two sampled drum
+  machines in `sounds/`: LinnDrum LM-2 (29) and Roland CR-78 (17), public domain, 1.7 MB
+  (`sounds/CREDITS.md`). Samples load when sound is on and a pattern or the pads need them.
+- Saved in localStorage as `studio-drums-v2`.
+
 ## phone.html
 On a phone (coarse pointer, small screen) `index.html` sends you to `phone.html`: a still of the room
 and the list of what is in it from the same snapshot. `?desktop=1` skips that.
 
 ## Sound
 WebAudio only, after "Enable sound", and only tied to events: footsteps, the switch, pages, a glass
-clink, seed, a drawer, the monitor, the flight, the boot, the drum pad. Silent at rest.
+clink, seed, a drawer, the monitor, the flight, the boot, the drum pad. Silent at rest. The drum
+pad's two sampled kits are the only recorded sounds.
 
 ## Mistakes fixed
+- A global `.bar` style (the OS top bar) took over every fourth drum step, which had a `bar` class
+  for the gap between beats; it is `grp` now.
 - `.mjs` was served as text/plain by Python's server on Windows, so the module failed: the vendored
   Wada game is now `wada-game.js`.
 - The glide's finishing callback read the glide after clearing it, so panels never opened.

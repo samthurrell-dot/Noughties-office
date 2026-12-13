@@ -4,6 +4,7 @@
 // (a small picture of itself for the monitor in the room).
 import { WORKS } from '../room.js';
 import { WALLPAPERS, paintWallpaper } from './wallpapers.js';
+import { createDrums } from './drums.js';
 
 const svg = (inner) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -19,7 +20,8 @@ What is here
 Try this computer
 - Terminal: type help.
 - Paint: draw, then make it your wallpaper.
-- Drum pad: keys 1 to 4, Q to R, A to F, Z to V.
+- Drum pad: keys 1 to 4, Q to R, A to F, Z to V. Space plays the pattern. Add, change and remove
+  tracks; two sampled drum machines (LinnDrum, CR-78) as well as the coded kit.
 - Patch cable: a little game with the arrow keys.
 
 This note is yours to edit. It is kept in this browser.`;
@@ -178,59 +180,11 @@ const paint = {
   },
 };
 
-// ------------------------------------------------------------------ drums
-const PADS = [
-  ['kick', 'Kick', '1'], ['snare', 'Snare', '2'], ['hat', 'Hat', '3'], ['open_hat', 'Open hat', '4'],
-  ['clap', 'Clap', 'Q'], ['tom_low', 'Low tom', 'W'], ['tom_high', 'High tom', 'E'], ['rim', 'Rim', 'R'],
-  ['cowbell', 'Cowbell', 'A'], ['b:55', 'Bass A', 'S'], ['b:65.41', 'Bass C', 'D'], ['b:73.42', 'Bass D', 'F'],
-  ['c:220,277.18,329.63', 'A minor', 'Z'], ['c:196,246.94,293.66', 'G', 'X'], ['c:174.61,220,261.63', 'F', 'C'], ['c:164.81,207.65,246.94', 'E', 'V'],
-];
+// ------------------------------------------------------------------ drums (src/os/drums.js)
 const drums = {
-  title: 'Drum pad', colour: '#9b7be0', size: [560, 470], min: [320, 360],
+  title: 'Drum pad', colour: '#9b7be0', size: [660, 640], min: [440, 420],
   icon: svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
-  create(body, os) {
-    body.classList.add('drums');
-    const rows = ['kick', 'snare', 'hat', 'clap'];
-    body.innerHTML = `<p class="mute" ${os.sound.on ? 'hidden' : ''}>Sound is off. <button class="small en">Enable sound</button></p>
-      <div class="pads">${PADS.map(([id, name, key], i) => `<button class="pad p${Math.floor(i / 4)}" data-id="${id}"><b>${name}</b><span>${key}</span></button>`).join('')}</div>
-      <div class="seq"><div class="seqhead"><button class="small play">Play</button><label>Tempo <input type="range" min="80" max="150" value="112"></label></div>
-      ${rows.map((r) => `<div class="row" data-r="${r}"><span>${r}</span>${Array.from({ length: 16 }, (_, k) => `<button class="step${k % 4 === 0 ? ' beat' : ''}" data-k="${k}" aria-label="${r} step ${k + 1}"></button>`).join('')}</div>`).join('')}</div>`;
-    const hit = (id) => {
-      const el = body.querySelector(`.pad[data-id="${id}"]`);
-      if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
-      if (id.startsWith('b:')) os.sound.note(+id.slice(2), { dur: 0.45, type: 'sawtooth', cut: 500, peak: 0.35 });
-      else if (id.startsWith('c:')) id.slice(2).split(',').forEach((f) => os.sound.note(+f, { dur: 0.6, type: 'sawtooth', cut: 1600, peak: 0.12 }));
-      else os.sound.play(id);
-    };
-    body.querySelectorAll('.pad').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); hit(b.dataset.id); }));
-    body.querySelector('.en').addEventListener('click', () => { os.toggleSound(); });
-    const keyMap = {}; PADS.forEach(([id, , k]) => { keyMap[k.toLowerCase()] = id; });
-    const onKey = (e) => { if (!body.isConnected || e.repeat || e.target.tagName === 'INPUT' && e.target.type !== 'range' || e.target.tagName === 'TEXTAREA') return; const id = keyMap[e.key.toLowerCase()]; if (id && body.closest('.win').classList.contains('front')) hit(id); };
-    addEventListener('keydown', onKey);
-    // the step sequencer: a starting groove
-    const pattern = { kick: [0, 6, 8, 11], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], clap: [12] };
-    body.querySelectorAll('.row').forEach((row) => row.querySelectorAll('.step').forEach((s) => { if (pattern[row.dataset.r].includes(+s.dataset.k)) s.classList.add('on'); s.addEventListener('click', () => s.classList.toggle('on')); }));
-    let timer = null, step = 0;
-    const tempo = body.querySelector('input[type=range]');
-    function tickSeq() {
-      body.querySelectorAll('.step.now').forEach((s) => s.classList.remove('now'));
-      body.querySelectorAll('.row').forEach((row) => { const s = row.querySelectorAll('.step')[step]; s.classList.add('now'); if (s.classList.contains('on')) hit(row.dataset.r); });
-      step = (step + 1) % 16;
-      timer = setTimeout(tickSeq, 60000 / tempo.value / 4);
-    }
-    body.querySelector('.play').addEventListener('click', (e) => {
-      if (timer) { clearTimeout(timer); timer = null; e.target.textContent = 'Play'; body.querySelectorAll('.step.now').forEach((s) => s.classList.remove('now')); }
-      else { step = 0; tickSeq(); e.target.textContent = 'Stop'; }
-    });
-    return {
-      onSound: (on) => { body.querySelector('.mute').hidden = on; },
-      onClose: () => { clearTimeout(timer); removeEventListener('keydown', onKey); },
-      paintThumb(g, x, y, w, h) {
-        const cs = ['#d2644e', '#e9a54c', '#5fbf77', '#5aa6e0'];
-        for (let i = 0; i < 16; i++) { g.fillStyle = cs[Math.floor(i / 4)]; g.fillRect(x + 10 + (i % 4) * (w - 20) / 4, y + 10 + Math.floor(i / 4) * (h * 0.55) / 4, (w - 20) / 4 - 6, (h * 0.55) / 4 - 6); }
-      },
-    };
-  },
+  create: (body, os) => createDrums(body, os),
 };
 
 // ------------------------------------------------------------------ game: patch cable
