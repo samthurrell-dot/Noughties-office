@@ -25,7 +25,7 @@ export function layoutHash(geo) {
   const mixIn = (x) => { h ^= Math.round(x * 1000) & 0xffffffff; h = Math.imul(h, 16777619) >>> 0; };
   mixIn(geo.atlasSize); mixIn(geo.charts); mixIn(geo.atlasUsedRows); mixIn(geo.vertexCount); mixIn(geo.prims.length);
   for (const p of geo.prims) { for (const q of p.c) mixIn(q); for (const q of p.s) mixIn(q); }
-  for (let k = 0; k < geo.verts.length; k += 97) mixIn(geo.verts[k]);
+  for (let k = 0; k < (geo.propStart ?? geo.verts.length / 15) * 15; k += 97) mixIn(geo.verts[k]);   // the props are not baked
   return h.toString(16);
 }
 

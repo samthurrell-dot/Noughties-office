@@ -62,7 +62,7 @@ uniform float uTime, uVStrip;
 uniform sampler2D uLamps, uSkyL, uSunL, uMonTex, uLavaL;
 uniform vec3 uLampC, uSkyC, uSunC, uMonL, uLavaC;
 out vec3 vPos; out vec3 vNrm; out vec2 vUv; out vec2 vLm; out vec3 vCol; flat out int vMat;
-out vec3 vVE; out float vVL;
+out vec3 vVE; out float vVL; out float vAO;
 vec3 dec(vec4 t) { return t.rgb * t.rgb * ${RANGE.toFixed(1)}; }
 void main() {
   // vertex-lit parts own one atlas texel per vertex: read it here, not per pixel
@@ -72,6 +72,7 @@ void main() {
         + dec(textureLod(uSunL, aLm, 0.0)) * uSunC + dec(textureLod(uMonTex, aLm, 0.0)) * uMonL
         + dec(textureLod(uLavaL, aLm, 0.0)) * uLavaC;
   } else vVE = vec3(0);
+  vAO = aWave < 0.0 ? -aWave : 0.0;   // props: how close to where they stand
   vec3 p = aPos;
   if (aWave > 0.0) {
     // leaves breathe in the warm air off the radiator: slow, out of step with each other
@@ -85,8 +86,8 @@ void main() {
 export const ROOM_FS = /* glsl */ `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vNrm; in vec2 vUv; in vec2 vLm; in vec3 vCol; flat in int vMat;
-in vec3 vVE; in float vVL;
-uniform sampler2D uLamps, uSkyL, uSunL, uMonTex, uPrint, uLavaL;
+in vec3 vVE; in float vVL; in float vAO;
+uniform sampler2D uLamps, uSkyL, uSunL, uMonTex, uPrint, uLavaL, uDecal;
 uniform float uExposure, uTime, uLamp;
 uniform vec3 uLampC, uSkyC, uSunC, uMonL, uLavaC, uEye, uBulbPos, uMonC;
 out vec4 o;
@@ -177,10 +178,24 @@ void main() {
     alb *= 0.2;
   }
 
+  // props from the snapshot: they borrow the light of the spot they stand on, so shade them by
+  // which way they face (tops catch more) and darken them near their foot
+  float propK = 1.0;
+  if (vMat >= 32) {
+    propK = mix(0.62, 1.05, n.y * 0.5 + 0.5) * (1.0 - 0.45 * vAO);
+    if (vMat == 32) { gloss = 0.92; specK = 0.55; alb *= 0.85; }
+    else if (vMat == 33) {
+      if (vUv.x >= 0.0) alb = pow(texture(uDecal, vUv).rgb, vec3(2.2)) * vCol;
+      gloss = 0.3; specK = 0.025;
+    } else if (vMat == 35) { alb *= 0.75 + 0.4 * vnoise(vPos.xz * 300.0 + vPos.y * 200.0); }
+  }
   vec3 E = vVL > 0.5 ? vVE : decode(texture(uLamps, vLm)) * uLampC + decode(texture(uSkyL, vLm)) * uSkyC
                             + decode(texture(uSunL, vLm)) * uSunC + decode(texture(uMonTex, vLm)) * uMonL
                             + decode(texture(uLavaL, vLm)) * uLavaC;
+  E *= propK;
   vec3 col = alb * E;
+  // glass lets a little light through and glows at its edges
+  if (vMat == 32) col += vCol * E * 0.35 * pow(1.0 - abs(dot(n, V)), 2.0);
   // glossy highlights from the lamp and the monitor, scaled by how much light reaches here
   if (specK > 0.0) {
     float shininess = mix(8.0, 180.0, gloss);

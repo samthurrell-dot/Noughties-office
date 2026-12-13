@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The studio</title>
-<meta name="description" content="A portfolio you can walk into: a recording studio at dusk with the work on the shelves and a little computer you can use.">
-<meta property="og:title" content="The studio">
+<title>The noughties office</title>
+<meta name="description" content="Sam's office from a 2000s homepage, as a room you can walk round: each thing in it opens a piece of his work.">
+<meta property="og:title" content="The noughties office">
 <meta property="og:description" content="A portfolio you can walk into: the work is on the shelves, and the computer on the desk runs its own little OS.">
 <meta property="og:image" content="share/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -32,6 +32,63 @@
   #card .close { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; border: 0; background: transparent; cursor: pointer; border-radius: 50%; }
   #card .close::before, #card .close::after { content: ""; position: absolute; left: 10px; top: 16px; width: 14px; height: 2px; background: #4c4842; transform: rotate(45deg); }
   #card .close::after { transform: rotate(-45deg); }
+  /* ---------------------------------------------------------------- the room's panels */
+  #hint { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 3; font-size: 12.5px; color: #e9e3d8; background: rgba(20,18,16,.5); padding: 7px 14px; border-radius: 999px; backdrop-filter: blur(6px); pointer-events: none; }
+  kbd { font: 11px/1 "Courier New", monospace; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 4px; padding: 2px 5px; margin: 0 1px; }
+  #panel { position: fixed; right: 18px; top: 64px; bottom: 18px; z-index: 6; width: min(400px, calc(100vw - 36px)); overflow: auto; transform: translateX(30px); opacity: 0; transition: transform .22s ease, opacity .22s ease;
+    background: #f6f2ea; color: #262420; border-radius: 6px; padding: 18px 22px 20px; box-shadow: 0 18px 50px rgba(0,0,0,.5); font-size: 14.5px; }
+  #panel.in { transform: none; opacity: 1; }
+  #panel h2 { margin: 6px 0 8px; font: 600 21px/1.2 Georgia, serif; } #panel h3 { margin: 16px 0 6px; font: 600 15px Georgia, serif; }
+  #panel p { margin: 0 0 10px; } #panel ul, #panel ol { margin: 0 0 10px; padding-left: 20px; } #panel li { margin: 3px 0; }
+  #panel .small { font-size: 12.5px; color: #6b665d; background: none; padding: 0; border: 0; border-radius: 0; box-shadow: none; cursor: auto; } #panel .big { font: 20px Georgia, serif; }
+  #panel a { color: #8a3a1a; } #panel hr { border: 0; border-top: 1px dashed #c8bfae; margin: 14px 0; }
+  #panel .x { float: right; border: 0; background: #262420; color: #f6f2ea; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; }
+  #panel .x kbd { background: rgba(255,255,255,.15); }
+  #panel .act { border: 0; background: #262420; color: #f6f2ea; border-radius: 999px; padding: 8px 16px; cursor: pointer; font-size: 14px; }
+  #panel .act:hover { background: #4a4440; }
+  #panel .lk { border: 0; background: none; padding: 0; color: #8a3a1a; text-decoration: underline; cursor: pointer; text-align: left; font-size: inherit; }
+  #panel dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; } #panel dt { color: #6b665d; } #panel dd { margin: 0; }
+  .stamp { display: inline-block; font: bold 10px Arial; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border: 1.5px solid; border-radius: 3px; transform: rotate(-3deg); margin-left: 4px; }
+  .s-Shipped { color: #2a7a3a; } .s-Inprogress { color: #b06a10; } .s-Idea { color: #5a5aa0; }
+  #panel.ledger { background: #f4eedc repeating-linear-gradient(transparent 0 23px, rgba(80,110,160,.18) 23px 24px); font-family: Georgia, serif; }
+  #panel.ledger .wk { font: italic 15px Georgia; color: #6a4a2a; border-bottom: 2px solid #b0503a; margin-bottom: 8px; }
+  #panel .entry { margin: 0 0 12px; } #panel .entry .nm { font-weight: 600; } #panel .entry .sm { font-size: 13.5px; } #panel .entry .meta { font-size: 12px; color: #6b665d; }
+  #panel .turn { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 12.5px; }
+  #panel textarea { width: 100%; box-sizing: border-box; font: 15px "Segoe Print", cursive; border: 1px solid #c8bfae; background: #fffdf6; padding: 8px; border-radius: 4px; margin-bottom: 8px; }
+  #panel.calendar .cal-top { background: #c4362a; color: #fff; text-align: center; font: bold 18px Arial; letter-spacing: .1em; text-transform: uppercase; padding: 8px; margin: 26px -22px 0; }
+  #panel.calendar .cal-day { text-align: center; font: bold 80px/1.1 Georgia; } #panel.calendar .cal-wd { text-align: center; color: #6b665d; margin-bottom: 8px; }
+  #panel.paper { background: #efeadd; font-family: "Times New Roman", serif; }
+  #panel.paper .mast { font: bold 34px "Times New Roman", serif; text-align: center; border-bottom: 3px double #1a1a1a; margin-top: 26px; }
+  #panel.paper .dateline { text-align: center; font-size: 12px; border-bottom: 1px solid #1a1a1a; padding: 3px 0; margin-bottom: 10px; }
+  #panel .clues { list-style: none; padding: 0; } #panel .clues li { display: flex; gap: 10px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  #panel .clues .sw { width: 30px; height: 30px; border: 1px solid rgba(0,0,0,.2); border-radius: 3px; cursor: pointer; flex: none; } #panel .clues .cl { flex: 1; } #panel .clues .en { color: #6b665d; }
+  #panel .clues .ans { width: 100%; padding-left: 40px; font-weight: bold; color: #8a3a1a; }
+  #panel.window { background: linear-gradient(#dfe8f2, #f6f2ea 140px); }
+  #panel .birds { columns: 2; font-size: 13.5px; }
+  #panel.label { background: #fbf8ef; border-top: 8px solid #4a7a3a; }
+  #panel.cork { background: #c79a66; } #panel .notes { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #panel .notes li { background: #fff27a; padding: 10px; font: 13px "Segoe Print", "Comic Sans MS", cursive; transform: rotate(var(--r)); box-shadow: 0 3px 6px rgba(0,0,0,.25); }
+  #panel .notes li:nth-child(3n+2) { background: #ffd0e0; } #panel .notes li:nth-child(3n) { background: #c8f0a0; }
+  #panel.book .spines { list-style: none; padding: 0; } #panel .spine { display: inline-block; width: 10px; height: 18px; vertical-align: -4px; margin-right: 8px; border-radius: 2px; }
+  #panel.bar { background: #1e1a17; color: #efe6d4; font-family: Georgia, serif; } #panel.bar .small { color: #a89c88; } #panel.bar .act { background: #c89a4a; color: #1e1a17; }
+  #panel.bar .menu { columns: 2; font-size: 13px; padding-left: 16px; } #panel.bar .menu li.tried::marker { content: "✓ "; color: #c89a4a; } #panel.bar .x { background: #efe6d4; color: #1e1a17; }
+  #panel.plaque { background: linear-gradient(135deg, #c8a050, #e8c878 50%, #a88030); color: #3a2808; } #panel.plaque a { color: #3a2808; }
+  #panel.arcade { background: #05040a; color: #ffcc33; font-family: "Courier New", monospace; } #panel.arcade a { color: #ff5a8a; } #panel.arcade h2 { font-family: "Courier New", monospace; } #panel.arcade .x { background: #ffcc33; color: #05040a; }
+  #panel.lava { background: linear-gradient(#2a1830, #1a1420); color: #f4e4f0; } #panel.lava .small { color: #c4aabc; } #panel.lava .x, #panel.lava .act { background: #f4e4f0; color: #1a1420; }
+  #panel .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 14px; }
+  #panel .swatches button { height: 70px; border: 2px solid rgba(255,255,255,.25); border-radius: 30px 30px 10px 10px; cursor: pointer; position: relative; }
+  #panel .swatches span { position: absolute; left: 0; right: 0; bottom: -18px; font-size: 11px; color: #c4aabc; }
+  #panel.lava label { display: inline-flex; gap: 6px; align-items: center; margin: 14px 14px 0 0; } #panel input[type=color] { width: 44px; height: 30px; border: 0; padding: 0; background: none; }
+  #panel.map { background: #e9dfc4; }
+  #panel .chip { display: inline-block; width: 22px; height: 22px; border-radius: 3px; vertical-align: -6px; margin-right: 8px; border: 1px solid rgba(0,0,0,.15); }
+  #panel .chiplist { list-style: none; padding: 0; } #panel .combo { display: flex; height: 44px; border-radius: 4px; overflow: hidden; } #panel .combo span { flex: 1; }
+  #panel #wheel { width: 100%; height: auto; cursor: pointer; border-radius: 4px; }
+  #panel .ring { list-style: none; padding: 0; } #panel .ring li { margin: 8px 0; }
+  #panel .works { padding-left: 16px; } #panel .by { font-size: 11.5px; color: #6b665d; }
+  #list { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; width: min(560px, calc(100vw - 36px)); max-height: 80vh; overflow: auto; background: #f6f2ea; color: #262420; border-radius: 8px; padding: 18px 22px; box-shadow: 0 18px 60px rgba(0,0,0,.6); }
+  #list h2 { margin: 0 0 10px; font: 600 20px Georgia, serif; } #list ul { list-style: none; padding: 0; columns: 2; margin: 0 0 12px; }
+  #list li button { border: 0; background: none; padding: 3px 0; cursor: pointer; color: #8a3a1a; text-decoration: underline; font-size: 14px; text-align: left; }
+  #list .small { font-size: 12.5px; color: #6b665d; } #list .close-list { border: 0; background: #262420; color: #f6f2ea; border-radius: 999px; padding: 7px 16px; cursor: pointer; }
   /* ---------------------------------------------------------------- Studio OS */
   #os { position: fixed; inset: 0; z-index: 10; opacity: 0; transition: opacity .3s ease; color: #262420; }
   #os.on { opacity: 1; }
@@ -160,10 +217,12 @@
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="A recording studio at dusk. Click the work on the shelves, or the computer on the desk." role="img"></canvas>
+<canvas id="c" aria-label="An office you can walk round. Press M for a list of everything in it." role="img"></canvas>
 <button id="sound" aria-pressed="false">Enable sound</button>
 <div id="tip" hidden></div>
-<div id="card" hidden role="dialog" aria-label="About this piece"><button class="close" aria-label="Close"></button><h2></h2><p></p><a href="#" target="_blank" rel="noopener">Open it</a></div>
+<aside id="panel" hidden role="dialog" aria-live="polite"></aside>
+<div id="list" hidden role="dialog" aria-label="Everything in the room"></div>
+<div id="hint" hidden>Drag to look · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk · click a thing · <kbd>M</kbd> for a list</div>
 <div id="os" hidden>
   <div class="desk">
     <div class="bar"><b>Studio OS</b><span class="sp"></span><span class="clock"></span><button class="os-sound" aria-pressed="false">Sound off</button><button class="leave">Back to the room</button></div>
@@ -171,7 +230,7 @@
   </div>
   <div class="boot" hidden><div class="in"><div class="mark"></div><div>Studio OS</div><div class="bar"><i></i></div><div class="lines"></div></div></div>
 </div>
-<div id="load">Opening the studio…</div>
+<div id="load">Opening the office…</div>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

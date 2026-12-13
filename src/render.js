@@ -75,7 +75,7 @@ export function createRenderer(canvas, geo) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
     return t;
   };
-  const T = { lamps: tex(), sky: tex(), sun: tex(), mon: tex(), lava: tex(), print: tex(gl.LINEAR, true), monitor: tex(gl.LINEAR, true), laptop: tex(gl.LINEAR, true), arcade: tex(gl.LINEAR, true) };
+  const T = { lamps: tex(), sky: tex(), sun: tex(), mon: tex(), lava: tex(), decal: tex(gl.LINEAR, true), print: tex(gl.LINEAR, true), monitor: tex(gl.LINEAR, true), laptop: tex(gl.LINEAR, true), arcade: tex(gl.LINEAR, true) };
   function upload(name, source, mips = false) {
     gl.bindTexture(gl.TEXTURE_2D, T[name]);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
@@ -121,10 +121,10 @@ export function createRenderer(canvas, geo) {
     gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     // the room
     gl.useProgram(P.room.program);
-    ['lamps', 'sky', 'sun', 'mon', 'print', 'lava'].forEach((k, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, T[k]); });
+    ['lamps', 'sky', 'sun', 'mon', 'print', 'lava', 'decal'].forEach((k, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, T[k]); });
     const monL = f.monTint.map((c) => c * f.mon);
     setUniforms(gl, P.room, {
-      uVP: f.vp, uTime: f.time, uLamps: 0, uSkyL: 1, uSunL: 2, uMonTex: 3, uPrint: 4, uLavaL: 5, uLavaC: f.lavaC || [0, 0, 0], uExposure: f.exposure, uLamp: f.lamp,
+      uVP: f.vp, uTime: f.time, uLamps: 0, uSkyL: 1, uSunL: 2, uMonTex: 3, uPrint: 4, uLavaL: 5, uDecal: 6, uLavaC: f.lavaC || [0, 0, 0], uExposure: f.exposure, uLamp: f.lamp,
       uLampC: f.lampC, uSkyC: f.skyC, uSunC: f.sunC, uMonL: monL,
       uEye: f.eye, uBulbPos: LAMP.c, uMonC: MONITOR.c, uVStrip: (geo.atlasSize - geo.vertexRows) / geo.atlasSize,
     });

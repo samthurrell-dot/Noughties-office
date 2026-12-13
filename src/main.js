@@ -1,43 +1,60 @@
 // src/main.js
-// The studio page: load the baked light (or bake it here if the images are missing), drift the
-// camera, turn the monitor on a moment after load, open a card for each piece of work on the
-// shelves, and fly into the monitor to use the little computer.
-//   ?t=<seconds>   freeze time (stills)
-//   ?view=room|desk|shelf|window|os   a camera or a state
-//   ?bake=<passes> bake the light here and keep the result in window.__bake (for tools)
-import { buildRoom, MONITOR, WORKS, LAMP, ROOM } from './room.js';
+// The noughties office: a room you walk round, where each thing opens a piece of Sam's work or a
+// corner of his notes, as they were on the snapshot's date. Load the snapshot, build the room and
+// its props, light it from the baked layers mixed for the hour and the weather, then walk.
+//   ?snapshot=YYYY-MM-DD   visit an older snapshot        ?t=<seconds>  freeze time (stills)
+//   ?view=<id>             start looking at a thing       ?flat=1      no baked light (layout checks)
+//   ?bake=<samples>        bake the light here (tools/save-bake.js keeps it)
+//   ?hour=<0..24>, ?weather=clear|cloud|rain|snow  (src/sky.js)
+import { buildRoom, MONITOR, LAMP, ARCADE_SCREEN, LAVA } from './room.js';
 import { buildGeometry, pickRay } from './geometry.js';
 import { createRenderer } from './render.js';
-import { bakeLightCPU, imageToDataURL, LIGHT, LAYERS } from './bake.js';
+import { bakeLightCPU, imageToDataURL, LAYERS, layoutHash } from './bake.js';
 import { perspective, lookAt, multiply, invert } from '../engine/mat4.js';
 import { createOS } from './os/os.js';
 import { createSound } from './sound.js';
 import { createLava } from './lava.js';
+import { buildProps, setLand } from './props.js';
+import { createWalker } from './walk.js';
+import { createSky } from './sky.js';
+import { createPanels, OBJECTS, viewFor, titleFor } from './panels.js';
 
 const q = new URLSearchParams(location.search);
 const FIXED_T = q.has('t') ? parseFloat(q.get('t')) : null;
-const VIEW = q.get('view') || 'room';
-const BAKE = q.has('bake') ? parseInt(q.get('bake'), 10) || 64 : 0;
-const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600;
-
+const BAKE = q.has('bake') ? parseInt(q.get('bake'), 10) || 16 : 0;
 const canvas = document.getElementById('c');
 const loadEl = document.getElementById('load');
-const room = buildRoom();
-const geo = buildGeometry(room, 2048);
+
+// ---- the snapshot (the newest, unless one is asked for)
+const index = await (await fetch('data/snapshots.json')).json();
+const wanted = q.get('snapshot');
+const snapDate = index.snapshots.some((s) => s.date === wanted) ? wanted : index.snapshots[0].date;
+const snap = await (await fetch(`data/snapshot-${snapDate}.json`)).json();
+try { setLand((await (await fetch('data/land.json')).json()).polys); } catch (e) { /* a plain map */ }
+// this computer's visits (there is no server: the counter counts you)
+let visits = 1;
+try { visits = (+localStorage.getItem('room.visits') || 0) + (sessionStorage.getItem('room.here') ? 0 : 1); localStorage.setItem('room.visits', visits); sessionStorage.setItem('room.here', '1'); } catch (e) { /* private mode */ }
+
+const room = buildRoom();   // fills BOOKSHELVES, BAR and GAMES, which the props stand on
+const props = buildProps(snap, { today: new Date(), visits });
+const geo = buildGeometry(room, 2048, props.fn);
 const R = createRenderer(canvas, geo);
+R.upload('decal', props.canvas, true);
 canvas.addEventListener('webglcontextlost', () => { console.error('context lost at', performance.now().toFixed(0)); });
 const sound = createSound();
+const os = createOS({ sound, onLeave: () => leaveOS() });
 const lava = createLava(R.gl);
-const os = createOS({ sound, onLeave: () => flyOut() });
-window.__geo = { charts: geo.charts, used: geo.atlasUsedRows, vrows: geo.vertexRows, prims: geo.prims.length, tris: geo.idx.length / 3, verts: geo.vertexCount };
+const walker = createWalker();
+const sky = createSky();
+const allPrims = geo.prims.concat(geo.propPrims);
+window.__geo = { charts: geo.charts, used: geo.atlasUsedRows, prims: geo.prims.length, props: geo.propPrims.length, tris: geo.idx.length / 3, hash: layoutHash(geo) };
 
-// ---- light: baked images, or bake now
+// ---- light: the baked layers, or bake them here
 async function loadImage(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error('missing ' + url);
   return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 }
-let ready = false;
 async function prepareLight() {
   if (q.has('flat')) { const g = new ImageData(1, 1); g.data.set([90, 90, 90, 255]); for (const k of LAYERS) R.upload(k, k === 'lamps' ? g : new ImageData(1, 1)); return; }
   if (BAKE) {
@@ -47,21 +64,22 @@ async function prepareLight() {
     window.__bake = { ms: res.ms, samples: res.samples, texels: res.texels, hash: res.hash, png: (k) => imageToDataURL(res[k]) };
     return;
   }
-  const imgs = await Promise.all(LAYERS.map((k) => loadImage('bake/' + k + '.png')));
+  let info = null;
+  try { info = await (await fetch('bake/layout.json')).json(); } catch (e) { /* no bake yet */ }
+  if (!info || info.hash !== window.__geo.hash) console.warn('The baked light was made for another layout: re-bake (see TECHNIQUES.md).', info && info.hash, window.__geo.hash);
+  const imgs = await Promise.all(LAYERS.map((k) => loadImage('bake/' + k + '.png').catch(() => new ImageData(1, 1))));
   LAYERS.forEach((k, i) => R.upload(k, imgs[i]));
 }
-// a print of one build on the wall
 (async () => {
   try { R.upload('print', await createImageBitmap(await (await fetch('share/tree-print.jpg')).blob()), true); } catch (e) { /* the frame stays dark */ }
 })();
 
-// ---- the monitor's and the laptop's pictures
+// ---- the screens: the monitor (Studio OS), the laptop, the arcade's attract mode
 const monCanvas = document.createElement('canvas');
 monCanvas.width = 1024; monCanvas.height = Math.round(1024 * MONITOR.h / MONITOR.w * 1.06);
-const lapCanvas = document.createElement('canvas');
-lapCanvas.width = 512; lapCanvas.height = 320;
+const lapCanvas = document.createElement('canvas'); lapCanvas.width = 512; lapCanvas.height = 320;
+const arcCanvas = document.createElement('canvas'); arcCanvas.width = 320; arcCanvas.height = 248;
 function drawLaptop(t) {
-  // a session in a sound editor: tracks with waveforms, a play head creeping along
   const g = lapCanvas.getContext('2d'), W = lapCanvas.width, H = lapCanvas.height;
   g.fillStyle = '#16181d'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#20232a'; g.fillRect(0, 0, W, 26);
@@ -78,70 +96,61 @@ function drawLaptop(t) {
     }
     g.stroke();
   }
-  const ph = 72 + ((t * 18) % (W - 84));
-  g.fillStyle = '#ffffff'; g.fillRect(ph, 32, 1.5, H - 40);
+  g.fillStyle = '#ffffff'; g.fillRect(72 + ((t * 18) % (W - 84)), 32, 1.5, H - 40);
+}
+function drawArcade(t) {
+  // attract mode: the title, a little row of invaders marching, a blinking INSERT COIN
+  const g = arcCanvas.getContext('2d'), W = arcCanvas.width, H = arcCanvas.height;
+  g.fillStyle = '#05040a'; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 40; k++) { const x = (k * 97 + t * 20 * (1 + (k % 3))) % W, y = (k * 53) % H; g.fillStyle = '#334'; g.fillRect(x, y, 2, 2); }
+  g.textAlign = 'center'; g.fillStyle = '#ffcc33'; g.font = 'bold 26px "Courier New", monospace'; g.fillText('SAM\'S ARCADE', W / 2, 46);
+  g.fillStyle = '#ff5a8a'; g.font = 'bold 13px "Courier New", monospace'; g.fillText('HI-SCORE 0' + String(snap.builds.length * 1000).padStart(6, '0'), W / 2, 70);
+  const step = Math.floor(t * 2) % 2, off = Math.sin(t * 0.6) * 40;
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
+    const x = W / 2 - 100 + c * 40 + off, y = 96 + r * 26;
+    g.fillStyle = ['#5af', '#5f8', '#f5a'][r];
+    const px = [[0, 1, 0, 0, 0, 1, 0], [0, 0, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 1, 0], [1, 1, 0, 1, 0, 1, 1], [1, 1, 1, 1, 1, 1, 1], step ? [1, 0, 1, 0, 1, 0, 1] : [0, 1, 0, 0, 0, 1, 0]];
+    px.forEach((row, j) => row.forEach((on, i) => { if (on) g.fillRect(x + i * 3, y + j * 3, 3, 3); }));
+  }
+  if (Math.floor(t * 1.5) % 2) { g.fillStyle = '#fff'; g.font = 'bold 16px "Courier New", monospace'; g.fillText('INSERT COIN', W / 2, H - 26); }
 }
 
-// ---- the camera
-const VIEWS = {
-  door: { eye: [0.2, 1.62, 2.3], at: [0.2, 1.2, -2.2], fov: 70 },
-  left: { eye: [1.6, 1.62, 0.2], at: [-2.4, 1.2, 0.4], fov: 75 },
-  right: { eye: [-1.4, 1.62, 0.2], at: [2.4, 1.2, 0.4], fov: 75 },
-  front: { eye: [0.2, 1.62, -1.0], at: [0.2, 1.2, 2.6], fov: 75 },
-  lava: { eye: [1.6, 1.0, 1.0], at: [2.2, 0.85, 1.3], fov: 40 },
-  room: { eye: [0.55, 1.42, 1.95], at: [-0.32, 1.05, -1.6], fov: 52 },
-  desk: { eye: [0.05, 1.3, 0.1], at: [-0.35, 1.05, -1.8], fov: 50 },
-  shelf: { eye: [-1.2, 1.45, -0.35], at: [-1.85, 1.35, -2.1], fov: 46 },
-  window: { eye: [0.4, 1.4, 0.6], at: [1.5, 1.45, -2.3], fov: 52 },
-};
-const cam = { view: VIEWS[VIEW] ? VIEW : 'room', px: 0, py: 0, ppx: 0, ppy: 0, fly: 0, flyTarget: 0, eye: [0, 0, 0], at: [0, 0, 0], fov: 50 };
+// ---- the camera: the walker, or flown into the monitor
+const cam = { eye: [0, 1.6, 2], at: [0, 1.4, 0], fov: 62, fly: 0, flyTarget: 0 };
 const mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 const ease = (t) => t * t * (3 - 2 * t);
 function insidePose(aspect) {
-  // straight in front of the screen, close enough that the picture covers the window
   const fov = 40, th = Math.tan((fov * Math.PI) / 360);
   const dist = Math.min((MONITOR.h * 0.94 * 0.5) / th, (MONITOR.w * 0.5) / (th * aspect)) * 0.97;
   return { eye: [MONITOR.c[0], MONITOR.c[1], MONITOR.c[2] + dist], at: [MONITOR.c[0], MONITOR.c[1], MONITOR.c[2] - 1], fov };
 }
-function cameraAt(time, aspect, dt) {
-  const v = VIEWS[cam.view];
-  // a slow drift, as if the camera were held, and a little parallax from the pointer
-  const e = 1 - Math.exp(-dt * 2.2);
-  cam.ppx += (cam.px - cam.ppx) * e; cam.ppy += (cam.py - cam.ppy) * e;
-  const dx = Math.sin(time * 0.11) * 0.06 + cam.ppx * 0.14, dy = Math.sin(time * 0.083 + 1) * 0.025 - cam.ppy * 0.06;
-  let eye = [v.eye[0] + dx, v.eye[1] + dy, v.eye[2] + Math.sin(time * 0.07) * 0.04];
-  let at = [v.at[0] + dx * 0.25 + cam.ppx * 0.12, v.at[1] + dy * 0.3 - cam.ppy * 0.08, v.at[2]];
-  let fov = v.fov;
-  if (aspect < 1) {
-    // portrait: step back and widen so the desk and the shelves still fit
-    fov = Math.min(80, fov * 1.45);
-    eye = mix3(at, eye, 1.12);
-  }
-  if (cam.fly > 0) {
-    const p = insidePose(aspect), f = ease(cam.fly);
-    eye = mix3(eye, p.eye, f); at = mix3(at, p.at, f); fov = mix(fov, p.fov, f);
-  }
-  cam.eye = eye; cam.at = at; cam.fov = fov;
-  return { eye, at, fov };
-}
-
-// ---- input
-let flyT0 = 0;
-function flyIn() {
+function enterOS() {
   if (cam.flyTarget === 1) return;
-  cam.flyTarget = 1; flyT0 = performance.now() / 1000;
-  sound.play('whoosh');
+  panels.close(true);
+  walker.goTo(viewFor('desk', false), () => { cam.flyTarget = 1; sound.play('whoosh'); });
 }
-function flyOut() {
+function leaveOS() {
   cam.flyTarget = 0;
   os.hide();
   canvas.style.visibility = 'visible';
   sound.play('whoosh');
 }
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && cam.flyTarget === 1 && !os.busy()) flyOut(); });
+
+// ---- what the room's light is doing
+const light = { lamp: 1, lampTarget: 1 };
+function toggleLamps() { light.lampTarget = light.lampTarget > 0.5 ? 0 : 1; sound.play('switch'); sound.play('click'); }
+
+// ---- the panels (one for each thing)
+const panels = createPanels({
+  snap, index: props.index, snapshots: index.snapshots, snapDate, sound, lava, sky, visits,
+  onClose: () => walker.back(),
+  enterOS,
+});
+
+// ---- picking
 function rayFrom(x, y) {
   const aspect = innerWidth / innerHeight;
-  const proj = perspective((cam.fov * Math.PI) / 180, aspect, 0.05, 40), view = lookAt(cam.eye, cam.at, [0, 1, 0]);
+  const proj = perspective((cam.fov * Math.PI) / 180, aspect, 0.03, 40), view = lookAt(cam.eye, cam.at, [0, 1, 0]);
   const inv = invert(multiply(proj, view));
   const nx = (x / innerWidth) * 2 - 1, ny = 1 - (y / innerHeight) * 2;
   const un = (v4) => [v4[0] / v4[3], v4[1] / v4[3], v4[2] / v4[3]];
@@ -150,49 +159,77 @@ function rayFrom(x, y) {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d);
   return { ro: a, rd: d.map((v) => v / l) };
 }
-function hitMonitor(ro, rd) {
-  const t = (MONITOR.c[2] + 0.02 - ro[2]) / rd[2];
-  if (t <= 0) return false;
-  const x = ro[0] + rd[0] * t, y = ro[1] + rd[1] * t;
-  return Math.abs(x - MONITOR.c[0]) < MONITOR.w / 2 && Math.abs(y - MONITOR.c[1]) < MONITOR.h / 2 ? t : false;
-}
-const tip = document.getElementById('tip');
 function whatIsAt(x, y) {
   const { ro, rd } = rayFrom(x, y);
-  const pk = pickRay(geo.prims, ro, rd), tm = hitMonitor(ro, rd);
-  if (tm && (!pk || tm < pk.t)) return { kind: 'monitor' };
-  if (pk) return { kind: 'work', work: WORKS.find((w) => w.id === pk.prim.pick) };
+  const h = pickRay(allPrims, ro, rd);
+  if (!h) return null;
+  // the monitor's screen sits in front of its shadow box
+  if (h.prim.pick) return { id: h.prim.pick, p: h.p };
+  // the floor: somewhere to walk to
+  if (h.p[1] < 0.02 && rd[1] < 0) return { floor: true, p: h.p };
   return null;
 }
-canvas.addEventListener('pointermove', (e) => {
-  cam.px = (e.clientX / innerWidth - 0.5) * 2; cam.py = (e.clientY / innerHeight - 0.5) * 2;
-  if (e.pointerType !== 'mouse' || cam.flyTarget) return;
-  const h = whatIsAt(e.clientX, e.clientY);
-  canvas.style.cursor = h ? 'pointer' : 'default';
-  if (h) { tip.textContent = h.kind === 'monitor' ? 'Use the computer' : h.work.title; tip.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 16}px)`; tip.hidden = false; }
-  else tip.hidden = true;
-});
-canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
-const card = document.getElementById('card');
-function openCard(w) {
-  card.querySelector('h2').textContent = w.title;
-  card.querySelector('p').textContent = w.text;
-  card.querySelector('a').href = w.href;
-  card.hidden = false;
-  requestAnimationFrame(() => card.classList.add('show'));
-  sound.play('card');
+function activate(id) {
+  const o = OBJECTS[id.split(':')[0]] || OBJECTS[id];
+  if (id === 'switch' || id === 'lamp') { toggleLamps(); return; }
+  if (id === 'monitor') { enterOS(); return; }
+  if (o && o.toggleOnly) return;
+  const v = viewFor(id);
+  if (!v) return;
+  sound.play('whoosh');
+  walker.goTo(v, () => panels.open(id));
+  panels.close(true);
 }
-function closeCard() { card.classList.remove('show'); setTimeout(() => { card.hidden = true; }, 250); }
-card.querySelector('.close').addEventListener('click', closeCard);
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !card.hidden) closeCard(); });
-canvas.addEventListener('click', (e) => {
-  if (cam.flyTarget) return;
+
+// ---- input: drag to look, click to visit or walk, keys to walk
+const tip = document.getElementById('tip');
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.moved > 4) { walker.look(dx, dy); canvas.style.cursor = 'grabbing'; tip.hidden = true; return; }
+  }
+  if (cam.flyTarget || e.pointerType !== 'mouse') return;
+  const h = whatIsAt(e.clientX, e.clientY);
+  const name = h && h.id ? titleFor(h.id, props.index, light) : null;
+  canvas.style.cursor = name ? 'pointer' : h && h.floor ? 'crosshair' : 'grab';
+  if (name) { tip.textContent = name; tip.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 16}px)`; tip.hidden = false; } else tip.hidden = true;
+});
+canvas.addEventListener('pointerup', (e) => {
+  const d = drag; drag = null; canvas.style.cursor = 'grab';
+  if (!d || d.moved > 4 || cam.flyTarget) return;
   const h = whatIsAt(e.clientX, e.clientY);
   tip.hidden = true;
-  if (!h) { closeCard(); return; }
-  if (h.kind === 'monitor') { closeCard(); flyIn(); }
-  else openCard(h.work);
+  if (h && h.id) activate(h.id);
+  else if (h && h.floor) { if (walker.looking) { panels.close(); } else walker.walkTo(h.p[0], h.p[2]); }
 });
+canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
+const TOUR = ['monitor', 'ledger', 'paper', 'calendar', 'window', 'ideas', 'work:13', 'shelf', 'frames', 'books', 'bar', 'pinboard', 'sheet', 'plaque', 'door', 'guestbook', 'arcade', 'lava', 'games', 'map', 'chips', 'art'];
+let tourAt = -1;
+addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('input, textarea, #os')) return;
+  if (cam.flyTarget === 1) { if (e.key === 'Escape' && !os.busy()) leaveOS(); return; }
+  if (e.key === 'Escape') { if (panels.isOpen() || walker.looking) panels.close(); else panels.list(false); return; }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    tourAt = (tourAt + (e.shiftKey ? -1 : 1) + TOUR.length) % TOUR.length;
+    const id = TOUR[tourAt];
+    if (id === 'monitor') { walker.goTo(viewFor('desk'), () => panels.open('desk')); panels.close(true); } else activate(id);
+    return;
+  }
+  if (e.key === 'm' || e.key === 'M' || e.key === 'l' || e.key === 'L') { panels.list(); return; }
+  if (e.key === 'f' || e.key === 'F') { toggleLamps(); return; }
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
+    if (walker.looking && !e.code.startsWith('Shift')) panels.close();
+    walker.key(e.code, true); e.preventDefault();
+  }
+});
+addEventListener('keyup', (e) => walker.key(e.code, false));
+addEventListener('blur', () => ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].forEach((k) => walker.key(k, false)));
+walker.onStep(() => sound.play('step'));
+panels.onPick((id) => activate(id));
 document.getElementById('sound').addEventListener('click', (e) => {
   const on = sound.toggle(); e.currentTarget.textContent = on ? 'Sound on' : 'Enable sound'; e.currentTarget.setAttribute('aria-pressed', on);
   os.setSound(on);
@@ -200,30 +237,21 @@ document.getElementById('sound').addEventListener('click', (e) => {
 os.onSound((on) => { const b = document.getElementById('sound'); b.textContent = on ? 'Sound on' : 'Enable sound'; b.setAttribute('aria-pressed', on); });
 
 // ---- the frame
-let SCALE = PHONE ? 0.7 : 1, ema = 1 / 60, goodFor = 0, lastNow = 0;
-function resize() {
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
-}
+let SCALE = 1, ema = 1 / 60, goodFor = 0, lastNow = 0;
+function resize() { const dpr = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); }
 addEventListener('resize', resize);
 resize();
 const T0 = performance.now() / 1000;
-const MON_AT = 1.1;          // the monitor comes on this long after the room appears
-let shownAt = null, monFlickerSeed = 0;
+const MON_AT = 1.1;
+let shownAt = null, monFlickerSeed = 0, ready = false, lastLap = -1, lastArc = -1, skyState = sky.state(), skyAt = -10;
 function monitorState(t) {
-  // like an old tube: a click, a bright line opening out, two flickers, then steady
   const s = t - MON_AT;
   if (s < 0) return { on: 0, open: 0, light: 0 };
   const open = Math.min(1, s / 0.22);
   let on = 1;
-  if (s < 0.9) {
-    const k = Math.floor(s * 30);
-    const h = Math.sin(k * 12.9898 + monFlickerSeed) * 43758.5453; const r = h - Math.floor(h);
-    on = s < 0.08 ? 0.3 : r < 0.25 ? 0.35 : 1.15;
-  }
+  if (s < 0.9) { const k = Math.floor(s * 30); const h = Math.sin(k * 12.9898 + monFlickerSeed) * 43758.5453; const r = h - Math.floor(h); on = s < 0.08 ? 0.3 : r < 0.25 ? 0.35 : 1.15; }
   return { on, open, light: on * open };
 }
-let lastLap = -1;
 function frame(ms) {
   const real = ms / 1000;
   const now = FIXED_T !== null ? FIXED_T : real - T0;
@@ -232,32 +260,39 @@ function frame(ms) {
   if (!ready) { requestAnimationFrame(frame); return; }
   if (shownAt === null) shownAt = now;
   const t = FIXED_T !== null ? FIXED_T : now - shownAt;
-  // the flight in and out
-  const target = cam.flyTarget;
-  if (cam.fly !== target && FIXED_T === null) {
-    cam.fly += Math.sign(target - cam.fly) * dt / 1.5;
-    cam.fly = Math.max(0, Math.min(1, cam.fly));
-    if (cam.fly >= 1 && target === 1) { os.show(); }
+  // the flight into the monitor and out
+  if (cam.fly !== cam.flyTarget && FIXED_T === null) {
+    cam.fly = Math.max(0, Math.min(1, cam.fly + Math.sign(cam.flyTarget - cam.fly) * dt / 1.2));
+    if (cam.fly >= 1 && cam.flyTarget === 1) os.show();
+    if (cam.fly <= 0 && cam.flyTarget === 0 && walker.looking) walker.back();
   }
-  const inOS = cam.fly >= 1 && os.visible();
-  if (inOS) { canvas.style.visibility = 'hidden'; requestAnimationFrame(frame); return; }
+  if (cam.fly >= 1 && os.visible()) { canvas.style.visibility = 'hidden'; requestAnimationFrame(frame); return; }
   const aspect = innerWidth / innerHeight;
-  const c = cameraAt(t, aspect, dt);
+  let c = walker.update(FIXED_T !== null ? 0.25 : dt);   // stills: arrive at once
+  if (cam.fly > 0) { const p = insidePose(aspect), f = ease(cam.fly); c = { eye: mix3(c.eye, p.eye, f), at: mix3(c.at, p.at, f), fov: mix(c.fov, p.fov, f) }; }
+  cam.eye = c.eye; cam.at = c.at; cam.fov = c.fov;
   const proj = perspective((c.fov * Math.PI) / 180, aspect, 0.03, 40);
   const vp = multiply(proj, lookAt(c.eye, c.at, [0, 1, 0]));
+  // the hour and the weather, every few seconds
+  if (t - skyAt > 5) { skyState = sky.state(); skyAt = t; }
+  const S = skyState;
+  light.lamp += (light.lampTarget - light.lamp) * (1 - Math.exp(-dt * 14));
   lava.step(t, dt);
   const ms_ = monitorState(t);
   if (ms_.on > 0 && !os.drawnOnce) { os.drawDesktop(monCanvas); R.upload('monitor', monCanvas, true); }
   if (os.dirty) { os.drawDesktop(monCanvas); R.upload('monitor', monCanvas, true); }
   if (Math.floor(t * 8) !== lastLap) { lastLap = Math.floor(t * 8); drawLaptop(t); R.upload('laptop', lapCanvas, true); }
-  if (t >= MON_AT && t < MON_AT + 0.05 && !monFlickerSeed) { monFlickerSeed = 1.7; sound.play('monitor'); }
-  const fade = Math.min(1, t / 0.6) * (1 - 0.0 * cam.fly);
+  if (Math.floor(t * 12) !== lastArc) { lastArc = Math.floor(t * 12); drawArcade(t); R.upload('arcade', arcCanvas, true); }
+  if (t >= MON_AT && !monFlickerSeed) { monFlickerSeed = 1.7; sound.play('monitor'); }
   const t0 = performance.now();
   R.draw({
-    vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: 1.25, sky: 1.0,
-    lampC: [1, 1, 1], skyC: [0.5, 0.55, 0.7], sunC: [0, 0, 0], lavaC: lava.light(t), drawLava: lava.draw,
-    mon: ms_.light, monTint: [1, 1, 1], monOn: ms_.on, monOpen: ms_.open, monBright: 1.0,
-    lamp: 1.0, fade, px: canvas.height * 0.012, dust: PHONE ? 500 : undefined,
+    vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: S.exposure, sky: 1.0,
+    lamp: light.lamp, lampC: [light.lamp, light.lamp, light.lamp], skyC: S.skyC, sunC: S.sunC,
+    lavaC: lava.light(t), drawLava: lava.draw,
+    mon: ms_.light, monTint: [1, 1, 1], monOn: ms_.on, monOpen: ms_.open, monBright: 1.0, arcadeOn: 1,
+    outside: { uSunDir: S.sunDir, uDay: S.day, uGolden: S.golden, uCloud: S.cloud, uRain: S.rain, uSnow: S.snow, uSkyTint: S.skyC },
+    glass: { uFrost: S.frost, uRain: S.rain, uDay: S.day },
+    fade: Math.min(1, t / 0.6), px: canvas.height * 0.012,
   });
   window.__k.drawMs = performance.now() - t0;
   if (FIXED_T === null) {
@@ -267,10 +302,13 @@ function frame(ms) {
   }
   requestAnimationFrame(frame);
 }
-window.__k = { lava, cam, geo, get scale() { return SCALE; }, set scale(v) { SCALE = v; }, os, flyIn, flyOut };
+window.__k = { cam, geo, walker, lava, panels, sky, light, os, activate, get scale() { return SCALE; }, set scale(v) { SCALE = v; } };
 prepareLight().then(() => {
   ready = true; loadEl.remove();
-  if (VIEW === 'os') { cam.fly = 1; cam.flyTarget = 1; os.show(true); }
+  document.getElementById('hint').hidden = false;
+  const v = q.get('view');
+  if (v === 'os') { walker.goTo(viewFor('desk', false)); cam.fly = 1; cam.flyTarget = 1; os.show(true); }
+  else if (v) activate(v);
 }).catch((e) => { loadEl.textContent = 'Could not light the room: ' + e.message; console.error(e); });
 requestAnimationFrame(frame);
-void LAMP; void ROOM; void LIGHT;
+void LAMP; void ARCADE_SCREEN; void LAVA;

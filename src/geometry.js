@@ -271,7 +271,11 @@ function packCharts(charts, size, reserveRows) {
   return y + rowH;
 }
 
-export function buildGeometry(room, atlasSize = 2048) {
+// propsFn(hostUV) -> { parts: [{ mesh: {pos, nrm, uv}, col, mat, host, hostN }], prims: [...] }: things
+// from the snapshot, added after everything the bake sees. Each vertex takes the baked light of the
+// spot on its host below it, and an occlusion term (stored negative in the wave slot) that darkens
+// it near where it stands.
+export function buildGeometry(room, atlasSize = 2048, propsFn = null) {
   const charts = [], vparts = [], prims = [], screens = {}, picks = [];
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (const p of room.parts) {
@@ -335,8 +339,21 @@ export function buildGeometry(room, atlasSize = 2048) {
     push(vp.mesh, () => { const t = vi++; return [((t % atlasSize) + 0.5) / atlasSize, (vy0 + Math.floor(t / atlasSize) + 0.5) / atlasSize]; }, vp.meta, (k) => (vp.mesh.wave ? vp.mesh.wave[k] : 0));
     if (vp.plant) plantRanges.push([startIdx, idx.length - startIdx]);
   }
+  const propStart = verts.length, propIdx = idx.length;
+  const hostAt = (name, p, n) => hostUV(hosts, atlasSize, name, p, n);
+  const props = propsFn ? propsFn(hostAt) : { parts: [], prims: [] };
+  for (const pp of props.parts) {
+    const m = pp.mesh, lm = [], ao = [];
+    for (let k = 0; k < m.pos.length; k += 3) {
+      const q = [m.pos[k], m.pos[k + 1], m.pos[k + 2]];
+      const h = hostAt(pp.host, q, pp.hostN || [0, 1, 0]) || [0, 0, 1];
+      lm.push(h); ao.push(-Math.max(0.001, Math.min(1, 1 - h[2] / 0.07)) * (pp.ao ?? 1));
+    }
+    push(m, (k) => lm[k], { col: pp.col, mat: pp.mat }, (k) => ao[k]);
+  }
   return {
     verts: new Float32Array(verts), idx: new Uint32Array(idx), vertexStart, vertexCount: vcount, chartIndexCount,
+    propStart: propStart / FLOATS, propIdx, propPrims: props.prims,
     atlasSize, atlasUsedRows: used, vertexRows: vrows, charts: charts.length, prims, screens, plantRanges, hosts,
     hostUV: (name, p, n) => hostUV(hosts, atlasSize, name, p, n),
   };
@@ -366,7 +383,7 @@ export function hostUV(hosts, N, name, p, n = [0, 1, 0]) {
   for (const q of fs) { const d = v.dot(q.n, n); if (d > best) { best = d; f = q; } }
   const d = v.sub(p, f.o);
   const s = Math.min(1, Math.max(0, v.dot(d, f.ux) / v.dot(f.ux, f.ux))), t = Math.min(1, Math.max(0, v.dot(d, f.uy) / v.dot(f.uy, f.uy)));
-  return [(f.x + s * f.w) / N, (f.y + t * f.h) / N];
+  return [(f.x + s * f.w) / N, (f.y + t * f.h) / N, Math.abs(v.dot(d, f.n))];
 }
 
 // ray against every primitive on the CPU (for clicks and walking): the nearest solid thing wins,

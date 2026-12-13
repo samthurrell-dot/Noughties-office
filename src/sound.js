@@ -50,6 +50,13 @@ export function createSound() {
     blip: (t) => tone(t, 880, 0.06, { type: 'square', peak: 0.05 }),
     eat: (t) => { tone(t, 660, 0.06, { type: 'square', peak: 0.05 }); tone(t + 0.06, 990, 0.08, { type: 'square', peak: 0.05 }); },
     lose: (t) => tone(t, 300, 0.5, { type: 'sawtooth', peak: 0.06, f2: 80 }),
+    // the room: soft footsteps on carpet, the switch, paper, glass, seed, a wooden drawer
+    step: (t) => noise(t, 0.09, { type: 'lowpass', f: 380 + Math.random() * 120, q: 0.7, peak: 0.07, a: 0.01 }),
+    switch: (t) => { noise(t, 0.015, { f: 2600, q: 5, peak: 0.12 }); tone(t, 1900, 0.02, { peak: 0.03, type: 'square' }); },
+    page: (t) => noise(t, 0.22, { f: 2400, f2: 5200, q: 0.6, peak: 0.05, a: 0.03 }),
+    clink: (t) => { tone(t, 2637, 0.6, { peak: 0.05 }); tone(t + 0.003, 3520, 0.4, { peak: 0.03 }); tone(t + 0.12, 2793, 0.45, { peak: 0.025 }); },
+    seed: (t) => { for (let k = 0; k < 14; k++) noise(t + k * 0.018 + Math.random() * 0.01, 0.015, { f: 4000 + Math.random() * 3000, q: 3, peak: 0.03 }); },
+    drawer: (t) => { noise(t, 0.28, { type: 'lowpass', f: 700, q: 1.2, peak: 0.08, a: 0.04 }); tone(t + 0.26, 140, 0.1, { peak: 0.08, f2: 90 }); },
   };
   return {
     get on() { return on; },
