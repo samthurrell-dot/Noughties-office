@@ -261,15 +261,16 @@ export async function createStudio(S, options = {}, seed = 7) {
     comp.threshold.value = st === 'upright' ? -20 : -24; comp.ratio.value = st === 'pick' ? 5 : 4; comp.attack.value = st === 'pick' ? 0.003 : 0.012; comp.release.value = 0.15;
     const eq = {
       finger: [['lowshelf', 90, 0.7, 6], ['peaking', 220, 1, 1.5], ['peaking', 750, 0.9, -5], ['peaking', 2300, 1, -4], ['lowpass', 2200, 0.6]],
-      pick: [['lowshelf', 90, 0.7, 5], ['peaking', 650, 0.9, -4], ['peaking', 1800, 1.2, 2], ['lowpass', 4800, 0.6]],
-      muted: [['lowshelf', 100, 0.7, 7], ['peaking', 700, 0.9, -5], ['lowpass', 1100, 0.7]],
+      pick: [['lowshelf', 90, 0.7, 5], ['peaking', 650, 0.9, -5], ['peaking', 1800, 1.2, 0.5], ['highshelf', 2500, 0.7, -2], ['lowpass', 3800, 0.6]],
+      muted: [['lowshelf', 100, 0.7, 7], ['peaking', 700, 0.9, -4], ['lowpass', 1400, 0.7], ['gain', 0, 0, 0]],
       growl: [['lowshelf', 90, 0.7, 6], ['peaking', 750, 0.9, -5], ['lowpass', 2000, 0.6]],
       upright: [['highpass', 35, 0.7], ['lowshelf', 85, 0.7, 4], ['peaking', 280, 1, 2], ['peaking', 1000, 0.9, -4], ['lowpass', 3200, 0.6]],
     }[st];
-    const nodes = [input, biq('highpass', 30, 0.7), comp, ...eq.map(([t, f, q, g = 0]) => biq(t, f, q, g)), gain(st === 'upright' ? 0.42 : st === 'growl' ? 0.9 : 1.35)];
+    // levels: Sam found the bass masking the guitars, so about 2 dB under the first setting; muted notes are short, so higher
+    const nodes = [input, biq('highpass', 30, 0.7), comp, ...eq.filter((e) => e[0] !== 'gain').map(([t, f, q, g = 0]) => biq(t, f, q, g)), gain(st === 'upright' ? 0.33 : st === 'growl' ? 0.7 : st === 'muted' ? 1.9 : 1.07)];
     chain(...nodes).connect(out);
     if (st === 'growl') {   // the driven top half, blended over the clean low end
-      const top = [biq('highpass', 280, 0.7), gain(2.5), shaper(6, 0.08), biq('peaking', 1200, 1, 3), biq('lowpass', 3500, 0.7), cab(), gain(0.22)];
+      const top = [biq('highpass', 250, 0.7), gain(1.8), shaper(4, 0.08), biq('peaking', 1300, 1, -2), biq('lowpass', 2200, 0.7), cab(), gain(0.18)];   // gentler and darker: the first try was twangy
       comp.connect(top[0]); chain(...top).connect(out);
     }
     return { input };

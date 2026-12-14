@@ -193,3 +193,7 @@ and top; guitars and bass should have styles and tunings to fit each song.
   with 13 clips (bass style, upright vs electric, guitar tuning, guitar amp).
 - **Waiting on:** Sam's picks; then the studio MP3s get rendered again.
 - **Weakest:** no slap (no free slap recordings found); bass slides and hammer-ons not done yet.
+- Later: Sam's first picks: fingers good; pick good but a touch bright; muted good but too quiet;
+  growl twangy; upright good, the electric under jazz still synthetic. He asked for each instrument on
+  its own (in the mix the louder bass hid the guitars). Changed: pick less bright, muted louder, growl
+  darker, bass about 2 dB lower. 15 solo clips added at the top of `listen.html`, all at one loudness.
