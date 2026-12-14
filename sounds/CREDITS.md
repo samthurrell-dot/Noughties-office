@@ -28,7 +28,7 @@ Downloaded 13 Dec 2026 with Sam's go-ahead. Files are unchanged apart from new n
 
 ## Studio pass (`sounds/studio/`, used only for "Studio version" renders) – 14 Dec 2026
 - `guitar/`: **Emilyguitar** by Karoryfer Samples (D. Smolken), an Epiphone guitar recorded direct.
-  CC0 (public domain). Notes at four strengths, two takes each, release noises, string-mute noise.
+  CC0 (public domain). Notes at four strengths, three takes each, release noises, string-mute noise.
   https://github.com/sfzinstruments/karoryfer.emilyguitar
 - `sax/`: **Weresax** by Karoryfer Samples, alto sax, dynamic mic, two strengths, two takes. CC0.
   https://github.com/sfzinstruments/karoryfer.weresax

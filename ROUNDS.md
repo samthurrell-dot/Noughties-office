@@ -200,3 +200,23 @@ and top; guitars and bass should have styles and tunings to fit each song.
 - Sam on the solo guitar clips: all still clearly synthetic (SA3 best; all downstrokes obvious);
   tunings crushed and noisy; lead an octave too high; SC1 better than SC2; funk chops synthetic.
   Started on real amp models (Neural Amp Modeler, GPL captures). Handover: `docs/handover-studio-sound.md`.
+
+## Round 13: guitar playing (14 Dec 2026)
+Sam on the solo guitar clips: all downstrokes is obvious; tunings crushed and noisy; lead an octave too high.
+- **What changed (studio pass only; the live sound is untouched):**
+  - Strokes follow the strumming hand: in sixteenths, down on each eighth and up between; in a run of
+    eighths, up on the "and"; in swing, up on the swung note. For drive guitar (`D:`) and clean strums (`G:`).
+    An upstroke starts from the top string, often misses the bottom one, is lighter and quicker.
+  - Emilyguitar's third take of every note and release added (`sounds/studio/guitar/*-3.mp3`, levelled as
+    takes 1 and 2); takes are picked at random, never the same twice running; every stroke a little
+    different in strength and spread.
+  - A new stroke stops the strings still ringing from the last one.
+  - Palm mutes: fast eighths (under 0.19 s) are muted too; muted power chords are root and fifth only; a
+    muted note dies away to near nothing (it held at -15 dB, which the drive brought back up as a wall).
+  - Lead lines (`R:`): if a song's lead goes above about D6 (a guitar's top fret), the whole song's lead is
+    played an octave lower (Last Train Home, Summer Static). `studio.prepare()` sees the song first.
+- **Found:** the three tuning clips ST1-3 were the same notes (correlation 1.0): the riff never goes
+  below E, so the tuning made no difference. The "crushed" sound was the riff itself: open chords back to
+  back through high gain, the quietest tenth of the clip only 4 dB under the loudest. Now 18 dB.
+- **Measured, not heard:** P1-P6 in `listen.html`. Lead pitch checked (F#6 now F#5).
+- **Weakest:** funk chops (`C:`) unchanged; still the WebAudio amp (the amp-model work is separate).

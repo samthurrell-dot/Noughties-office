@@ -56,8 +56,14 @@ export async function createStudio(S, options = {}, seed = 7) {
   const rnd = () => { st = (st + 0x6d2b79f5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const jit = (ms) => (rnd() * 2 - 1) * ms / 1000;   // seconds, up to ms either way
   const cents = (c) => (rnd() * 2 - 1) * c;
+  // which take of a recording: any of them (three for the guitar), but never the same one twice running
   const turns = new Map();
-  const take = (list, key) => { const n = (turns.get(key) || 0) + 1; turns.set(key, n); return list[n % list.length]; };
+  const take = (list, key) => {
+    if (list.length < 2) return list[0];
+    const last = turns.get(key); let i = Math.floor(rnd() * list.length);
+    if (i === last) i = (i + 1 + Math.floor(rnd() * (list.length - 1))) % list.length;
+    turns.set(key, i); return list[i];
+  };
   // the nearest recorded note with this layer (or the nearest layer it has), and how far to retune it
   function pick(inst, m, layers) {
     const L = lib[inst]; let best = null;
@@ -95,6 +101,9 @@ export async function createStudio(S, options = {}, seed = 7) {
 
   // ---- parts: one amp (or one player's channel) per track sound, level, pan and reverb
   const parts = new Map();
+  // lead lines written above a guitar's top fret (about D6) are played an octave lower, the whole song
+  // at once so a line never jumps octaves between sections; set by prepare()
+  let leadShift = 0;
   function part(key, make) { if (!parts.has(key)) parts.set(key, { ...make(), last: null }); return parts.get(key); }
   // a guitar amp. clean: barely breaking up; crunch: rhythm drive, tight lows, scooped mids;
   // lead: more gain, more middle, and a delay
@@ -162,13 +171,43 @@ export async function createStudio(S, options = {}, seed = 7) {
     env.gain.setValueAtTime(a ? 0.0001 : g, at);
     if (a) env.gain.exponentialRampToValueAtTime(g, at + a);
     if (swell && end - at > 0.6) { env.gain.setValueAtTime(g * 0.86, at + Math.max(a, 0.05)); env.gain.linearRampToValueAtTime(g * 1.08, at + (end - at) * 0.65); env.gain.linearRampToValueAtTime(g * 0.95, end); }
-    if (mute) { env.gain.setTargetAtTime(g * 0.18, at + 0.015, 0.06); }
-    if (env.gain.cancelAndHoldAtTime) env.gain.cancelAndHoldAtTime(end); else env.gain.setValueAtTime(mute ? g * 0.18 : g, end);   // hold wherever it has got to
+    // mute: true for the bass's and chops' damped notes; a number is how far a guitar palm mute dies away
+    const ml = mute === true ? 0.18 : mute || 0;
+    if (mute) { env.gain.setTargetAtTime(g * ml, at + (mute === true ? 0.015 : 0.012), mute === true ? 0.06 : 0.045); }
+    if (env.gain.cancelAndHoldAtTime) env.gain.cancelAndHoldAtTime(end); else env.gain.setValueAtTime(mute ? g * ml : g, end);   // hold wherever it has got to
     env.gain.setTargetAtTime(0.0001, end, rel / 3);
     let head = s;
     if (mute) { const lp = biq('lowpass', 900, 0.9); s.connect(lp); head = lp; }
     head.connect(env).connect(dest);
     s.start(at, start); s.stop(end + rel + 0.05);
+    return { s, env, at, stop: end + rel + 0.05 };
+  }
+  // a new stroke stops the strings still ringing from the last one: a string can only sound once
+  function choke(rings, t) {
+    for (const r of rings || []) {
+      if (r.stop <= t || r.at >= t) continue;
+      const g = r.env.gain;
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); }
+      g.setTargetAtTime(0.0001, t, 0.006);
+      try { r.s.stop(t + 0.05); } catch (e) { /* already stopping sooner */ }
+    }
+  }
+  // which way the pick goes. The strumming hand keeps swinging down and up in time: in sixteenths,
+  // down on each eighth and up on the sixteenth between; in a run of eighths, down on the beat and up
+  // on the "and"; in swing, down on the beat and up on the swung note.
+  const hands = new Map();
+  function stroke(id, o, at, len) {
+    const k = o.k ?? 0, h = hands.get(id);
+    let up;
+    if (o.div === 3) up = o.sub !== 0;
+    else if (k % 2 === 1) up = true;
+    else if (k % 4 === 2) {
+      // an "and": up if the beat before it was played down an eighth ago and the next hit is not a
+      // sixteenth away (then the hand is moving in sixteenths, and this is a down)
+      const step = h ? (at - h.at) / 2 : 0;
+      up = !!h && h.k === k - 2 && !h.up && step > 0 && !(len != null && len < step * 1.5);
+    } else up = false;
+    hands.set(id, { k, up, at }); return up;
   }
   function noiseHit(dest, at, { f = 1800, q = 0.8, peak = 0.02, a = 0.05, d = 0.15 } = {}) {
     at = Math.max(ctx.currentTime, at);   // never before now (a breath before the first note of a song)
@@ -191,20 +230,37 @@ export async function createStudio(S, options = {}, seed = 7) {
     const clean = () => part(key('clean'), () => amp('clean', o.vol * 1.0, o.pan, o.verb));
     switch (kind) {
       case 'D:': {   // rhythm: two takes, hard left and right, every note of the chord into one amp
-        const palm = len != null && len < 0.17, low = G_LOWEST[rig.guitarTuning] || 40;
+        // fast eighths and anything shorter are chugged with the palm on the strings, as rock and metal players do
+        const palm = len != null && len < 0.19, low = G_LOWEST[rig.guitarTuning] || 40;
         // a power chord (root, fifth, octave) sits as low as the tuning allows, as a player would play it
-        if (ms.length === 3 && Math.round(ms[1] - ms[0]) === 7 && Math.round(ms[2] - ms[0]) === 12) { let r = ms[0]; while (r - 12 >= low - 0.01) r -= 12; while (r < low - 0.01) r += 12; ms = [r, r + 7, r + 12]; }
+        const power = ms.length === 3 && Math.round(ms[1] - ms[0]) === 7 && Math.round(ms[2] - ms[0]) === 12;
+        if (power) { let r = ms[0]; while (r - 12 >= low - 0.01) r -= 12; while (r < low - 0.01) r += 12; ms = [r, r + 7, r + 12]; }
         else ms = ms.map((m) => (m < low - 0.01 ? m + 12 : m));
+        // palm-muted chugs are root and fifth only: the octave adds fizz, not weight
+        if (palm && power) ms = ms.slice(0, 2);
+        const up = stroke(`D|${o.vol}|${o.pan}`, o, at, len);
+        // an upstroke starts from the top string and usually catches only the top two or three strings,
+        // lighter and quicker than a downstroke
+        let ns = ms;
+        if (up) { ns = [...ms].reverse(); if (ns.length > 2 && rnd() < 0.6) ns = ns.slice(0, ns.length - 1); }
+        const hit = (up ? 0.78 : 1) * (0.92 + rnd() * 0.16);   // no two hits quite the same strength
+        const dur = palm ? Math.min(0.13, Math.max(0.06, len * 0.95)) : Math.max(0.1, (len ?? 0.6) - 0.02);
         for (const side of [-0.8, 0.8]) {
           const p = part(key('crunch' + side), () => amp('crunch', o.vol * 0.8, side, o.verb));
-          const t0 = at + (side > 0 ? 0.009 : 0) + jit(4);
-          ms.forEach((m, i) => { const smp = pick('guitar', m, palm ? ['mp', 'mf'] : gLayer(lvl, true)); if (smp) note(p.input, smp, t0 + i * 0.006 + jit(2), { dur: palm ? 0.13 : Math.max(0.1, (len ?? 0.6) - 0.02), rel: palm ? 0.04 : 0.06, mute: palm, det: cents(4), g: palm ? 0.9 : 1 }); });
+          const t0 = at + (side > 0 ? 0.009 : 0) + jit(4), gap = (up ? 0.004 : 0.006) * (0.7 + rnd() * 0.6);
+          choke(p.rings, t0);
+          p.rings = [];
+          ns.forEach((m, i) => {
+            const smp = pick('guitar', m, palm ? ['mp', 'mf'] : gLayer(lvl * hit, !up)); if (!smp) return;
+            const r = note(p.input, smp, t0 + i * gap + jit(1.5), { dur, rel: palm ? 0.03 : 0.06, mute: palm ? 0.06 : false, det: cents(4), g: (palm ? 0.9 : 1) * hit });
+            if (r) p.rings.push(r);
+          });
         }
         return;
       }
       case 'G:': {   // a strum: down on the beat, up between (higher strings only), string by string
         // down on the beat (and on the eighth between, in sixteenths); up on the swung or sixteenth off-beat
-        const up = o.div === 3 ? o.sub !== 0 : (o.k ?? 0) % 2 === 1, p = clean();
+        const up = stroke(`G|${o.vol}|${o.pan}`, o, at, len), p = clean();
         let ns = [ms[0] - 12, ...ms];
         if (up) ns = ns.slice(2).reverse();
         const gap = (lvl > 0.9 ? 0.008 : 0.013) * (0.85 + rnd() * 0.3), short = len != null && len < 0.15;
@@ -225,7 +281,7 @@ export async function createStudio(S, options = {}, seed = 7) {
       }
       case 'N:': case 'R:': {   // a single-note line: slides, hammer-ons, bends and vibrato
         const p = kind === 'R:' ? part(key('lead'), () => amp('lead', o.vol, o.pan, o.verb)) : clean();
-        const m = ms[0], last = p.last, legato = last && last.end >= at - 0.02 && at - last.start < 3, step = last ? m - last.m : 0;
+        const m = ms[0] + (kind === 'R:' ? leadShift : 0), last = p.last, legato = last && last.end >= at - 0.02 && at - last.start < 3, step = last ? m - last.m : 0;
         const dur = Math.max(0.08, (len ?? 0.5) - 0.01), t0 = at + jit(5);
         const smp = pick('guitar', m, gLayer(lvl, kind === 'R:')); if (!smp) return;
         let glide = null, off = 0, a = 0;
@@ -309,6 +365,11 @@ export async function createStudio(S, options = {}, seed = 7) {
   }
 
   return {
+    // every sound the song uses (track ids such as 'R:880'), before it plays
+    prepare(ids) {
+      const top = Math.max(-Infinity, ...ids.filter((id) => id.startsWith('R:')).map((id) => midiOf(+id.slice(2).split(',')[0])));
+      leadShift = top > 86.5 ? -12 : 0;
+    },
     takes: (kind) => !!INST_OF[kind] && !(kind === 'B:' && opt.oldBass),
     // every file the studio pass may use for these kinds of sound, to load before the render
     urls(kinds) {
