@@ -157,3 +157,7 @@ that (keep it), but he wants a more realistic version, even if it is slower to m
   with no errors and nothing clipping.
 - **Three weakest now:** still not heard by ear, only measured; the cabinet is a made-up curve, not
   a recorded cabinet; sax slurs reuse the middle of a tongued note, which is close but not a real slur.
+- Later the same day: "Clocking In", an original fast big-band swing blues (Sam asked for a cover
+  of a film theme as the ultimate test; a cover would copy a copyrighted tune, so this is a new piece
+  in the general big-band style instead). Four-part sax section, brass answers, four-to-the-bar
+  guitar, walking bass, sax solo over brass backgrounds. Tracks per pattern raised to 64.

@@ -111,7 +111,7 @@ export async function createStudio(S, seed = 7) {
   function horn(vol, pan, verb, kind) {
     const input = gain(1), comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
-    chain(input, biq('highpass', kind === 'sax' ? 110 : 80), comp, biq('peaking', kind === 'sax' ? 2800 : 3200, 0.9, 2), gain(kind === 'sax' ? 0.5 : 1.1)).connect(S.strip(vol, pan, verb));
+    chain(input, biq('highpass', kind === 'sax' ? 110 : 80), comp, biq('peaking', kind === 'sax' ? 2800 : 3200, 0.9, 2), gain(kind === 'sax' ? 0.5 : 0.8)).connect(S.strip(vol, pan, verb));
     return { input };
   }
 
@@ -119,8 +119,9 @@ export async function createStudio(S, seed = 7) {
   // at: start; dur: held for; rel: release; off: start this far into the recording (past the attack,
   // for a slur); a: fade in; det: cents; glide: [cents to start from, seconds]; vib: [cents, rate,
   // delay, under the note?]; swell: long notes grow; mute: palm mute; g: level
-  function note(dest, smp, at, { dur = 1, rel = 0.08, off = 0, a = 0, det = 0, glide = null, vib = null, swell = false, mute = false, g = 1 } = {}) {
+  function note(dest, smp, at0, { dur = 1, rel = 0.08, off = 0, a = 0, det = 0, glide = null, vib = null, swell = false, mute = false, g = 1 } = {}) {
     const b = S.buffer(smp.url); if (!b) return;
+    const at = Math.max(ctx.currentTime, at0);
     const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = smp.rate;
     const start = S.onset(b) + off, whole = (b.duration - start) / smp.rate;
     const end = at + Math.min(dur, Math.max(0.03, whole - rel));
@@ -147,6 +148,7 @@ export async function createStudio(S, seed = 7) {
     s.start(at, start); s.stop(end + rel + 0.05);
   }
   function noiseHit(dest, at, { f = 1800, q = 0.8, peak = 0.02, a = 0.05, d = 0.15 } = {}) {
+    at = Math.max(ctx.currentTime, at);   // never before now (a breath before the first note of a song)
     const s = ctx.createBufferSource(); s.buffer = noiseBuf;
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + a); g.gain.exponentialRampToValueAtTime(0.0001, at + a + d);
     chain(s, biq('bandpass', f, q), g).connect(dest); s.start(at, rnd() * 0.5); s.stop(at + a + d + 0.05);
@@ -174,7 +176,8 @@ export async function createStudio(S, seed = 7) {
         return;
       }
       case 'G:': {   // a strum: down on the beat, up between (higher strings only), string by string
-        const up = (o.k ?? 0) % 2 === 1, p = clean();
+        // down on the beat (and on the eighth between, in sixteenths); up on the swung or sixteenth off-beat
+        const up = o.div === 3 ? o.sub !== 0 : (o.k ?? 0) % 2 === 1, p = clean();
         let ns = [ms[0] - 12, ...ms];
         if (up) ns = ns.slice(2).reverse();
         const gap = (lvl > 0.9 ? 0.008 : 0.013) * (0.85 + rnd() * 0.3), short = len != null && len < 0.15;

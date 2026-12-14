@@ -120,7 +120,7 @@ const divOf = (sig) => (/swing/.test(sig) ? 3 : 4);
 const midiSig = (sig) => { const [nu, de] = sig.split(' ')[0].split('/').map(Number); return [nu, de]; };
 
 export const LETTERS = 'ABCDEFGHIJKLMNOP';
-const NS = LETTERS.length, MAX_TRACKS = 32, MAX_SECS = 24;
+const NS = LETTERS.length, MAX_TRACKS = 64, MAX_SECS = 24;
 const clamp = (v, a, b, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(b, Math.max(a, +v)) : d);
 const T = (id, s = '', o = {}) => {
   const c = s.replace(/ /g, '');
@@ -332,7 +332,7 @@ function hitStep(S, P, k, at, sl) {
   for (const t of live) {
     const v = t.steps[k];
     if (!v) continue;
-    const o = { at, gain: t.vol * (v === 2 ? 1 : 0.62), vol: t.vol, pan: t.pan, pitch: t.pitch, verb: t.verb, k };
+    const div = divOf(P.sig), o = { at, gain: t.vol * (v === 2 ? 1 : 0.62), vol: t.vol, pan: t.pan, pitch: t.pitch, verb: t.verb, k, sub: k % div, div };
     const kind = t.id.slice(0, 2);
     if (HELD.includes(kind) || kind === 'T:') { let e = k + 1; while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++; o.len = (e - k) * sl; }
     if (PICKED.includes(kind)) { let c = 0; for (let x = 0; x < k; x++) if (t.steps[x]) c++; o.idx = c; }

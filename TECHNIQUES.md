@@ -244,6 +244,12 @@ guitar (`G: g: N: C: D: R:`), sax (`S:`) and brass (`T:`) note.
   under the note after 0.28 s, a scoop after a leap, long notes swell, timing 4 ms late ±7 ms.
 - Brass: each chord note its own trumpet (Bb3 and up) or trombone, ±8 ms and ±6 cents; notes of
   0.55 s or more use the held recordings. `T:` steps now get a length (`len`) in `hitStep`.
+- Strums in swing time: down on the beat, up on the swung off-beat (`hitStep` passes `sub`, the step
+  within the beat, and `div`), so four-to-the-bar rhythm guitar is all down-strokes.
+- "Clocking In" (big band, an original swing blues) tests it hardest: `harmonise()` in songs.js
+  turns one written sax line into four (the lead, the next two chord tones below it, and the lead an
+  octave down), each its own player with its own pan, so each gets its own legato and breath. Up to
+  64 tracks a pattern now (four saxes playing several notes each made 55).
 - One seeded random generator, so a render is the same every time. A whole song renders in about
   20 s here. Studio MP3s in `share/songs/studio/`. Levels matched to the live sounds by measuring each
   sound alone in both versions (the first pass had the sax 9 dB and the strum 7 dB too loud).

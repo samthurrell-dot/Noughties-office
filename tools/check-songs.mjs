@@ -14,7 +14,7 @@ for (const s of SONG_BOOK) {
   let secs = 0;
   sg.slots.forEach((p) => {
     const n = SIGLEN[p.sig]; if (!n) probs.push(`${p.name}: unknown sig ${p.sig}`);
-    if (p.tracks.length > 32) probs.push(`${p.name}: ${p.tracks.length} tracks`);
+    if (p.tracks.length > 64) probs.push(`${p.name}: ${p.tracks.length} tracks`);
     const ids = new Set();
     for (const t of p.tracks) {
       if (t.steps.length !== n) probs.push(`${p.name}: ${t.id.slice(0, 24)} has ${t.steps.length} steps, wants ${n}`);

@@ -478,6 +478,90 @@ function lydian() {
   ]);
 }
 
+// ---------------------------------------------------------------------------------------------
+// A sax section from one written line: under each note of the lead, the next chord tones down
+// (root, 3rd, 5th or 6th, 7th of the chord sounding at that step), close together, and the lead again
+// an octave down: the four-saxes-in-close-harmony sound of a swing band. Returns four lines of tokens.
+const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const nameOf = (m) => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+function harmonise(lead, chords) {
+  const notes = []; let k = 0;
+  for (const raw of lead.trim().split(/\s+/)) {
+    if (raw === '|') continue;
+    const m = /^(.*?)(?::(\d+))?$/.exec(raw), d = +m[2] || 1;
+    if (m[1] !== '.' && m[1] !== '-') notes.push({ k, d, m: noteMidi(m[1]) });
+    k += d;
+  }
+  const chordAt = (step) => { let t = 0; for (const [sym, n] of chords) { if (step < t + n) return sym; t += n; } return chords[chords.length - 1][0]; };
+  const pcsOf = (sym) => { const r = /^([A-G])(#|b)?(.*)$/.exec(sym), root = SEMI[r[1]] + (r[2] === '#' ? 1 : r[2] === 'b' ? -1 : 0);
+    return intervals(r[3].split('/')[0]).filter((i) => i < 12).map((i) => (root + i) % 12); };
+  const below = (pcs, top) => { for (let n = top - 2; n > top - 12; n--) if (pcs.includes(((n % 12) + 12) % 12)) return n; return top - 3; };
+  const lines = [[], [], [], []];
+  let at = 0;
+  const pad = (line, n) => { if (n > 0) line.push(`.:${n}`); };
+  for (const x of notes) {
+    const pcs = pcsOf(chordAt(x.k)), v2 = below(pcs, x.m), v3 = below(pcs, v2), v4 = x.m - 12 >= 49 ? x.m - 12 : x.m;
+    [x.m, v2, Math.max(49, v3), v4].forEach((m, i) => { pad(lines[i], x.k - at); lines[i].push(`${nameOf(m)}:${x.d}`); });
+    at = x.k + x.d;
+  }
+  lines.forEach((l) => pad(l, k - at));   // rest to the end of the pattern
+  return lines.map((l) => l.join(' '));
+}
+
+// ---------------------------------------------------------------------------------------------
+// BIG BAND · "Clocking In" · B-flat, swing at 220 bpm
+// An original riff blues for a swing band: four saxes in close harmony on the tune, trumpets and
+// trombones answering, rhythm guitar strumming every beat, walking bass, piano, a busy kit; a sax
+// solo over held brass, the tune again and a big last chord. Made to test the studio pass.
+function clockingIn() {
+  const SAX = [[0.1, 0.85], [-0.3, 0.62], [0.35, 0.6], [-0.12, 0.55]];   // pan and level of each player
+  const saxes = (lead, chords) => harmonise(lead, chords).map((l, i) => M('S:', l, { vol: SAX[i][1], pan: SAX[i][0], verb: 0.25 }));
+  const brass = (s, vol = 0.6) => M('T:', s, { vol, pan: 0.2, verb: 0.3 }, { rootless: true, low: 44 });
+  const walk = (s) => M('B:', s, { vol: 0.95 });
+  const pno = (s) => M('K:', s, { vol: 0.55, pan: -0.3, verb: 0.2 }, { rootless: true, low: 50 });
+  const four = (a, b) => M('G:', `${a}:3 x:3 x:3 x:3 ${b}:3 x:3 x:3 x:3`, { vol: 0.55, pan: -0.45, verb: 0.1 }, { low: 48 });   // a strum on every beat
+  const kit = (comp, crash, fill) => [D(RD, 'x..X.xx..X.x x..X.xx..X.x', { vol: 1, pan: 0.3 }), D(HP, '...x.....x.. ...x.....x..', { vol: 0.75 }),
+    D(KK, 'x..x..x..x.. x..x..x..x..', { vol: 0.32 }), D(SN, comp, { vol: 0.62 }), crash ? D(CR, 'X........... ............', { vol: 0.55 }) : [],
+    fill ? [D(T1, '............ ......xx....', { vol: 0.7, pan: L }), D(T3, '............ ........xxX.', { vol: 0.8, pan: Rt }), D(KK, '............ ...........X', { vol: 0.9 })] : []];
+  // the twelve bars as six two-bar pieces: chords (with how many steps each), walking bass, piano,
+  // guitar, the tune, the brass answers, the solo and the brass behind it
+  const C = [
+    { ch: [['Bb7', 12], ['Eb7', 12]], walk: 'Bb1:3 D2:3 F2:3 E2:3 Eb2:3 G2:3 Bb1:3 A1:3', pno: 'Bb13:5 x:7 .:2 Eb9:10', gtr: ['Bb7', 'Eb7'],
+      tune: '.:2 F4:1 Bb4:2 D5:1 F5:3 G5:2 F5:1 G5:3 F5:2 Eb5:1 Db5:3 .:3', hits: '.:20 Eb9:1 x:3',
+      solo: 'F4:2 G4:1 Ab4:2 A4:1 Bb4:2 D5:1 F5:2 Ab5:1 G5:2 Eb5:1 Db5:2 Bb4:1 G4:2 Bb4:1 Db5:3', bg: 'Bb7:12 Eb9:12', comp: '.....x...... .......x....' },
+    { ch: [['Bb7', 12], ['Fm7', 6], ['Bb7', 6]], walk: 'Bb1:3 C2:3 D2:3 F2:3 F2:3 Ab2:3 Bb2:3 D2:3', pno: 'Bb13:5 x:7 Fm9:5 Bb13:7', gtr: ['Bb7', 'Fm7'],
+      tune: '.:2 F4:1 Bb4:2 D5:1 F5:3 G5:2 F5:1 Ab5:2 F5:1 Eb5:2 D5:1 C5:2 Bb4:1 Ab4:3', hits: '.:5 Bb7#9:1 .:18',
+      solo: 'D5:3 .:2 F5:1 E5:2 F5:1 D5:3 C5:2 Ab4:1 F4:2 Eb4:1 D4:2 F4:1 Ab4:3', bg: 'Bb7:12 Fm9:6 Bb13:6', comp: '..x......x.. .....x....x.' },
+    { ch: [['Eb7', 12], ['Edim7', 12]], walk: 'Eb2:3 G2:3 Bb2:3 Db3:3 E2:3 G2:3 Db2:3 E2:3', pno: '.:2 Eb9:10 Edim7:5 x:7', gtr: ['Eb7', 'Edim7'],
+      tune: '.:2 Bb4:1 Eb5:2 G5:1 Bb5:3 Ab5:2 G5:1 Bb5:3 G5:2 E5:1 Db5:3 .:3', hits: '.:20 Edim7:1 x:3',
+      solo: 'G4:2 Bb4:1 Db5:2 Eb5:1 F5:2 G5:1 Bb5:3 G5:2 E5:1 Db5:2 Bb4:1 G4:3 E4:3', bg: 'Eb9:12 Edim7:12', comp: '.....x...... ..x.....x...' },
+    { ch: [['Bb7', 12], ['G7alt', 12]], walk: 'F2:3 D2:3 Bb1:3 D2:3 G1:3 B1:3 D2:3 Db2:3', pno: 'Bb13:5 x:7 G7alt:2 x:10', gtr: ['Bb7', 'G7'],
+      tune: 'F5:3 D5:2 Bb4:1 F5:2 D5:1 Bb4:3 Ab5:2 F5:1 Eb5:2 B4:1 Ab4:3 .:3', hits: '.:20 G7alt:1 x:3',
+      solo: 'F4:3 Bb4:2 D5:1 F5:2 D5:1 Bb4:3 Ab4:2 B4:1 Eb5:2 F5:1 Ab5:3 .:3', bg: 'Bb7:12 G7alt:12', comp: '........x... .....x..xxX.' },
+    { ch: [['Cm7', 12], ['F7', 12]], walk: 'C2:3 D2:3 Eb2:3 E2:3 F2:3 A2:3 C3:3 B2:3', pno: '.:2 Cm9:10 F13:5 x:7', gtr: ['Cm7', 'F7'],
+      tune: 'G4:2 C5:1 Eb5:2 G5:1 Bb5:3 A5:3 A5:3 F5:2 Eb5:1 C5:2 A4:1 F4:3', hits: '.:5 Cm9:1 .:12 F13:6',
+      solo: 'G5:2 F5:1 Eb5:2 D5:1 C5:2 Bb4:1 A4:2 C5:1 Eb5:2 F5:1 A5:3 F5:2 Eb5:1 C5:3', bg: 'Cm9:12 F13:12', comp: '..x..x...... .......x....' },
+    { ch: [['Bb7', 6], ['G7', 6], ['Cm7', 6], ['F7', 6]], walk: 'Bb2:3 Ab2:3 G2:3 B1:3 C2:3 Eb2:3 F2:3 A1:3', pno: 'Bb13:3 G7alt:9 Cm9:3 F13:9', gtr: ['Bb7', 'Cm7'],
+      tune: 'Bb4:2 D5:1 F5:3 F5:2 D5:1 B4:3 C5:3 Eb5:2 G5:1 A5:2 F5:1 Eb5:3', hits: '.:6 G7alt:1 .:11 F7#9:1 x:2 x:3',
+      solo: 'D5:2 F5:1 Bb5:3 B4:2 D5:1 F5:3 Eb5:2 G5:1 C5:3 A4:2 C5:1 Eb5:3', bg: 'Bb7:6 G7alt:6 Cm9:6 F13:6', comp: '..x..x..xX.x xx.x.xx.x.xX' },
+  ];
+  const pats = [];
+  C.forEach((c, i) => pats.push(P(`Tune ${i + 1}`, '4/4 swing two bars', kit(c.comp, i === 0, i === 5), walk(c.walk), pno(c.pno), four(...c.gtr), saxes(c.tune, c.ch), brass(c.hits, 0.7))));
+  C.forEach((c, i) => pats.push(P(`Solo ${i + 1}`, '4/4 swing two bars', kit(c.comp, i === 0, i === 5), walk(c.walk), pno(c.pno), four(...c.gtr),
+    M('S:', c.solo, { vol: 1.25, pan: 0, verb: 0.3 }), brass(c.bg, 0.3))));
+  pats.push(P('Intro 1', '4/4 swing two bars', D(KK, 'X....x...... ............', { vol: 0.9 }), D(CR, 'X....x...... ............', { vol: 0.6 }),
+    D(SN, '............ x.xx.xX.xx.X', { vol: 0.75 }), D(T2, '............ ......x.x...', { vol: 0.7 }), D(T3, '............ .........xx.', { vol: 0.8, pan: Rt }),
+    brass('Bb13:5 x:19', 0.8), walk('Bb1:5 Bb1:19'), pno('Bb13:5 x:19'), saxes('F5:5 F5:7 .:12', [['Bb7', 24]])));
+  pats.push(P('Intro 2', '4/4 swing two bars', kit('.....x...... ..x..x..xxXx', false, false), walk('Bb1:3 D2:3 F2:3 A2:3 G2:3 F2:3 Eb2:3 A1:3'), pno('Bb13:5 x:7 F13:5 x:7'), four('Bb7', 'F7'),
+    saxes('Bb4:3 C5:2 D5:1 F5:2 G5:1 Ab5:3 G5:2 F5:1 D5:2 Bb4:1 A4:3 F4:3', [['Bb7', 12], ['F7', 12]])));
+  pats.push(P('Last chord', '4/4 swing', D(KK, 'X...........', { vol: 0.9 }), D(CR, 'X...........', { vol: 0.7, verb: 0.4 }), D(SN, 'X..xxxxxxxxX', { vol: 0.55 }), D(T3, '...........X', { vol: 0.9 }),
+    walk('Bb1:12'), pno('Bb69:12'), M('T:', 'Bb69:12', { vol: 0.8, pan: 0.2, verb: 0.4 }, { low: 44 }), saxes('D5:12', [['Bb69', 12]])));
+  const T = (w) => [1, 2, 3, 4, 5, 6].map((i) => `${w} ${i}`);
+  return song(220, pats, [
+    ['Intro', ['Intro 1', 'Intro 2'], 1], ['Tune', T('Tune'), 2], ['Sax solo', T('Solo'), 1], ['Tune', T('Tune'), 1], ['End', ['Last chord'], 1],
+  ]);
+}
+
 export const SONG_BOOK = [
   { name: 'Cathedral of Gears', genre: 'Prog rock', make: cathedral, about: 'Organ, strings and a Moog-style lead; a riff in 7/8, a theme in 4/4, an organ solo in 11/8, and a half-time finale that ends in E major.' },
   { name: 'The Lantern Keeper', genre: 'Prog rock', make: lantern, about: 'Picked guitar in 6/8, a heavy section in 7/4, a synth solo in 5/4 over electric piano, then the opening tune with the whole band.' },
@@ -486,6 +570,7 @@ export const SONG_BOOK = [
   { name: 'Last Train Home', genre: 'J-rock', make: lastTrain, about: 'A fast anime-opening song at 180 bpm: guitar hook, half-time verse, building pre-chorus, "royal road" chorus, solo and a key change.' },
   { name: 'Summer Static', genre: 'J-rock', make: summer, about: 'City-pop chords with rock guitars: electric piano, funky bass, brass hits and a 7/8 bar before every chorus.' },
   { name: 'Seventeen Ways Home', genre: 'Complex jazz', make: seventeen, about: 'Fast swing through several keys: altered chords, tritone substitutes, walking bass, rootless piano, a sax solo and a drum break.' },
+  { name: 'Clocking In', genre: 'Big band', make: clockingIn, about: 'A fast swing blues for a full band: four saxes in close harmony, brass answering, rhythm guitar on every beat, a sax solo and a big last chord.' },
   { name: 'Lydian Clockwork', genre: 'Complex jazz', make: lydian, about: 'Modal jazz in 5/4 with stacked-fourth chords, a bridge in 7/8 and a jazz waltz in 3/4 at the same beat.' },
 ];
 // every chord name the songs use, so the drum pad can name a chord saved from an earlier visit
