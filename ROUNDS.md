@@ -197,3 +197,6 @@ and top; guitars and bass should have styles and tunings to fit each song.
   growl twangy; upright good, the electric under jazz still synthetic. He asked for each instrument on
   its own (in the mix the louder bass hid the guitars). Changed: pick less bright, muted louder, growl
   darker, bass about 2 dB lower. 15 solo clips added at the top of `listen.html`, all at one loudness.
+- Sam on the solo guitar clips: all still clearly synthetic (SA3 best; all downstrokes obvious);
+  tunings crushed and noisy; lead an octave too high; SC1 better than SC2; funk chops synthetic.
+  Started on real amp models (Neural Amp Modeler, GPL captures). Handover: `docs/handover-studio-sound.md`.

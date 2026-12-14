@@ -35,6 +35,9 @@ Last updated: 14 Dec 2026
 - [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
 
 ## In progress
+- Studio guitar realism (see `docs/handover-studio-sound.md`): Sam judged every guitar clip still synthetic.
+  Next: real amp models (Neural Amp Modeler captures, `tools/studio/namrun.py`, not yet working),
+  alternate picking, lead guitar an octave down, rewrite the Seven Wrong Doors riffs; then re-render.
 - (Sax picks applied: section C, solo alto 2 / tenor 3.)
 - Nothing half-done. `wip/room` is merged into `main`.
 
