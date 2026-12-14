@@ -22,17 +22,20 @@
 const BASE = 'sounds/studio/';
 let indexP = null;
 const getIndex = () => (indexP ||= fetch(BASE + 'index.json').then((r) => { if (!r.ok) throw new Error('studio index'); return r.json(); }));
-const INST_OF = { 'G:': ['guitar'], 'g:': ['guitar'], 'N:': ['guitar'], 'C:': ['guitar'], 'D:': ['guitar'], 'R:': ['guitar'], 'S:': ['sax'], 'X:': ['tenor'], 'T:': ['trumpet', 'trombone'] };
+const INST_OF = { 'B:': ['bass', 'upright'], 'G:': ['guitar'], 'g:': ['guitar'], 'N:': ['guitar'], 'C:': ['guitar'], 'D:': ['guitar'], 'R:': ['guitar'], 'S:': ['sax'], 'X:': ['tenor'], 'T:': ['trumpet', 'trombone'] };
 export const STUDIO_KINDS = Object.keys(INST_OF);
 // options, for listening tests and choices: alto: 'sax' (Weresax, dynamic mic) or 'saxc' (condenser
 // mic); tenor: 'tenor' (VCSL, plain, vibrato added) or 'tenorv' (VCSL with the player's own
 // vibrato); vib: 'all' (every sax player) or 'lead' (the first sax heard; section players play straight)
-const DEFAULTS = { alto: 'saxc', tenor: 'tenor', vib: 'lead' };
+const DEFAULTS = { alto: 'saxc', tenor: 'tenor', vib: 'lead', rig: {} };
+const RIG = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' };
+const LOWEST = { standard: 28, dropD: 26, five: 23 };   // the bass's lowest note (MIDI): E1, D1, B0
+const G_LOWEST = { standard: 40, dropD: 38, dropC: 36 };   // the guitar's: E2, D2, C2
 const midiOf = (f) => 69 + 12 * Math.log2(f / 440);
 
 export async function createStudio(S, options = {}, seed = 7) {
-  const ctx = S.ctx, idx = await getIndex(), opt = { ...DEFAULTS, ...options };
-  const libOf = (kind) => (kind === 'S:' ? [opt.alto] : kind === 'X:' ? [opt.tenor] : INST_OF[kind] || []);
+  const ctx = S.ctx, idx = await getIndex(), opt = { ...DEFAULTS, ...options }, rig = { ...RIG, ...(opt.rig || {}) };
+  const libOf = (kind) => (kind === 'S:' ? [opt.alto] : kind === 'X:' ? [opt.tenor] : kind === 'B:' ? [rig.bassStyle === 'upright' ? 'upright' : 'bass'] : INST_OF[kind] || []);
   let saxParts = 0;
   // the recordings: note -> layer -> takes; release noises by note; other noises by name
   const lib = {};
@@ -97,14 +100,25 @@ export async function createStudio(S, options = {}, seed = 7) {
   // lead: more gain, more middle, and a delay
   function amp(style, vol, pan, verb) {
     const input = gain(1);
-    const set = { clean: { hp: 70, pre: 1.2, k1: 1.4, k2: 0, lo: 1, mid: [500, 0], hi: [2200, 1], post: 0.9 },
-      crunch: { hp: 130, pre: 2.2, k1: 9, k2: 2.5, lo: 2, mid: [450, -4], hi: [2000, 2], post: 0.34 },
+    // the song's amp (rig.guitarAmp) sets the clean and rhythm sounds; leads keep their own voice
+    const A = rig.guitarAmp;
+    const cleanSet = { clean: { hp: 90, pre: 1.3, k1: 1.6, k2: 0, lo: 0, mid: [500, -1], hi: [2600, 3], post: 0.42, comp: true },
+      funk: { hp: 160, pre: 1.4, k1: 1.8, k2: 0, lo: -3, mid: [1400, 4], hi: [3000, 2], post: 0.6, comp: true },
+      jazz: { hp: 70, pre: 1.1, k1: 1.3, k2: 0, lo: 2, mid: [600, 1], hi: [2200, -6], post: 1.0, lp: 2600 },
+      british: { hp: 70, pre: 1.2, k1: 1.4, k2: 0, lo: 1, mid: [500, 0], hi: [2200, 1], post: 0.9 },
+      highgain: { hp: 80, pre: 1.2, k1: 1.5, k2: 0, lo: 0, mid: [500, 0], hi: [2400, 2], post: 0.9 } }[A];
+    const set = { clean: cleanSet,
+      crunch: A === 'highgain' ? { hp: 140, pre: 2.6, k1: 14, k2: 3, lo: 3, mid: [450, -5], hi: [2200, 2], post: 0.4 }
+        : A === 'british' ? { hp: 110, pre: 2.0, k1: 7, k2: 2, lo: 1, mid: [700, 2], hi: [1900, 2], post: 0.36 }
+        : { hp: 130, pre: 2.2, k1: 9, k2: 2.5, lo: 2, mid: [450, -4], hi: [2000, 2], post: 0.34 },
       lead: { hp: 220, pre: 2.6, k1: 16, k2: 3, lo: 0, mid: [800, 3], hi: [1800, 3], post: 0.21 } }[style];
     const nodes = [input, biq('highpass', set.hp), gain(set.pre)];
     if (style !== 'clean') nodes.push(biq('peaking', 720, 0.8, 5));   // the mid push of a drive pedal in front
     nodes.push(shaper(set.k1));
     if (set.k2) nodes.push(biq('lowpass', 6500), shaper(set.k2, 0.05));
-    nodes.push(biq('lowshelf', 140, 0.7, set.lo), biq('peaking', set.mid[0], 0.8, set.mid[1]), biq('peaking', set.hi[0], 1, set.hi[1]), cab(), biq('highpass', 75), biq('lowpass', 9500), gain(set.post));
+    nodes.push(biq('lowshelf', 140, 0.7, set.lo), biq('peaking', set.mid[0], 0.8, set.mid[1]), biq('peaking', set.hi[0], 1, set.hi[1]), cab(), biq('highpass', 75), biq('lowpass', set.lp || 9500));
+    if (set.comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -24; c.ratio.value = 4; c.attack.value = 0.004; c.release.value = 0.12; nodes.push(c, gain(1.0)); }   // a squashed clean, as funk and math rock players use
+    nodes.push(gain(set.post));
     const end = chain(...nodes), out = S.strip(vol, pan, verb);
     end.connect(out);
     if (style === 'lead') {   // a dotted-eighth-ish echo, darker each time round
@@ -168,12 +182,16 @@ export async function createStudio(S, options = {}, seed = 7) {
   const gLayer = (lvl, hard) => (lvl > 0.95 ? (hard ? ['f', 'mf'] : ['mf', 'f']) : lvl > 0.7 ? ['mf', 'mp'] : lvl > 0.5 ? ['mp', 'p'] : ['p', 'mp']);
 
   // ---- each kind of sound
-  function guitar(kind, ms, o, at, lvl, len) {
+  function guitar(kind, ms0, o, at, lvl, len) {
+    let ms = ms0;
     const key = (style) => `${style}|${o.vol}|${o.pan}|${o.verb}`;
     const clean = () => part(key('clean'), () => amp('clean', o.vol * 1.0, o.pan, o.verb));
     switch (kind) {
       case 'D:': {   // rhythm: two takes, hard left and right, every note of the chord into one amp
-        const palm = len != null && len < 0.17;
+        const palm = len != null && len < 0.17, low = G_LOWEST[rig.guitarTuning] || 40;
+        // a power chord (root, fifth, octave) sits as low as the tuning allows, as a player would play it
+        if (ms.length === 3 && Math.round(ms[1] - ms[0]) === 7 && Math.round(ms[2] - ms[0]) === 12) { let r = ms[0]; while (r - 12 >= low - 0.01) r -= 12; while (r < low - 0.01) r += 12; ms = [r, r + 7, r + 12]; }
+        else ms = ms.map((m) => (m < low - 0.01 ? m + 12 : m));
         for (const side of [-0.8, 0.8]) {
           const p = part(key('crunch' + side), () => amp('crunch', o.vol * 0.8, side, o.verb));
           const t0 = at + (side > 0 ? 0.009 : 0) + jit(4);
@@ -233,6 +251,49 @@ export async function createStudio(S, options = {}, seed = 7) {
     });
     p.last = { start: t0, end: t0 + dur, m };
   }
+  // ---- the bass: Growlybass (a Jazz bass, direct) or Meatbass (a double bass, plucked), through a
+  // bass rig: a compressor, then the tone for the style. Fuller lows, a dip in the middle where a bass
+  // honks, and the top rolled off, the way a bass sits in a band. Notes lower than the tuning's
+  // lowest string go up an octave.
+  function bassRig(vol, pan, verb) {
+    const st = rig.bassStyle, input = gain(1), out = S.strip(vol, pan, Math.min(verb, 0.08));
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = st === 'upright' ? -20 : -24; comp.ratio.value = st === 'pick' ? 5 : 4; comp.attack.value = st === 'pick' ? 0.003 : 0.012; comp.release.value = 0.15;
+    const eq = {
+      finger: [['lowshelf', 90, 0.7, 6], ['peaking', 220, 1, 1.5], ['peaking', 750, 0.9, -5], ['peaking', 2300, 1, -4], ['lowpass', 2200, 0.6]],
+      pick: [['lowshelf', 90, 0.7, 5], ['peaking', 650, 0.9, -4], ['peaking', 1800, 1.2, 2], ['lowpass', 4800, 0.6]],
+      muted: [['lowshelf', 100, 0.7, 7], ['peaking', 700, 0.9, -5], ['lowpass', 1100, 0.7]],
+      growl: [['lowshelf', 90, 0.7, 6], ['peaking', 750, 0.9, -5], ['lowpass', 2000, 0.6]],
+      upright: [['highpass', 35, 0.7], ['lowshelf', 85, 0.7, 4], ['peaking', 280, 1, 2], ['peaking', 1000, 0.9, -4], ['lowpass', 3200, 0.6]],
+    }[st];
+    const nodes = [input, biq('highpass', 30, 0.7), comp, ...eq.map(([t, f, q, g = 0]) => biq(t, f, q, g)), gain(st === 'upright' ? 0.42 : st === 'growl' ? 0.9 : 1.35)];
+    chain(...nodes).connect(out);
+    if (st === 'growl') {   // the driven top half, blended over the clean low end
+      const top = [biq('highpass', 280, 0.7), gain(2.5), shaper(6, 0.08), biq('peaking', 1200, 1, 3), biq('lowpass', 3500, 0.7), cab(), gain(0.22)];
+      comp.connect(top[0]); chain(...top).connect(out);
+    }
+    return { input };
+  }
+  function bass(ms, o, at, lvl, len) {
+    const st = rig.bassStyle, up = st === 'upright', inst = up ? 'upright' : 'bass';
+    const p = part(`bass|${o.vol}|${o.pan}|${o.verb}`, () => bassRig(o.vol, o.pan, o.verb));
+    let m = ms[0]; const low = LOWEST[rig.bassTuning] || 28; while (m < low - 0.01) m += 12;
+    const muted = st === 'muted', dur = Math.max(0.06, (len ?? 0.5) - 0.012), t0 = at + jit(4);
+    const v = lvl * (0.93 + rnd() * 0.14);
+    const layers = up ? (v > 0.9 ? ['v4', 'v3'] : v > 0.75 ? ['v3', 'v2'] : v > 0.55 ? ['v2', 'v1'] : ['v1', 'v2'])
+      : muted ? ['st', 'p'] : (v > 0.92 ? (st === 'pick' ? ['ff', 'f'] : ['f', 'ff']) : v > 0.7 ? ['f', 'p'] : v > 0.5 ? ['p', 'pp'] : ['pp', 'p']);
+    const smp = pick(inst, m, layers); if (!smp) return;
+    note(p.input, smp, t0, { dur: muted ? Math.min(dur, 0.22) : dur, rel: up ? 0.12 : 0.06, mute: muted, det: cents(3), g: up ? 1 : 0.95 });
+    // the finger lifting off the string (electric), or the wood of the double bass now and then
+    if (!up && !muted && dur > 0.22 && lib.bass.rel.size) relNoise2(p.input, m, t0 + dur, 0.3);
+    if (up && rnd() < 0.25 && lib.upright.noise) { const ks = Object.keys(lib.upright.noise).filter((k) => k.startsWith('perc')); if (ks.length) { const k = ks[rnd() * ks.length | 0]; note(p.input, { url: url('upright', take(lib.upright.noise[k], k)), rate: 1 }, t0, { dur: 0.3, rel: 0.1, g: 0.25 }); } }
+  }
+  function relNoise2(dest, m, at, g) {
+    const L = lib.bass; let best = null;
+    for (const n of L.rel.keys()) if (best == null || Math.abs(n - m) < Math.abs(best - m)) best = n;
+    if (best == null) return;
+    note(dest, { url: url('bass', take(L.rel.get(best), 'brel' + best)), rate: 2 ** ((m - best) / 12) }, at, { dur: 0.5, rel: 0.1, g });
+  }
   function brass(ms, o, at, lvl, len) {
     const p = part(`brass|${o.vol}|${o.pan}|${o.verb}`, () => horn(o.vol, o.pan, o.verb, 'brass'));
     const long = len != null && len >= 0.55;
@@ -244,7 +305,7 @@ export async function createStudio(S, options = {}, seed = 7) {
   }
 
   return {
-    takes: (kind) => !!INST_OF[kind],
+    takes: (kind) => !!INST_OF[kind] && !(kind === 'B:' && opt.oldBass),
     // every file the studio pass may use for these kinds of sound, to load before the render
     urls(kinds) {
       const out = new Set([BASE + 'ir/cab-4x12.wav']);
@@ -256,6 +317,7 @@ export async function createStudio(S, options = {}, seed = 7) {
       const ms = fs.map(midiOf), lvl = o.vol ? Math.min(1, o.gain / o.vol) : 1, at = o.at ?? ctx.currentTime;
       if (kind === 'S:' || kind === 'X:') sax(kind, ms, o, at, lvl, o.len);
       else if (kind === 'T:') brass(ms, o, at, lvl, o.len);
+      else if (kind === 'B:') bass(ms, o, at, lvl, o.len);
       else guitar(kind, ms, o, at, lvl, o.len);
     },
   };

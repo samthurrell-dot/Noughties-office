@@ -184,3 +184,12 @@ close together, all with the same vibrato, is close to how a harmonica sounds). 
   and its sax solo (now tenor), Lydian Clockwork on tenor, Seventeen Ways Home and Neon Rain (real
   band) on the condenser alto. Tenor recordings lifted about 4 dB to sit with the altos. Studio and
   live MP3s of those songs rendered again.
+
+## Round 12: real basses, and a rig per song (14 Dec 2026)
+Sam (a bassist): the bass now stands out as artificial, lacking low end and too strong in the middle
+and top; guitars and bass should have styles and tunings to fit each song.
+- **What changed:** Growlybass and Meatbass in `sounds/studio/`; a bass rig in the studio pass; the
+  rig per song (bass style and tuning, guitar amp and tuning) with choices on the pad; `listen.html`
+  with 13 clips (bass style, upright vs electric, guitar tuning, guitar amp).
+- **Waiting on:** Sam's picks; then the studio MP3s get rendered again.
+- **Weakest:** no slap (no free slap recordings found); bass slides and hammer-ons not done yet.

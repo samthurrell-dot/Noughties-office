@@ -253,6 +253,15 @@ guitar (`G: g: N: C: D: R:`), sax (`S:`) and brass (`T:`) note.
 - Saxes (round 11, from Sam's listening test): altos use Weresax's condenser takes, tenors (`X:`)
   VCSL's plain tenor with vibrato added; only the first sax part heard in a song gets vibrato (section
   players play straight). Big-band section: two altos over two tenors, "drop 2" voicing.
+- Bass (round 12): Growlybass (a Jazz bass, direct; its file names are written an octave above how
+  a bass sounds) or Meatbass (double bass, plucked) through a bass rig: compressor, then per style
+  more lows, a dip around 700-750 Hz, the top rolled off (Sam, a bassist: the old bass lacked low end
+  and was too strong in the middle and top). Styles: fingers, pick, muted (the library's muted notes),
+  growl (a driven copy of the upper half blended in), upright. Release noises after held notes.
+- The rig (round 12): each song sets bass style and tuning, guitar amp and tuning (`state.rig`, saved;
+  four choices under the song on the pad). Tuning sets the lowest string: lower notes go up an octave,
+  and drive-guitar power chords sit as low as the tuning allows. Guitar amps: British crunch, high
+  gain, bright clean and funk clean (both compressed), jazz (warm, top rolled off).
 - One seeded random generator, so a render is the same every time. A whole song renders in about
   20 s here. Studio MP3s in `share/songs/studio/`. Levels matched to the live sounds by measuring each
   sound alone in both versions (the first pass had the sax 9 dB and the strum 7 dB too loud).

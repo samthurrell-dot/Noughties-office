@@ -216,7 +216,7 @@ function neonRainBand() {
   ].map(([name, tracks]) => ({ name, sig: '4/4', tracks }));
   return { tempo: 116, swing: 0, slots, song: neonRain().song.map((x) => ({ ...x })) };
 }
-const SONGS = { 'Neon Rain (80s synthwave)': neonRain, 'Neon Rain (real band)': neonRainBand };
+const SONGS = { 'Neon Rain (80s synthwave)': neonRain, 'Neon Rain (real band)': () => ({ ...neonRainBand(), rig: { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'clean', guitarTuning: 'standard' } }) };
 for (const s of SONG_BOOK) SONGS[s.name] = s.make;
 // every song with its genre and a line about it, for the song library on the drum pad page
 export const SONG_LIST = [
@@ -234,6 +234,15 @@ function fixSlot(p) {
   return { name: typeof p?.name === 'string' ? p.name.slice(0, 20) : '', sig,
     tracks: (Array.isArray(p?.tracks) ? p.tracks : []).filter((t) => t && info(t.id) && Array.isArray(t.steps)).slice(0, MAX_TRACKS).map((t) => fixTrack(t, n)) };
 }
+// how the bass and guitar are played on the studio pass ("the rig"): each song sets one; you can change it
+export const RIG_CHOICES = {
+  bassStyle: { finger: 'Fingers', pick: 'Pick', muted: 'Muted', growl: 'Growl (driven)', upright: 'Upright (double bass)' },
+  bassTuning: { standard: 'Standard (E A D G)', dropD: 'Drop D', five: 'Five-string (low B)' },
+  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)' },
+  guitarTuning: { standard: 'Standard (E)', dropD: 'Drop D', dropC: 'Drop C' },
+};
+const RIG_DEFAULT = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' };
+const fixRig = (r) => Object.fromEntries(Object.keys(RIG_DEFAULT).map((k) => [k, r && RIG_CHOICES[k][r[k]] ? r[k] : RIG_DEFAULT[k]]));
 function fixSong(sg) {
   const out = (Array.isArray(sg) ? sg : []).filter((x) => x && Array.isArray(x.p)).slice(0, MAX_SECS)
     .map((x) => ({ name: typeof x.name === 'string' ? x.name.slice(0, 16) : '', p: x.p.map((s) => s | 0).filter((s) => s >= 0 && s < NS).slice(0, 8), n: clamp(x.n | 0, 1, 16, 1) }))
@@ -245,11 +254,11 @@ function loadState(read = true) {
   if (read) try { s = JSON.parse(localStorage.getItem(STORE)) || JSON.parse(localStorage.getItem(OLD)); } catch (e) { /* a fresh start */ }
   if (s && Array.isArray(s.slots)) {
     return { tempo: clamp(s.tempo, 60, 240, 112), swing: clamp(s.swing, 0, 100, 0), slot: clamp(s.slot | 0, 0, NS - 1, 0), padKit: PAD_KITS[s.padKit] ? s.padKit : 'synth',
-      keep: !!s.keep, mode: s.mode === 'song' ? 'song' : 'pattern', loop: s.loop !== false, title: typeof s.title === 'string' ? s.title.slice(0, 40) : '', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song) };
+      keep: !!s.keep, mode: s.mode === 'song' ? 'song' : 'pattern', loop: s.loop !== false, title: typeof s.title === 'string' ? s.title.slice(0, 40) : '', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song), rig: fixRig(s.rig) };
   }
   const st = PRESETS['Starter groove'], slots = Array.from({ length: NS }, () => fixSlot({}));
   slots[0] = fixSlot({ tracks: st.tracks() });
-  return { tempo: st.tempo, swing: st.swing, slot: 0, padKit: 'synth', keep: false, mode: 'pattern', loop: true, slots, song: fixSong() };
+  return { tempo: st.tempo, swing: st.swing, slot: 0, padKit: 'synth', keep: false, mode: 'pattern', loop: true, slots, song: fixSong(), rig: fixRig() };
 }
 
 // ---- playing a sound, and every hit of one step of a pattern, on a sound engine (the page's, or
@@ -540,7 +549,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
       const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), R = createSound({ ctx: off });
       const urls = new Set(), kinds = new Set();
       for (const s of bars) for (const t of state.slots[s].tracks) { kinds.add(t.id.slice(0, 2)); for (const u of urlsFor(t.id, t.pitch)) urls.add(u); }
-      if (studio) { R.studio = await createStudio(R, typeof studio === 'object' ? studio : {}); for (const u of R.studio.urls(kinds)) urls.add(u); }
+      if (studio) { R.studio = await createStudio(R, { rig: state.rig, ...(typeof studio === 'object' ? studio : {}) }); for (const u of R.studio.urls(kinds)) urls.add(u); }
       // tried twice: a busy server can refuse one of a burst of requests, and a file without it is a file missing a sound
       await Promise.all([...urls].map((u) => R.load(u).catch(() => R.load(u)).catch(() => {})).concat(R.ready()));
       // each bar's hits are added just before it, while the render waits: planning the whole song up
@@ -590,7 +599,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
       const was = !!timer; if (was) stop();
       undo = snapshot();
       const s = f();
-      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song), title: name.replace(' (80s synthwave)', '').replace(/ \((.*)\)/, ' - $1') });
+      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song), rig: fixRig(s.rig), title: name.replace(' (80s synthwave)', '').replace(/ \((.*)\)/, ' - $1') });
       state.slot = ps = state.song[0].p[0];
       save(); preload(); emit('change', 'engine');
       if (was) start(0);
@@ -648,6 +657,10 @@ export function mountDrums(body, m, S, opts) {
         </div>
         <div class="timeline"></div>
         <div class="secedit" hidden></div>
+        <div class="rig" title="How the bass and guitar are played on the studio version">
+          <span class="riglabel">Studio version:</span>${Object.entries({ bassStyle: 'Bass', bassTuning: 'Bass tuning', guitarAmp: 'Guitar amp', guitarTuning: 'Guitar tuning' }).map(([k, label]) =>
+            `<label>${label} <select class="rigsel" data-k="${k}">${Object.entries(RIG_CHOICES[k]).map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select></label>`).join('')}
+        </div>
       </div>
       <div class="seqhead">
         <span class="slots">Pattern ${LETTERS.split('').map((l, i) => `<button class="slot" data-s="${i}" aria-label="Pattern ${l}">${l}</button>`).join('')}</span>
@@ -737,6 +750,7 @@ export function mountDrums(body, m, S, opts) {
     $('.songbox').hidden = !on;
     $('.undo').hidden = !m.canUndo;
     if (!on) return;
+    body.querySelectorAll('.rigsel').forEach((x) => { x.value = state.rig[x.dataset.k]; });
     const sg = state.song;
     if (sel >= sg.length) sel = -1;
     $('.loop').checked = state.loop;
@@ -905,6 +919,7 @@ export function mountDrums(body, m, S, opts) {
     const a = document.createElement('a'); a.href = url; a.download = m.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.mid';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
   });
+  body.querySelectorAll('.rigsel').forEach((x) => x.addEventListener('change', () => { state.rig[x.dataset.k] = x.value; m.changed('rig'); }));
   body.querySelectorAll('.wav').forEach((btn) => btn.addEventListener('click', async (e) => {
     const b = e.currentTarget, studio = b.classList.contains('studio'), label = b.textContent; if (b.disabled) return;
     b.disabled = true; b.textContent = studio ? 'Recording in the studio…' : 'Making the file…';

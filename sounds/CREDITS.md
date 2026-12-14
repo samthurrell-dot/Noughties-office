@@ -40,3 +40,7 @@ All trimmed to their start, cut to a few seconds, levelled per instrument and sa
 - `saxc/`: **Weresax** alto again, its condenser-microphone takes (fuller than the dynamic ones). CC0.
 - `tenor/`, `tenorv/`: **VCSL** (Versilian Community Sample Library) tenor sax played by Brett, plain at
   two strengths and with the player's own vibrato. CC0. https://github.com/sgossner/VCSL
+- `bass/`: **Growlybass** by Karoryfer Samples, a Squier Jazz Bass recorded direct; four strengths, two
+  takes, muted notes, release noises, pick scrapes. CC0. https://github.com/sfzinstruments/karoryfer.growlybass
+- `upright/`: **Meatbass** by Karoryfer Samples, a 1958 double bass, plucked at four strengths, two
+  takes, with knocks. Open source, royalty free. https://github.com/sfzinstruments/karoryfer.meatbass

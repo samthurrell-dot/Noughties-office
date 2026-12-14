@@ -572,6 +572,18 @@ function clockingIn() {
   ]);
 }
 
+// each song's rig for the studio version: how its bass and guitar are played (changeable on the pad)
+const RIGS = {
+  'Cathedral of Gears': { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' },
+  'The Lantern Keeper': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' },
+  'Tapping on Glass': { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'clean', guitarTuning: 'standard' },
+  'Seven Wrong Doors': { bassStyle: 'growl', bassTuning: 'dropD', guitarAmp: 'highgain', guitarTuning: 'dropD' },
+  'Last Train Home': { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'highgain', guitarTuning: 'standard' },
+  'Summer Static': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'funk', guitarTuning: 'standard' },
+  'Seventeen Ways Home': { bassStyle: 'upright', bassTuning: 'standard', guitarAmp: 'jazz', guitarTuning: 'standard' },
+  'Lydian Clockwork': { bassStyle: 'upright', bassTuning: 'standard', guitarAmp: 'jazz', guitarTuning: 'standard' },
+  'Clocking In': { bassStyle: 'upright', bassTuning: 'standard', guitarAmp: 'jazz', guitarTuning: 'standard' },
+};
 export const SONG_BOOK = [
   { name: 'Cathedral of Gears', genre: 'Prog rock', make: cathedral, about: 'Organ, strings and a Moog-style lead; a riff in 7/8, a theme in 4/4, an organ solo in 11/8, and a half-time finale that ends in E major.' },
   { name: 'The Lantern Keeper', genre: 'Prog rock', make: lantern, about: 'Picked guitar in 6/8, a heavy section in 7/4, a synth solo in 5/4 over electric piano, then the opening tune with the whole band.' },
@@ -583,5 +595,6 @@ export const SONG_BOOK = [
   { name: 'Clocking In', genre: 'Big band', make: clockingIn, about: 'A fast swing blues for a full band: four saxes in close harmony, brass answering, rhythm guitar on every beat, a sax solo and a big last chord.' },
   { name: 'Lydian Clockwork', genre: 'Complex jazz', make: lydian, about: 'Modal jazz in 5/4 with stacked-fourth chords, a bridge in 7/8 and a jazz waltz in 3/4 at the same beat.' },
 ];
+for (const x of SONG_BOOK) { const make = x.make; x.rig = RIGS[x.name]; x.make = () => ({ ...make(), rig: RIGS[x.name] }); }
 // every chord name the songs use, so the drum pad can name a chord saved from an earlier visit
 export function buildLabels() { for (const s of SONG_BOOK) { try { s.make(); } catch (e) { /* named by its notes instead */ } } }
