@@ -1,0 +1,251 @@
+// src/os/studio.js
+// The studio pass: a slower, more lifelike render of guitar, sax and brass, used only when a song is
+// saved as a "studio" sound file. Playing live keeps the lighter sounds in drums.js (the early-2000s
+// Guitar Pro sound, kept on purpose).
+//
+// What makes it sound played rather than triggered:
+// - Bigger recordings (sounds/studio, all CC0): Emilyguitar recorded straight from the guitar at four
+//   strengths with release noises, Weresax alto sax at two strengths, VSCO 2 trumpet and trombone.
+//   Two or more takes of every note, used in turn; the strength of a step picks the recording.
+// - Guitar through an amp, as one instrument: every note of a part goes into the same amp (two
+//   clipping stages, tone controls, a 4x12 cabinet response), so a chord distorts as a chord does.
+//   Rhythm parts are played twice and panned hard left and right; strums go down on the beat and up
+//   between, string by string; short hits are palm-muted; leads slide, hammer on, bend into long
+//   notes and add vibrato, with a little delay behind them.
+// - Sax: joined notes are slurred (no new tongue attack), breath before a phrase, vibrato that grows
+//   on long notes and sits under the note, a scoop after a leap, long notes swell, timing a touch
+//   behind the beat and never exactly the same twice.
+// - Brass: each note of a chord is its own trumpet or trombone, a few milliseconds and cents apart;
+//   long notes use the held recordings.
+// Every random choice comes from one seeded generator, so a song renders the same every time.
+
+const BASE = 'sounds/studio/';
+let indexP = null;
+const getIndex = () => (indexP ||= fetch(BASE + 'index.json').then((r) => { if (!r.ok) throw new Error('studio index'); return r.json(); }));
+const INST_OF = { 'G:': ['guitar'], 'g:': ['guitar'], 'N:': ['guitar'], 'C:': ['guitar'], 'D:': ['guitar'], 'R:': ['guitar'], 'S:': ['sax'], 'T:': ['trumpet', 'trombone'] };
+export const STUDIO_KINDS = Object.keys(INST_OF);
+const midiOf = (f) => 69 + 12 * Math.log2(f / 440);
+
+export async function createStudio(S, seed = 7) {
+  const ctx = S.ctx, idx = await getIndex();
+  // the recordings: note -> layer -> takes; release noises by note; other noises by name
+  const lib = {};
+  for (const [inst, keys] of Object.entries(idx)) {
+    const L = (lib[inst] = { notes: new Map(), rel: new Map(), noise: {} });
+    for (const k of keys) {
+      const [a, b] = k.split('-');
+      if (!/^\d+$/.test(a)) { (L.noise[a] ||= []).push(k); continue; }
+      const m = +a;
+      if (b === 'rel') { if (!L.rel.has(m)) L.rel.set(m, []); L.rel.get(m).push(k); continue; }
+      if (!L.notes.has(m)) L.notes.set(m, {});
+      (L.notes.get(m)[b] ||= []).push(k);
+    }
+  }
+  const url = (inst, k) => `${BASE}${inst}/${k}.mp3`;
+  // a seeded random number generator (mulberry32)
+  let st = seed >>> 0;
+  const rnd = () => { st = (st + 0x6d2b79f5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const jit = (ms) => (rnd() * 2 - 1) * ms / 1000;   // seconds, up to ms either way
+  const cents = (c) => (rnd() * 2 - 1) * c;
+  const turns = new Map();
+  const take = (list, key) => { const n = (turns.get(key) || 0) + 1; turns.set(key, n); return list[n % list.length]; };
+  // the nearest recorded note with this layer (or the nearest layer it has), and how far to retune it
+  function pick(inst, m, layers) {
+    const L = lib[inst]; let best = null;
+    for (const [n, ls] of L.notes) {
+      const lay = layers.find((x) => ls[x]); if (!lay) continue;
+      const d = Math.abs(n - m) + (lay === layers[0] ? 0 : 0.25);
+      if (!best || d < best.d) best = { d, n, lay };
+    }
+    if (!best) return null;
+    const k = take(L.notes.get(best.n)[best.lay], `${inst}${best.n}${best.lay}`);
+    return { url: url(inst, k), rate: 2 ** ((m - best.n) / 12), n: best.n };
+  }
+  const noiseBuf = (() => { const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; return b; })();
+  const biq = (type, f, q = 0.7, g = 0) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.gain.value = g; return n; };
+  const gain = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const chain = (...ns) => { for (let i = 1; i < ns.length; i++) ns[i - 1].connect(ns[i].input || ns[i]); return ns[ns.length - 1]; };
+  // soft clipping, a little lopsided as valves are (that is what gives the even harmonics)
+  const curves = new Map();
+  function shaper(k, bias = 0.12) {
+    const key = `${k}/${bias}`;
+    if (!curves.has(key)) {
+      const c = new Float32Array(4096), off = Math.tanh(k * bias), top = Math.max(Math.abs(Math.tanh(k * (1 + bias)) - off), Math.abs(Math.tanh(k * (-1 + bias)) - off));
+      for (let i = 0; i < c.length; i++) { const x = i / 2047.5 - 1; c[i] = (Math.tanh(k * (x + bias)) - off) / top; }
+      curves.set(key, c);
+    }
+    const w = ctx.createWaveShaper(); w.curve = curves.get(key); w.oversample = '4x'; return w;
+  }
+  // the cabinet: the recorded-style response in sounds/studio/ir, at its own level (a browser's
+  // "normalize" turns a short response like this one down by nearly 30 dB)
+  const cab = () => {
+    const b = S.buffer(BASE + 'ir/cab-4x12.wav'); if (!b) return biq('lowpass', 4800);
+    const c = ctx.createConvolver(); c.normalize = false; c.buffer = b; const g = gain(4); c.connect(g);
+    return { connect: (n) => g.connect(n), input: c };
+  };
+
+  // ---- parts: one amp (or one player's channel) per track sound, level, pan and reverb
+  const parts = new Map();
+  function part(key, make) { if (!parts.has(key)) parts.set(key, { ...make(), last: null }); return parts.get(key); }
+  // a guitar amp. clean: barely breaking up; crunch: rhythm drive, tight lows, scooped mids;
+  // lead: more gain, more middle, and a delay
+  function amp(style, vol, pan, verb) {
+    const input = gain(1);
+    const set = { clean: { hp: 70, pre: 1.2, k1: 1.4, k2: 0, lo: 1, mid: [500, 0], hi: [2200, 1], post: 0.9 },
+      crunch: { hp: 130, pre: 2.2, k1: 9, k2: 2.5, lo: 2, mid: [450, -4], hi: [2000, 2], post: 0.34 },
+      lead: { hp: 220, pre: 2.6, k1: 16, k2: 3, lo: 0, mid: [800, 3], hi: [1800, 3], post: 0.21 } }[style];
+    const nodes = [input, biq('highpass', set.hp), gain(set.pre)];
+    if (style !== 'clean') nodes.push(biq('peaking', 720, 0.8, 5));   // the mid push of a drive pedal in front
+    nodes.push(shaper(set.k1));
+    if (set.k2) nodes.push(biq('lowpass', 6500), shaper(set.k2, 0.05));
+    nodes.push(biq('lowshelf', 140, 0.7, set.lo), biq('peaking', set.mid[0], 0.8, set.mid[1]), biq('peaking', set.hi[0], 1, set.hi[1]), cab(), biq('highpass', 75), biq('lowpass', 9500), gain(set.post));
+    const end = chain(...nodes), out = S.strip(vol, pan, verb);
+    end.connect(out);
+    if (style === 'lead') {   // a dotted-eighth-ish echo, darker each time round
+      const d = ctx.createDelay(1); d.delayTime.value = 0.33; const fb = gain(0.3), lp = biq('lowpass', 2600), wet = gain(0.22);
+      end.connect(d); d.connect(lp).connect(fb).connect(d); lp.connect(wet).connect(out);
+    }
+    return { input };
+  }
+  // a horn player's channel: a gentle compressor and a little air
+  function horn(vol, pan, verb, kind) {
+    const input = gain(1), comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
+    chain(input, biq('highpass', kind === 'sax' ? 110 : 80), comp, biq('peaking', kind === 'sax' ? 2800 : 3200, 0.9, 2), gain(kind === 'sax' ? 0.5 : 1.1)).connect(S.strip(vol, pan, verb));
+    return { input };
+  }
+
+  // ---- one recorded note into a part
+  // at: start; dur: held for; rel: release; off: start this far into the recording (past the attack,
+  // for a slur); a: fade in; det: cents; glide: [cents to start from, seconds]; vib: [cents, rate,
+  // delay, under the note?]; swell: long notes grow; mute: palm mute; g: level
+  function note(dest, smp, at, { dur = 1, rel = 0.08, off = 0, a = 0, det = 0, glide = null, vib = null, swell = false, mute = false, g = 1 } = {}) {
+    const b = S.buffer(smp.url); if (!b) return;
+    const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = smp.rate;
+    const start = S.onset(b) + off, whole = (b.duration - start) / smp.rate;
+    const end = at + Math.min(dur, Math.max(0.03, whole - rel));
+    s.detune.setValueAtTime(det + (glide ? glide[0] : 0), at);
+    if (glide) s.detune.setTargetAtTime(det, at + 0.005, glide[1] / 3);
+    if (vib && dur > vib[2] + 0.1) {
+      const lfo = ctx.createOscillator(), dp = gain(0); lfo.frequency.value = vib[1] * (0.94 + rnd() * 0.12);
+      dp.gain.setValueAtTime(0, at + vib[2]); dp.gain.linearRampToValueAtTime(vib[0], Math.min(end, at + vib[2] + 0.45));
+      lfo.connect(dp).connect(s.detune); lfo.start(at); lfo.stop(end + rel + 0.05);
+      // a guitar's vibrato only bends upward; a sax's sits under the note
+      const c = ctx.createConstantSource(); c.offset.setValueAtTime(0, at + vib[2]); c.offset.linearRampToValueAtTime(vib[3] ? -vib[0] * 0.5 : vib[0], Math.min(end, at + vib[2] + 0.45));
+      c.connect(s.detune); c.start(at); c.stop(end + rel + 0.05);
+    }
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(a ? 0.0001 : g, at);
+    if (a) env.gain.exponentialRampToValueAtTime(g, at + a);
+    if (swell && end - at > 0.6) { env.gain.setValueAtTime(g * 0.86, at + Math.max(a, 0.05)); env.gain.linearRampToValueAtTime(g * 1.08, at + (end - at) * 0.65); env.gain.linearRampToValueAtTime(g * 0.95, end); }
+    if (mute) { env.gain.setTargetAtTime(g * 0.18, at + 0.015, 0.06); }
+    if (env.gain.cancelAndHoldAtTime) env.gain.cancelAndHoldAtTime(end); else env.gain.setValueAtTime(mute ? g * 0.18 : g, end);   // hold wherever it has got to
+    env.gain.setTargetAtTime(0.0001, end, rel / 3);
+    let head = s;
+    if (mute) { const lp = biq('lowpass', 900, 0.9); s.connect(lp); head = lp; }
+    head.connect(env).connect(dest);
+    s.start(at, start); s.stop(end + rel + 0.05);
+  }
+  function noiseHit(dest, at, { f = 1800, q = 0.8, peak = 0.02, a = 0.05, d = 0.15 } = {}) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + a); g.gain.exponentialRampToValueAtTime(0.0001, at + a + d);
+    chain(s, biq('bandpass', f, q), g).connect(dest); s.start(at, rnd() * 0.5); s.stop(at + a + d + 0.05);
+  }
+  function relNoise(dest, m, at, g) {
+    const L = lib.guitar; let best = null;
+    for (const n of L.rel.keys()) if (best == null || Math.abs(n - m) < Math.abs(best - m)) best = n;
+    if (best == null) return;
+    note(dest, { url: url('guitar', take(L.rel.get(best), 'rel' + best)), rate: 1 }, at, { dur: 0.6, rel: 0.1, g });
+  }
+  const gLayer = (lvl, hard) => (lvl > 0.95 ? (hard ? ['f', 'mf'] : ['mf', 'f']) : lvl > 0.7 ? ['mf', 'mp'] : lvl > 0.5 ? ['mp', 'p'] : ['p', 'mp']);
+
+  // ---- each kind of sound
+  function guitar(kind, ms, o, at, lvl, len) {
+    const key = (style) => `${style}|${o.vol}|${o.pan}|${o.verb}`;
+    const clean = () => part(key('clean'), () => amp('clean', o.vol * 1.0, o.pan, o.verb));
+    switch (kind) {
+      case 'D:': {   // rhythm: two takes, hard left and right, every note of the chord into one amp
+        const palm = len != null && len < 0.17;
+        for (const side of [-0.8, 0.8]) {
+          const p = part(key('crunch' + side), () => amp('crunch', o.vol * 0.8, side, o.verb));
+          const t0 = at + (side > 0 ? 0.009 : 0) + jit(4);
+          ms.forEach((m, i) => { const smp = pick('guitar', m, palm ? ['mp', 'mf'] : gLayer(lvl, true)); if (smp) note(p.input, smp, t0 + i * 0.006 + jit(2), { dur: palm ? 0.13 : Math.max(0.1, (len ?? 0.6) - 0.02), rel: palm ? 0.04 : 0.06, mute: palm, det: cents(4), g: palm ? 0.9 : 1 }); });
+        }
+        return;
+      }
+      case 'G:': {   // a strum: down on the beat, up between (higher strings only), string by string
+        const up = (o.k ?? 0) % 2 === 1, p = clean();
+        let ns = [ms[0] - 12, ...ms];
+        if (up) ns = ns.slice(2).reverse();
+        const gap = (lvl > 0.9 ? 0.008 : 0.013) * (0.85 + rnd() * 0.3), short = len != null && len < 0.15;
+        ns.forEach((m, i) => { const smp = pick('guitar', m, gLayer(lvl * (up ? 0.8 : 1), false)); if (smp) note(p.input, smp, at + jit(3) + i * gap, { dur: Math.max(0.08, (len ?? 0.5) * 0.92), rel: short ? 0.03 : 0.08, mute: short, g: up ? 0.32 : 0.43 }); });
+        if (len && len > 0.3) relNoise(p.input, ms[0], at + len - 0.02, 0.25);
+        return;
+      }
+      case 'g:': {   // picking: one string a step, each left ringing under the next
+        const p = clean(), ns = [...ms, ms[0] + 12], m = ns[(o.idx || 0) % ns.length];
+        const smp = pick('guitar', m, gLayer(lvl * (0.9 + rnd() * 0.15), false)); if (smp) note(p.input, smp, at + jit(4), { dur: 0.9, rel: 0.35, g: 0.55 });
+        return;
+      }
+      case 'C:': {   // a chop: a fast muted down-strum
+        const p = clean();
+        ms.forEach((m, i) => { const smp = pick('guitar', m, gLayer(lvl, false)); if (smp) note(p.input, smp, at + jit(2) + i * 0.005, { dur: 0.07, rel: 0.03, mute: true, g: 1.1 }); });
+        if (lib.guitar.noise.muted1) note(p.input, { url: url('guitar', take(lib.guitar.noise.muted1, 'mute')), rate: 1 }, at, { dur: 0.1, rel: 0.05, g: 0.5 });
+        return;
+      }
+      case 'N:': case 'R:': {   // a single-note line: slides, hammer-ons, bends and vibrato
+        const p = kind === 'R:' ? part(key('lead'), () => amp('lead', o.vol, o.pan, o.verb)) : clean();
+        const m = ms[0], last = p.last, legato = last && last.end >= at - 0.02 && at - last.start < 3, step = last ? m - last.m : 0;
+        const dur = Math.max(0.08, (len ?? 0.5) - 0.01), t0 = at + jit(5);
+        const smp = pick('guitar', m, gLayer(lvl, kind === 'R:')); if (!smp) return;
+        let glide = null, off = 0, a = 0;
+        if (legato && Math.abs(step) <= 2) { glide = [-step * 100, 0.06]; off = 0.03; a = 0.012; }   // a slide
+        else if (legato && Math.abs(step) <= 5) { off = 0.025; a = 0.008; }   // a hammer-on or pull-off
+        else if (dur > 0.55 && rnd() < 0.4) glide = [-(rnd() < 0.5 ? 100 : 200), 0.14];   // bent up into the note
+        note(p.input, smp, t0, { dur, rel: 0.08, off, a, glide, vib: dur > 0.35 ? [kind === 'R:' ? 32 : 18, 5.6, 0.2, false] : null, g: kind === 'R:' ? 1 : 1.25 });
+        if (kind === 'N:' && dur > 0.3) relNoise(p.input, m, t0 + dur, 0.15);
+        p.last = { start: t0, end: t0 + dur, m };
+        return;
+      }
+    }
+  }
+  function sax(ms, o, at, lvl, len) {
+    const p = part(`sax|${o.vol}|${o.pan}|${o.verb}`, () => horn(o.vol, o.pan, o.verb, 'sax'));
+    const m = ms[0], last = p.last, legato = last && last.end >= at - 0.03, leap = last ? Math.abs(m - last.m) : 0;
+    const t0 = at + 0.004 + jit(7), dur = Math.max(0.09, (len ?? 0.5) - 0.015);
+    const smp = pick('sax', m, lvl * (0.92 + rnd() * 0.16) > 0.8 ? ['f', 'p'] : ['p', 'f']); if (!smp) return;
+    if (!legato && (!last || at - last.end > 0.2)) noiseHit(p.input, t0 - 0.11, { f: 1600 + rnd() * 600, peak: 0.012 * lvl, a: 0.08, d: 0.12 });   // a breath
+    note(p.input, smp, t0, {
+      dur, rel: 0.11, off: legato ? 0.07 : 0, a: legato ? 0.03 : 0.008, det: cents(6),
+      glide: legato ? [-(m - last.m) * 100 * 0.3, 0.03] : leap >= 5 ? [-70, 0.09] : null,
+      vib: dur > 0.45 ? [20, 5.1, 0.28, true] : null, swell: true, g: lvl < 0.7 ? 0.8 : 1,
+    });
+    p.last = { start: t0, end: t0 + dur, m };
+  }
+  function brass(ms, o, at, lvl, len) {
+    const p = part(`brass|${o.vol}|${o.pan}|${o.verb}`, () => horn(o.vol, o.pan, o.verb, 'brass'));
+    const long = len != null && len >= 0.55;
+    ms.forEach((m) => {
+      const inst = m >= 58 ? 'trumpet' : 'trombone';
+      const smp = pick(inst, m, long ? ['sus', 'v3', 'v4'] : lvl > 0.9 ? ['v3', 'v4', 'v2'] : ['v2', 'v1', 'v3']); if (!smp) return;
+      note(p.input, smp, at + jit(8), { dur: long ? len - 0.03 : 0.35, rel: long ? 0.15 : 0.12, a: long ? 0.025 : 0, det: cents(6), swell: long, g: inst === 'trombone' ? 0.85 : 0.75 });
+    });
+  }
+
+  return {
+    takes: (kind) => !!INST_OF[kind],
+    // every file the studio pass may use for these kinds of sound, to load before the render
+    urls(kinds) {
+      const out = new Set([BASE + 'ir/cab-4x12.wav']);
+      for (const k of kinds) for (const inst of INST_OF[k] || []) for (const key of idx[inst] || []) out.add(url(inst, key));
+      return [...out];
+    },
+    // fs: the notes in Hz, already at the register the sound plays in
+    play(kind, fs, o) {
+      const ms = fs.map(midiOf), lvl = o.vol ? Math.min(1, o.gain / o.vol) : 1, at = o.at ?? ctx.currentTime;
+      if (kind === 'S:') sax(ms, o, at, lvl, o.len);
+      else if (kind === 'T:') brass(ms, o, at, lvl, o.len);
+      else guitar(kind, ms, o, at, lvl, o.len);
+    },
+  };
+}

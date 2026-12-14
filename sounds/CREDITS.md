@@ -25,3 +25,15 @@ Downloaded 13 Dec 2026 with Sam's go-ahead. Files are unchanged apart from new n
   like are its five strengths, soft to hard.
 - `ir/emt140.wav`: EMT 140 plate reverb impulse response by Greg Hopkins (emt_140_medium_2), via oramics/sampled
   (IR/EMT140-Plate), licensed **Creative Commons Attribution**.
+
+## Studio pass (`sounds/studio/`, used only for "Studio version" renders) – 14 Dec 2026
+- `guitar/`: **Emilyguitar** by Karoryfer Samples (D. Smolken), an Epiphone guitar recorded direct.
+  CC0 (public domain). Notes at four strengths, two takes each, release noises, string-mute noise.
+  https://github.com/sfzinstruments/karoryfer.emilyguitar
+- `sax/`: **Weresax** by Karoryfer Samples, alto sax, dynamic mic, two strengths, two takes. CC0.
+  https://github.com/sfzinstruments/karoryfer.weresax
+- `trumpet/`, `trombone/`: **VSCO 2 Community Edition** by Versilian Studios (Sam Gossner), short notes
+  at three or four strengths and held notes. CC0. https://github.com/sgossner/VSCO-2-CE
+- `ir/cab-4x12.wav`: a guitar speaker cabinet response made in code for this repo (a 4x12-shaped
+  curve turned into a short filter); public domain.
+All trimmed to their start, cut to a few seconds, levelled per instrument and saved as mono MP3s.

@@ -28,6 +28,8 @@ Last updated: 14 Dec 2026
   32 tracks, more times (odd meters, swing, two-bar patterns), any chord as a sound, drive guitar,
   organ, electric piano. See ROUNDS.md.
 
+- [x] Round 9: studio pass for guitar, sax and brass (`src/os/studio.js`, `sounds/studio/`), studio MP3s.
+
 ## In progress
 - Nothing half-done. `wip/room` is merged into `main`.
 

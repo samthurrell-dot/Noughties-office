@@ -10,6 +10,7 @@
 
 import { createSound } from '../sound.js';
 import { SONG_BOOK, LABELS, buildLabels } from './songs.js';
+import { createStudio } from './studio.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WORDS = { hihat: 'Hi-hat', cowb: 'Cowbell', tamb: 'Tambourine', stick: 'Sidestick', conga: 'Conga', tom: 'Tom', bongo: 'Bongo', guiro: 'Guiro', cymbal: 'Cymbal' };
@@ -269,6 +270,8 @@ function sound(S, id, o = {}) {
     case 'E:': fs.forEach((f, i) => S.epiano(f, { dur: o.len ? Math.max(0.1, o.len - 0.02) : 1.2, ...base, at: o.at == null ? o.at : o.at + i * 0.003, gain: (o.gain ?? 1) * 0.6 })); return;
   }
   const kind = id.slice(0, 2);
+  // a studio render plays guitar, sax and brass on its own, fuller instruments (studio.js)
+  if (S.studio && S.studio.takes(kind)) { S.studio.play(kind, fs.map((f) => f * (REG[kind] || 1)), o); return; }
   if (BAND[kind]) { band(S, kind, fs, o, base); return; }
   if (id.includes('/')) {
     const url = sampleUrl(id, o);
@@ -329,9 +332,9 @@ function hitStep(S, P, k, at, sl) {
   for (const t of live) {
     const v = t.steps[k];
     if (!v) continue;
-    const o = { at, gain: t.vol * (v === 2 ? 1 : 0.62), vol: t.vol, pan: t.pan, pitch: t.pitch, verb: t.verb };
+    const o = { at, gain: t.vol * (v === 2 ? 1 : 0.62), vol: t.vol, pan: t.pan, pitch: t.pitch, verb: t.verb, k };
     const kind = t.id.slice(0, 2);
-    if (HELD.includes(kind)) { let e = k + 1; while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++; o.len = (e - k) * sl; }
+    if (HELD.includes(kind) || kind === 'T:') { let e = k + 1; while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++; o.len = (e - k) * sl; }
     if (PICKED.includes(kind)) { let c = 0; for (let x = 0; x < k; x++) if (t.steps[x]) c++; o.idx = c; }
     sound(S, t.id, o);
   }
@@ -522,13 +525,15 @@ export function createDrumMachine(S) {
       if (songOn()) { let b = 0; for (const x of state.song) { marks.push([b, x.name || 'Section']); b += x.n * x.p.length; } }
       return toMidi(state, bars, marks);
     },
-    async render() {
+    // studio: true plays guitar, sax and brass on the studio pass (studio.js): slower, more lifelike
+    async render({ studio = false } = {}) {
       const bars = barList();
       const rate = 44100;
       const secs = bars.reduce((a, s) => a + lenOf(state.slots[s].sig) * stepLen(state.slots[s]), 0) + 3;
       const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), R = createSound({ ctx: off });
-      const urls = new Set();
-      for (const s of bars) for (const t of state.slots[s].tracks) for (const u of urlsFor(t.id, t.pitch)) urls.add(u);
+      const urls = new Set(), kinds = new Set();
+      for (const s of bars) for (const t of state.slots[s].tracks) { kinds.add(t.id.slice(0, 2)); for (const u of urlsFor(t.id, t.pitch)) urls.add(u); }
+      if (studio) { R.studio = await createStudio(R); for (const u of R.studio.urls(kinds)) urls.add(u); }
       // tried twice: a busy server can refuse one of a burst of requests, and a file without it is a file missing a sound
       await Promise.all([...urls].map((u) => R.load(u).catch(() => R.load(u)).catch(() => {})).concat(R.ready()));
       // each bar's hits are added just before it, while the render waits: planning the whole song up
@@ -622,7 +627,7 @@ export function mountDrums(body, m, S, opts) {
         <button class="small play">Play</button>
         <label>Tempo <input class="tempo" type="range" min="60" max="240" step="1"><output class="tempo-v"></output></label>
         <label>Swing <input class="swing" type="range" min="0" max="100" step="1"><output class="swing-v"></output></label>
-        <button class="small wav" title="Save the song, or this pattern four times, as a WAV file">Save as a sound file</button>
+        <button class="small wav" title="Save the song, or this pattern four times, as a WAV file">Save as a sound file</button><button class="small wav studio" title="Slower: guitar through an amp, real sax and brass players, played rather than triggered">Studio version</button>
         <button class="small mid" title="Save the notes as a MIDI file, to open in a music program (a DAW) and play on its instruments">Save as MIDI</button>
       </div>
       <label class="keep"><input type="checkbox" role="switch" class="keepsw"><span class="sw" aria-hidden="true"></span><span><b>Keep playing when I leave</b>
@@ -893,16 +898,16 @@ export function mountDrums(body, m, S, opts) {
     const a = document.createElement('a'); a.href = url; a.download = m.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.mid';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
   });
-  $('.wav').addEventListener('click', async (e) => {
-    const b = e.currentTarget; if (b.disabled) return;
-    b.disabled = true; b.textContent = 'Making the file…';
+  body.querySelectorAll('.wav').forEach((btn) => btn.addEventListener('click', async (e) => {
+    const b = e.currentTarget, studio = b.classList.contains('studio'), label = b.textContent; if (b.disabled) return;
+    b.disabled = true; b.textContent = studio ? 'Recording in the studio…' : 'Making the file…';
     try {
-      const url = URL.createObjectURL(toWav(await m.render()));
-      const a = document.createElement('a'); a.href = url; a.download = m.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.wav';
+      const url = URL.createObjectURL(toWav(await m.render({ studio })));
+      const a = document.createElement('a'); a.href = url; a.download = m.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + (studio ? '-studio' : '') + '.wav';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (err) { console.error(err); }
-    b.disabled = false; b.textContent = 'Save as a sound file';
-  });
+    b.disabled = false; b.textContent = label;
+  }));
 
   function showNow(k, slot) {
     body.querySelectorAll('.step.now').forEach((s) => s.classList.remove('now'));

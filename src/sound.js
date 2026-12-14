@@ -144,6 +144,12 @@ export function createSound(opts = {}) {
   if (opts.ctx) init();
   return {
     get on() { return on; },
+    // for the studio pass (src/os/studio.js), which builds its own instruments: the audio context, a
+    // channel into the mix (level, pan, reverb send), a loaded recording, and where its sound starts
+    get ctx() { return ctx; },
+    strip: (gain, pan, verb) => strip(gain, pan, verb),
+    buffer: (url) => { const b = buffers.get(url); return b instanceof AudioBuffer ? b : null; },
+    onset,
     // the audio clock, for the sequencer to plan hits ahead (null until sound has been switched on)
     get time() { return ctx && on ? ctx.currentTime : null; },
     load,

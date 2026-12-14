@@ -146,3 +146,14 @@ prog rock, math rock, J-rock and complex jazz.
   clean recording pushed through a clipper, so it is a fair crunch rather than a real amp; held
   notes cannot be stopped early (a rest lets the last note ring on), so staccato lines rely on the
   next note.
+
+## Round 9: the studio pass (14 Dec 2026)
+Sam: the guitars and wind sound synthetic, like early-2000s Guitar Pro or a pixel-art game; good for
+that (keep it), but he wants a more realistic version, even if it is slower to make.
+- **What changed:** "Studio version" button on the drum pad; `src/os/studio.js`; 18 MB of CC0
+  recordings in `sounds/studio/`; studio MP3s of nine songs on the drum pad page.
+- **Checked:** each sound measured alone, live against studio, per section; spectrograms of the
+  guitar, sax, brass and lead alone (no clicks, notes end cleanly, echo tails); every song renders
+  with no errors and nothing clipping.
+- **Three weakest now:** still not heard by ear, only measured; the cabinet is a made-up curve, not
+  a recorded cabinet; sax slurs reuse the middle of a tongued note, which is close but not a real slur.

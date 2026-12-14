@@ -223,6 +223,31 @@ patch cable, videos, settings). Kept in localStorage.
   Levels set by soloing each kind of sound per section and measuring it against the mix (the first
   pass had the synth lead, organ and electric piano 12-17 dB too quiet, and the jazz ride 12 dB under).
 
+### The studio pass (round 9, `src/os/studio.js`)
+"Studio version" on the drum pad renders the song with guitar, sax and brass played by fuller
+instruments; playing live, and "Save as a sound file", keep the lighter sounds on purpose (they suit
+pixel-art games). `render({ studio: true })` builds `createStudio(R)`, and `sound()` hands it every
+guitar (`G: g: N: C: D: R:`), sax (`S:`) and brass (`T:`) note.
+- Recordings in `sounds/studio/` (18 MB, all CC0, `index.json` lists them as note-layer-take):
+  Emilyguitar direct (no amp) at four strengths, Weresax alto at two, VSCO 2 trumpet and trombone.
+  Takes are used in turn; the step's strength picks the layer. The libraries name octaves
+  differently: Weresax and VSCO are an octave low, so each was checked by measuring its pitch.
+- Guitar through an amp, one per part (track sound, level, pan, reverb): drive pedal mid push, two
+  lopsided tanh stages (4x oversampled), tone controls, a 4x12-shaped cabinet response (a ConvolverNode
+  with `normalize = false`: normalising a 1024-sample response turned it down by about 28 dB, so the
+  first render had almost no guitar), lead parts get a darkening echo. Rhythm (`D:`) is played twice,
+  hard left and right, 9 ms apart; hits under 0.17 s are palm-muted (low-passed, fast decay).
+  Strums go down on even steps and up on odd ones (top strings only, softer), 8-13 ms a string.
+  Lead lines: a slide for a step of up to 2 semitones held into, a hammer-on up to 5, sometimes a
+  bend into long notes, upward-only vibrato after 0.2 s. Release noises after held clean notes.
+- Sax: legato notes start 70 ms into the recording (no tongue), a breath before phrases, vibrato
+  under the note after 0.28 s, a scoop after a leap, long notes swell, timing 4 ms late ±7 ms.
+- Brass: each chord note its own trumpet (Bb3 and up) or trombone, ±8 ms and ±6 cents; notes of
+  0.55 s or more use the held recordings. `T:` steps now get a length (`len`) in `hitStep`.
+- One seeded random generator, so a render is the same every time. A whole song renders in about
+  20 s here. Studio MP3s in `share/songs/studio/`. Levels matched to the live sounds by measuring each
+  sound alone in both versions (the first pass had the sax 9 dB and the strum 7 dB too loud).
+
 ## phone.html
 On a phone (coarse pointer, small screen) `index.html` sends you to `phone.html`: a still of the room
 and the list of what is in it from the same snapshot. `?desktop=1` and `?bake=` skip that.
