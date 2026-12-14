@@ -3,12 +3,12 @@
 # guitarDI), run through the capture, set to the level today's WebAudio amp gives that part, and mixed
 # back with the rest of the band (rendered as usual).
 # Usage (repo root, with `python3 -m http.server 8765` running):
-#   nam_band.py <folder with the .nam files> [song] [section] [repeats]
+#   nam_band.py [folder with the .nam files, default tools/studio/nam] [song] [section] [repeats]
 import asyncio, base64, subprocess, sys, os
 import numpy as np, soundfile as sf
 from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
-CAPS = sys.argv[1]
+CAPS = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'nam')
 SONG = sys.argv[2] if len(sys.argv) > 2 else 'Seven Wrong Doors'
 SEC = sys.argv[3] if len(sys.argv) > 3 else 'Riff and lead'
 REPEATS = int(sys.argv[4]) if len(sys.argv) > 4 else 1

@@ -4,7 +4,7 @@
 # 2. runs the direct render through each Neural Amp Modeler capture (namrun.py), one take per channel
 # 3. brings every clip to the same loudness and saves MP3s in share/audition/
 # Usage (repo root, with `python3 -m http.server 8765` running):
-#   nam_audition.py <folder with the .nam files>
+#   nam_audition.py [folder with the .nam files, default tools/studio/nam]
 import asyncio, base64, subprocess, sys, os
 import numpy as np, soundfile as sf
 from playwright.async_api import async_playwright
@@ -40,7 +40,7 @@ def mp3(src, name, d):
     print(name, flush=True)
 
 def main():
-    caps = sys.argv[1]
+    caps = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'nam')
     wav, d = asyncio.run(render(True)); open('/tmp/nam-amp.wav', 'wb').write(wav)
     wav, _ = asyncio.run(render({'guitarDI': True})); open('/tmp/nam-di.wav', 'wb').write(wav)
     # the captures run at 48 kHz; the pad renders at 44.1 kHz
@@ -50,6 +50,7 @@ def main():
     print(f'direct render: {d:.1f}s, gain into the amp {gdb:+.1f} dB')
     for name, cap in CLIPS:
         if cap is None: mp3('/tmp/nam-amp.wav', name, d); continue
+        if not os.path.exists(os.path.join(caps, cap)): print('skipped, capture not here:', cap); continue
         out = f'/tmp/{name}.wav'
         subprocess.run([sys.executable, os.path.join(HERE, 'namrun.py'), os.path.join(caps, cap), '/tmp/nam-di48.wav', out, f'{gdb:.2f}'], check=True)
         mp3(out, name, d)

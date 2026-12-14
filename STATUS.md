@@ -36,8 +36,14 @@ Last updated: 14 Dec 2026
 
 ## In progress
 - Studio guitar realism (see `docs/handover-studio-sound.md`): Sam judged every guitar clip still synthetic.
-  Next: real amp models (Neural Amp Modeler captures, `tools/studio/namrun.py`, not yet working),
-  alternate picking, lead guitar an octave down, rewrite the Seven Wrong Doors riffs; then re-render.
+  Real amp models now work (round 13): `tools/studio/namrun.py` runs a guitar through a Neural Amp
+  Modeler capture (needs `pip install torch neural-amp-modeler==0.10.0 "setuptools<81"`); studio option
+  `guitarDI` renders guitars with no amp, takes hard left/right; `nam_audition.py` (solo clips) and
+  `nam_band.py` (each guitar part through the amp, matched in level, mixed with the band). Captures in
+  `tools/studio/nam/` (GPL v3). Sam's ears: the Marshall JVM OD2 just edges the Bugera 6262; both work
+  for the rock chords and leads. MP3 path only; the pad's Studio button keeps the WebAudio amp.
+  Next: build the NAM step into `render_studio.py` for the rock songs (Marshall), once the riff and
+  strumming branches are merged; then re-render.
 - (Sax picks applied: section C, solo alto 2 / tenor 3.)
 - Nothing half-done. `wip/room` is merged into `main`.
 
