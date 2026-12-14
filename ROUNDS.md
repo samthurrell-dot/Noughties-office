@@ -223,3 +223,4 @@ Sam on the solo guitar clips: all downstrokes is obvious; tunings crushed and no
 - Sam on P1-P6: strums and especially the leads better than before; the chugs too muted, back to the
   blocky synthetic sound. Palm mutes now a studio option (`palm`: tight, mid, ring, light); muted notes
   keep all three strings, start bright at the pick and close down. Clips CA-CF. Default `mid` until Sam picks.
+- Palm mutes again with the new riffs and the Marshall JVM capture (`tools/studio/nam_chugs.py`): clips MA-MF.
