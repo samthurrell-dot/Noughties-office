@@ -295,19 +295,19 @@ function doors() {
   const riff = (door) => `E5:2 =E2 =E2 G5:2 =E2 A5:2 =E2 B5:2 ${door}:3`;
   const riffB = (door) => `E1:4 G1:3 A1:3 B1:2 ${BASS[door]}:3`;
   const riffPat = (name, door, crash, line) => P(name, '15/16', r15(crash), drv(riff(door)), bass(riffB(door)), line ? lead(line) : []);
-  const runs1 = '=E2 =G2 =E2 =A2 =E2 =B2 =E2 =C3 =E2 =B2 =E2 =A2 =G2 =F#2';
-  const runs2 = '=E2 =G2 =E2 =A2 =E2 =B2 =E2 =C3 D5:2 C5:2 B5:2';
+  const runs1 = '=E2 =G2+D3 =E2 =A2+E3 =E2 =B2+F#3 =E2 =C3+G3 =E2 =B2+F#3 =E2 =A2+E3 =G2+D3 =F#2+C#3';
+  const runs2 = '=E2 =G2+D3 =E2 =A2+E3 =E2 =B2+F#3 =E2 =C3+G3 D5:2 C5:2 B5:2';
   const half = (name, d, b, l, crash) => P(name, '5/4', drv(d), bass(b), lead(l),
     D(KK, 'X.....X.....X.x.....', { vol: 1 }), D(SN, '........X.......X...', { vol: 0.9, verb: 0.3 }), D(CR, crash ? 'X.....X.....X.......' : '......X.....X.......', { vol: 0.5 }), D(RD, 'x.x.x.x.x.x.x.x.x.x.', { vol: 0.4 }));
   const pats = [
     riffPat('Riff C', 'C5', true), riffPat('Riff Bb', 'Bb5', false), riffPat('Riff F', 'F5', false),
-    riffPat('Lead 1', 'C5', true, 'B5:4 A5:3 G5:3 F#5:2 G5:3'), riffPat('Lead 2', 'Bb5', false, 'B5:4 A5:3 G5:3 A5:2 F5:3'),
-    riffPat('Lead 3', 'C5', false, 'E5:4 G5:3 B5:3 A5:2 G5:3'), riffPat('Lead 4', 'F5', false, 'B5:4 A5:3 G5:3 E5:2 F5:3'),
+    riffPat('Lead 1', 'C5', true, 'B4:4 A4:3 G4:3 F#4:2 G4:3'), riffPat('Lead 2', 'Bb5', false, 'B4:4 A4:3 G4:3 A4:2 F4:3'),
+    riffPat('Lead 3', 'C5', false, 'E4:4 G4:3 B4:3 A4:2 G4:3'), riffPat('Lead 4', 'F5', false, 'B4:4 A4:3 G4:3 E4:2 F4:3'),
     P('Taps', '11/8', tap(run('Em9', 12) + ' ' + run('Cmaj7#11', 10)), bass('E2:6 E2:6 C2:6 D2:4'),
       D(KK, 'X..X.. X..X.. X..X.. X.X.', { vol: 0.9 }), D(SN, '...X.. ...X.. ...X.X ..XX', { vol: 0.8 }), D(RD, 'x.x.x. x.x.x. x.x.x. x.x.', { vol: 0.4, pan: -0.3 })),
-    half('Half-time 1', 'C5:6 D5:6 E5:8', 'C2:6 D2:6 E1:8', 'G5:6 F#5:6 E5:8', true),
-    half('Half-time 2', 'C5:6 D5:6 B5:8', 'C2:6 D2:6 B1:8', 'G5:6 A5:6 B5:4 F#5:4', false),
-    P('Runs 1', '7/8', drv(runs1), bass(runs1.replace(/=/g, '').replace(/(\d)/g, (d) => d - 1)),
+    half('Half-time 1', 'C5:6 D5:6 E5:8', 'C2:6 D2:6 E1:8', 'G4:6 F#4:6 E4:8', true),
+    half('Half-time 2', 'C5:6 D5:6 B5:8', 'C2:6 D2:6 B1:8', 'G4:6 A4:6 B4:4 F#4:4', false),
+    P('Runs 1', '7/8', drv(runs1), bass('E1 G1 E1 A1 E1 B1 E1 C2 E1 B1 E1 A1 G1 F#1'),
       D(KK, 'XxXx X.X. X.X.X.', { vol: 0.95 }), D(SN, '.... .X.X .X.X.X', { vol: 0.85 }), D(HH, 'x.x. x.x. x.x.x.', { vol: 0.35 })),
     P('Runs 2', '7/8', drv(runs2), bass('E1 G1 E1 A1 E1 B1 E1 C2 D2:2 C2:2 B1:2'),
       D(KK, 'X.x.X.x.X.X.X.', { vol: 0.95 }), D(SN, '..X...X...X.X.', { vol: 0.85 }), D(CR, '........X.....', { vol: 0.5 }), D(HH, 'x.x.x.x.......', { vol: 0.35 })),
