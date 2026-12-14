@@ -6,3 +6,4 @@ It starts as a copy of build 05 ("The studio") from the [Fable-test](https://git
 
 - Open `index.html` through a local web server (for example `python -m http.server`), or on GitHub Pages.
 - Start with `STATUS.md`. Rules for any model working here are in `AGENTS.md`.
+- The drum pad also has a page of its own, `drumpad.html`, with a song library (works on a phone).

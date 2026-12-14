@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 13 Dec 2026
+Last updated: 14 Dec 2026
 
 ## Done
 - [x] Copied build 05 ("The studio") from Fable-test (`main` here is that copy and runs).
@@ -23,10 +23,17 @@ Last updated: 13 Dec 2026
   real drum kit, plate and gated reverb) and "Neon Rain (real band)", `share/neon-rain-real-band.mp3`;
   "Save as MIDI" (both songs are in `share/` as .mid).
 
+- [x] Round 8: the drum pad on its own page (`drumpad.html`, phone and desktop) with a song library:
+  eight new songs (prog rock, math rock, J-rock, complex jazz), MP3s in `share/songs/`; 16 patterns,
+  32 tracks, more times (odd meters, swing, two-bar patterns), any chord as a sound, drive guitar,
+  organ, electric piano. See ROUNDS.md.
+
 ## In progress
 - Nothing half-done. `wip/room` is merged into `main`.
 
 ## Next
+- Drum pad page: Sam to listen to the eight new songs (MP3s in `share/songs/`) and say which parts
+  sound wrong; a way to stop a held note (a rest that silences); more songs in other genres.
 - Drum pad: Sam to listen to "Neon Rain (real band)" (`share/neon-rain-real-band.mp3`) and say what
   to change; check live playback on his PC (the real band loads about 20 MB the first time); patterns longer than a bar; light the desk machine's pads in time.
 - Loading takes about 30 s on this PC (five 2048² light PNGs, the props canvas): look at smaller or

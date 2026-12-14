@@ -137,7 +137,7 @@ export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sk
     },
     laptop() { return ['card', `<h2>The laptop</h2><p>A session in a sound editor, the play head creeping along. Each build's sounds start here: paper, clicks, a music box, never a drone.</p><p>When the <button class="lk" data-go="drums">drum machine</button> plays, the laptop shows its pattern.</p>`]; },
     drums() {
-      return ['drumpanel', `<h2>The drum machine</h2><p class="small">The same drum pad as on the computer: what you make here is there too.</p><div class="drumhost"></div>`, (box) => {
+      return ['drumpanel', `<h2>The drum machine</h2><p class="small">The same drum pad as on the computer: what you make here is there too. It also has <a href="drumpad.html" target="_blank" rel="noopener">a page of its own</a>, with the song library (works on a phone).</p><div class="drumhost"></div>`, (box) => {
         const host = box.querySelector('.drumhost');
         const v = mountDrums(host, drums, sound, { name: 'room', toggleSound, active: () => openId === 'drums' });
         return () => v.onClose();

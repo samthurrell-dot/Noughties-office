@@ -127,6 +127,20 @@ export function createSound(opts = {}) {
     }
     return onsets.get(b);
   }
+  // a guitar amp: cut the lows that turn to mud, push into a tanh clipper (one curve per strength,
+  // made once), then a cabinet: no fizz above about 5 kHz and a small bump in the upper mids
+  const curves = new Map();
+  function amp(src, drive) {
+    const k = Math.round(drive);
+    if (!curves.has(k)) { const c = new Float32Array(2048); for (let i = 0; i < c.length; i++) { const x = (i / 1023.5) - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); } curves.set(k, c); }
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110;
+    const sh = ctx.createWaveShaper(); sh.curve = curves.get(k); sh.oversample = '2x';
+    const mid = ctx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1600; mid.Q.value = 0.9; mid.gain.value = 4;
+    const cab = ctx.createBiquadFilter(); cab.type = 'lowpass'; cab.frequency.value = 4800; cab.Q.value = 0.7;
+    const lvl = ctx.createGain(); lvl.gain.value = 0.32;
+    src.connect(hp).connect(sh).connect(mid).connect(cab).connect(lvl);
+    return lvl;
+  }
   if (opts.ctx) init();
   return {
     get on() { return on; },
@@ -146,7 +160,9 @@ export function createSound(opts = {}) {
     // For a played note: rate (speed, so pitch), dur (held for, then released over r), a (fade in),
     // delay (a strum's later strings), detune and vib (cents), scoop (cents it slides up from, as a sax
     // player bends into a note), cut (a low-pass), trim (skip the silence at the start), gated reverb.
-    sample(url, { at = null, gain = 1, pan = 0, pitch = 0, verb = 0, rate = null, dur = null, a = 0, r = 0.08, delay = 0, detune = 0, vib = 0, scoop = 0, cut = 0, trim = false, gated = false } = {}) {
+    // drive (1 to 40): the note pushed through a soft clipper and a speaker-cabinet filter, the
+    // sound of an electric guitar through a distorted amp.
+    sample(url, { at = null, gain = 1, pan = 0, pitch = 0, verb = 0, rate = null, dur = null, a = 0, r = 0.08, delay = 0, detune = 0, vib = 0, scoop = 0, cut = 0, trim = false, gated = false, drive = 0 } = {}) {
       if (!on || !ctx) return false;
       const b = buffers.get(url);
       if (!(b instanceof AudioBuffer)) { load(url).catch(() => {}); return false; }
@@ -154,7 +170,8 @@ export function createSound(opts = {}) {
       s.playbackRate.value = rate ?? Math.pow(2, pitch / 12);
       if (detune || scoop) { s.detune.setValueAtTime(detune + scoop, t); if (scoop) s.detune.linearRampToValueAtTime(detune, t + 0.07); }
       let head = s;
-      if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 0.5; s.connect(f); head = f; }
+      if (drive) head = amp(head, drive);
+      if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 0.5; head.connect(f); head = f; }
       const out = strip(gain, pan, verb, gated);
       const off = trim ? onset(b) : 0, whole = (b.duration - off) / s.playbackRate.value;
       if (dur != null && dur + r < whole) {
@@ -200,6 +217,40 @@ export function createSound(opts = {}) {
         if (depth) depth.connect(o.detune);
         o.connect(fl); o.start(t); o.stop(last);
       }
+    },
+    // a tonewheel organ: sine drawbars at the note's harmonics (16', 8', 5 1/3', 4', 2'), a key click
+    // and a slow wobble standing in for the rotating speaker. Held for dur, no decay while held.
+    organ(freq, { at = null, dur = 0.4, gain = 1, pan = 0, verb = 0, bars = [0.5, 1, 0.6, 0.45, 0.25] } = {}) {
+      if (!on || !ctx) return;
+      const t = at0(at), end = t + Math.max(0.05, dur), last = end + 0.12;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2, t + 0.008);
+      g.gain.setValueAtTime(0.2, end); g.gain.linearRampToValueAtTime(0.0001, end + 0.08);
+      const out = strip(gain, pan, verb); g.connect(out);
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 6.4; const dp = ctx.createGain(); dp.gain.value = 7; lfo.connect(dp); lfo.start(t); lfo.stop(last);
+      [0.5, 1, 1.5, 2, 4].forEach((h, i) => {
+        if (!bars[i] || freq * h > 9000) return;
+        const o = ctx.createOscillator(); o.frequency.value = freq * h; dp.connect(o.detune);
+        const lv = ctx.createGain(); lv.gain.value = bars[i];
+        o.connect(lv).connect(g); o.start(t); o.stop(last);
+      });
+      noise(t, 0.012, { f: 2400, q: 1.5, peak: 0.1, out });
+    },
+    // an electric piano (a tine piano): a sine that fades, a bell-like overtone that goes quicker,
+    // and a soft tremolo across the stereo
+    epiano(freq, { at = null, dur = 0.8, gain = 1, pan = 0, verb = 0 } = {}) {
+      if (!on || !ctx) return;
+      const t = at0(at), end = t + Math.max(0.08, dur), last = end + 0.35;
+      const out = strip(gain, pan, verb);
+      const body = ctx.createGain(); body.gain.setValueAtTime(0.0001, t); body.gain.linearRampToValueAtTime(0.28, t + 0.004);
+      body.gain.exponentialRampToValueAtTime(0.11, t + 1.2); body.gain.setValueAtTime(Math.max(0.0001, 0.28 * Math.exp(-(end - t) * 0.75)), end); body.gain.exponentialRampToValueAtTime(0.0001, end + 0.3);
+      const bell = ctx.createGain(); bell.gain.setValueAtTime(0.0001, t); bell.gain.linearRampToValueAtTime(0.09, t + 0.002); bell.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      const trem = ctx.createGain(); trem.gain.value = 0.85; const lfo = ctx.createOscillator(); lfo.frequency.value = 4.2; const dp = ctx.createGain(); dp.gain.value = 0.15;
+      lfo.connect(dp).connect(trem.gain); lfo.start(t); lfo.stop(last);
+      body.connect(trem); bell.connect(trem); trem.connect(out);
+      const o1 = ctx.createOscillator(); o1.frequency.value = freq; o1.connect(body);
+      const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = freq; o2.detune.value = 4; const l2 = ctx.createGain(); l2.gain.value = 0.25; o2.connect(l2).connect(body);
+      const o3 = ctx.createOscillator(); o3.frequency.value = freq * 7.02; o3.connect(bell);
+      for (const o of [o1, o2, o3]) { o.start(t); o.stop(last); }
     },
   };
 }

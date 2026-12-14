@@ -111,7 +111,7 @@ patch cable, videos, settings). Kept in localStorage.
   play pads while the panel is open.
 - Sixteen pads (keys 1-4, Q-R, A-F, Z-V); the first nine follow the chosen kit, the last seven are
   bass notes and chords.
-- A step sequencer with up to 16 tracks per pattern and eight patterns, A to H. Each track has its
+- A step sequencer with up to 32 tracks per pattern and 16 patterns, A to P (16 and eight before round 8). Each track has its
   sound, level, pan, tuning (±12 semitones), reverb, mute and solo. A step is off, on or loud; drag to paint.
   You can add, copy, move, randomise and remove tracks. Five grooves to start from. Switching
   pattern while playing waits for the end of the bar; an empty pattern starts as a copy.
@@ -183,6 +183,45 @@ patch cable, videos, settings). Kept in localStorage.
 - Loading: at most six files are fetched at once. A real-band song asks for about 90; Python's test
   server refused some of a burst that size and the render would have gone out missing a ride hit.
   The render also tries each file twice.
+
+### The drum pad page and the song library (round 8, `drumpad.html`, `src/os/songs.js`)
+- `drumpad.html` is the drum pad on a page of its own, outside the room, made for phones as well as
+  computers: the song library (cards by genre, Play, Open in the pad, MP3), the full pad below
+  (`mountDrums`, the same code as in the room), and a player along the bottom (play/stop, the
+  section and pattern playing, how far through the song). Sound turns on with the first Play or pad
+  tap (browsers only start audio after a tap). It uses the same localStorage as the room, so a
+  groove made on one is on the other. `drumpad.html#song=Lydian%20Clockwork` opens a song. The step
+  grid scrolls sideways when a bar is too long for the screen; track names stay put.
+- 16 patterns (A to P, was 8) and up to 32 tracks a pattern (was 16). Tempo goes to 240.
+- More times (`SIGS`): 2/4, 6/4, 7/4, 5/8, 9/8, 11/8, 13/8, 15/16, 12/8, "4/4, two bars" (a 32-step
+  pattern, for lines that do not repeat each bar), and swing times (4/4, 3/4 and 5/4 swing, and 4/4
+  swing two bars) where a beat is three steps, triplet eighths, so a swung note sits exactly on the
+  third of the beat. `divOf(sig)` gives steps a beat (3 or 4) and everything that turns steps into
+  seconds or MIDI ticks uses it per pattern; the swing slider only acts on sixteenth grids.
+- Any note or chord is a sound: an id is the kind and its notes in Hz (`K:146.83,174.61,220,261.63`).
+  `info(id)` checks one that is not in the lists and names it: by the chord name a song gave it
+  (`LABELS`, filled by running the songs once) or by its notes. A track whose sound is not in the
+  lists shows it under "From the song" in the sound picker.
+- New sounds: drive guitar (`D:`, guitar samples through a tanh clipper and a speaker-cabinet filter
+  in `sound.js amp()`; short hits are palm-muted), lead guitar (`R:`, more drive, slides into notes,
+  vibrato on long ones), clean guitar notes (`N:`), clean guitar chops (`C:`, a chord cut at 90 ms),
+  a tonewheel organ (`O:`, `sound.js organ()`: five sine drawbars, key click, a wobble for the
+  rotating speaker), an electric piano (`E:`, `epiano()`: a sine that fades, a bell overtone at 7×,
+  tremolo) and a big synth lead (`M:`, a brighter, louder saw lead that sits over a band). MIDI:
+  overdriven and distortion guitar, drawbar organ, electric piano; the three clean guitars share one
+  channel and the two synth leads another, so there are never more than 15 instrument channels.
+- The notation (`songs.js`): `M(kind, 'E2:2 G2 . A2_:3')` is one token a step, `:n` for length, `_`
+  for soft, `x` to play the last note again, `=D3+F3+A3` for an exact chord, and chord names
+  (Dm9, G7alt, Bbmaj7#11, Cm69, E5, D/F#) worked out by `intervals()`. Each different note becomes its
+  own track. Voicing: chords are stacked close above `low` from the root, 3rd or 5th (an inversion,
+  not a cluster); `rootless` (jazz piano) drops the root, and the 5th if there are five notes, and
+  starts on the 3rd or 7th; power chords and `root: true` keep the root at the bottom.
+- Eight songs, two each of prog rock, math rock, J-rock and complex jazz (list in `SONG_BOOK`; MP3s
+  in `share/songs/`). Checks used: every track's step count against its
+  time, at most 16 patterns and 32 tracks, nothing dropped on loading, each song rendered with no
+  errors and no sample over full scale, MIDI read back at the right length and time signatures.
+  Levels set by soloing each kind of sound per section and measuring it against the mix (the first
+  pass had the synth lead, organ and electric piano 12-17 dB too quiet, and the jazz ride 12 dB under).
 
 ## phone.html
 On a phone (coarse pointer, small screen) `index.html` sends you to `phone.html`: a still of the room

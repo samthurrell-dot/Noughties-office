@@ -9,6 +9,7 @@
 // instruments (bass, piano, strings, guitar, brass, sax) recorded as samples in sounds/ (sounds/CREDITS.md). Everything is kept in localStorage, so a groove is still there next visit.
 
 import { createSound } from '../sound.js';
+import { SONG_BOOK, LABELS, buildLabels } from './songs.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WORDS = { hihat: 'Hi-hat', cowb: 'Cowbell', tamb: 'Tambourine', stick: 'Sidestick', conga: 'Conga', tom: 'Tom', bongo: 'Bongo', guiro: 'Guiro', cymbal: 'Cymbal' };
@@ -43,7 +44,7 @@ const midiOf = (f) => 69 + 12 * Math.log2(f / 440);
 const nearest = (inst, m) => SAMPLED[inst].reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a));
 // the instrument and the notes (Hz) each real-instrument sound plays: bass, keys (piano), violins
 // (strings), guitar strum, picked guitar, trumpets (brass), sax
-const BAND = { 'B:': 'bass', 'K:': 'piano', 'V:': 'violin', 'G:': 'guitar', 'g:': 'guitar', 'T:': 'trumpet', 'S:': 'sax' };
+const BAND = { 'B:': 'bass', 'K:': 'piano', 'V:': 'violin', 'G:': 'guitar', 'g:': 'guitar', 'T:': 'trumpet', 'S:': 'sax', 'D:': 'guitar', 'R:': 'guitar', 'N:': 'guitar', 'C:': 'guitar' };
 const REG = { 'V:': 2, 'T:': 2, 'g:': 2 };   // strings, brass and picking sit an octave above the chord as written
 
 export const KITS = [
@@ -53,18 +54,41 @@ export const KITS = [
   { id: 'keys', name: 'Bass and chord stabs (made in code)', sounds: [['b:55', 'Bass A'], ['b:65.41', 'Bass C'], ['b:73.42', 'Bass D'], ['b:82.41', 'Bass E'], ['b:87.31', 'Bass F'], ['b:98', 'Bass G'],
     ...CHORDS.map(([n, f]) => ['c:' + f, CHORD_WORD[n] || n]), ['c:220,277.18,329.63', 'A major']] },
   { id: 'neon', name: 'Pads, arpeggios and leads (made in code)', sounds: [...CHORDS.map(([n, f]) => ['p:' + f, 'Pad ' + n]), ...CHORDS.map(([n, f]) => ['a:' + f, 'Arp ' + n]),
-    ...LEADS.map(([n, f]) => ['l:' + f, 'Lead ' + n])] },
+    ...LEADS.map(([n, f]) => ['l:' + f, 'Lead ' + n]), ...LEADS.map(([n, f]) => ['M:' + f, 'Big lead ' + n])] },
   { id: 'avl', name: 'Real drum kit: Pearl drums, Sabian cymbals (samples)', sounds: AVL.map(([n, name]) => ['avl/' + n, name]) },
   { id: 'band', name: 'Real instruments (samples)', sounds: [['B:55', 'Bass guitar A'], ['B:65.41', 'Bass guitar C'], ['B:73.42', 'Bass guitar D'], ['B:82.41', 'Bass guitar E'], ['B:87.31', 'Bass guitar F'], ['B:98', 'Bass guitar G'],
     ...[['K:', 'Piano'], ['V:', 'Strings'], ['G:', 'Guitar strum'], ['g:', 'Guitar picking'], ['T:', 'Brass stab']].flatMap(([k, w]) => CHORDS.map(([n, f]) => [k + f, `${w} ${n}`])),
     ...LEADS.map(([n, f]) => ['S:' + f, 'Sax ' + n])] },
+  { id: 'rock', name: 'Drive guitar, organ and electric piano', sounds: [
+    ...[['E', 82.41], ['G', 98], ['A', 110], ['B', 123.47], ['C', 130.81], ['D', 146.83]].map(([n, f]) => ['D:' + [f, f * 1.5, f * 2].map((x) => +x.toFixed(2)).join(','), 'Drive guitar ' + n + '5']),
+    ...LEADS.map(([n, f]) => ['R:' + f, 'Lead guitar ' + n]),
+    ...LEADS.map(([n, f]) => ['N:' + f / 2, 'Clean guitar ' + n]),
+    ...CHORDS.map(([n, f]) => ['C:' + f, 'Guitar chop ' + n]), ...CHORDS.map(([n, f]) => ['O:' + f, 'Organ ' + n]), ...CHORDS.map(([n, f]) => ['E:' + f, 'Electric piano ' + n])] },
 ];
 const INFO = {};
 for (const k of KITS) for (const [id, name] of k.sounds) INFO[id] = { name, kit: k.id };
-const kitOf = (id) => INFO[id]?.kit || 'synth';
-const SHORT = { synth: 'Synth', 'lm-2': 'Linn', 'cr-78': 'CR-78', keys: 'Keys', neon: 'Neon', avl: 'Kit', band: 'Band' };
+const IN_KITS = new Set(Object.keys(INFO));
+// any note or chord can be a sound, not only those in the lists: "K:146.83,174.61,220,261.63" is a
+// piano chord (D F A C). The songs name the chords they use (Dm7); others are named by their notes.
+const WORD = { 'b:': 'Synth bass', 'c:': 'Stab', 'p:': 'Pad', 'a:': 'Arp', 'l:': 'Lead', 'B:': 'Bass guitar', 'K:': 'Piano', 'V:': 'Strings', 'G:': 'Guitar strum', 'g:': 'Guitar picking',
+  'T:': 'Brass', 'S:': 'Sax', 'M:': 'Big lead', 'D:': 'Drive guitar', 'R:': 'Lead guitar', 'N:': 'Clean guitar', 'C:': 'Guitar chop', 'O:': 'Organ', 'E:': 'Electric piano' };
+const KIT_OF_KIND = { 'b:': 'keys', 'c:': 'keys', 'p:': 'neon', 'a:': 'neon', 'l:': 'neon', 'M:': 'neon', 'D:': 'rock', 'R:': 'rock', 'N:': 'rock', 'C:': 'rock', 'O:': 'rock', 'E:': 'rock' };
+const NOTE_NAME = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const noteName = (f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); return NOTE_NAME[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); };
+let labelled = false;
+function info(id) {
+  if (INFO[id]) return INFO[id];
+  if (typeof id !== 'string') return null;
+  const kind = id.slice(0, 2), fs = id.slice(2).split(',').map(Number);
+  if (!WORD[kind] || !fs.length || fs.length > 7 || fs.some((f) => !Number.isFinite(f) || f < 20 || f > 4200)) return null;
+  if (!labelled) { labelled = true; buildLabels(); }
+  const name = `${WORD[kind]} ${LABELS.get(id.slice(2)) || fs.map(noteName).join(' ')}`;
+  return (INFO[id] = { name, kit: KIT_OF_KIND[kind] || 'band' });
+}
+const kitOf = (id) => info(id)?.kit || 'synth';
+const SHORT = { synth: 'Synth', 'lm-2': 'Linn', 'cr-78': 'CR-78', keys: 'Keys', neon: 'Neon', avl: 'Kit', band: 'Band', rock: 'Rock' };
 // these hold until the next note of their kind in the pattern (one player each), not for a fixed time
-const HELD = ['b:', 'p:', 'l:', 'B:', 'K:', 'V:', 'G:', 'S:'];
+const HELD = ['b:', 'p:', 'l:', 'M:', 'B:', 'K:', 'V:', 'G:', 'S:', 'D:', 'R:', 'N:', 'O:', 'E:'];
 const PICKED = ['a:', 'g:'];   // one note of the chord per step, in turn
 
 // pads 1 to 9 come from the chosen kit; the last seven are always bass notes and chords
@@ -79,13 +103,23 @@ const PAD_TAIL = ['b:55', 'b:65.41', 'b:73.42', 'c:' + CH.Am, 'c:' + CH.G, 'c:' 
 const padIds = (kit) => [...(PAD_KITS[kit] || PAD_KITS.synth), ...PAD_TAIL];
 
 // time signatures: a step is a sixteenth note; the groups are where the bar's beats fall
-const SIGS = { '4/4': [4, 4, 4, 4], '3/4': [4, 4, 4], '5/4': [4, 4, 4, 4, 4], '6/8': [6, 6], '7/8': [4, 4, 6] };
-const SIG_NAMES = { '4/4': '4/4', '3/4': '3/4 waltz', '5/4': '5/4', '6/8': '6/8 lilt', '7/8': '7/8 odd' };
+// "swing" bars split each beat in three (triplet eighths), so swung notes sit exactly; "two bars"
+// patterns hold two bars of 4/4, for lines that do not repeat every bar
+const SIGS = { '4/4': [4, 4, 4, 4], '3/4': [4, 4, 4], '5/4': [4, 4, 4, 4, 4], '6/8': [6, 6], '7/8': [4, 4, 6],
+  '2/4': [4, 4], '6/4': [4, 4, 4, 4, 4, 4], '7/4': [4, 4, 4, 4, 4, 4, 4], '5/8': [6, 4], '9/8': [4, 4, 4, 6], '11/8': [6, 6, 6, 4], '13/8': [6, 6, 6, 4, 4],
+  '15/16': [4, 4, 4, 3], '12/8': [6, 6, 6, 6], '4/4 two bars': [4, 4, 4, 4, 4, 4, 4, 4],
+  '4/4 swing': [3, 3, 3, 3], '3/4 swing': [3, 3, 3], '5/4 swing': [3, 3, 3, 3, 3], '4/4 swing two bars': [3, 3, 3, 3, 3, 3, 3, 3] };
+const SIG_NAMES = { '4/4': '4/4', '3/4': '3/4 waltz', '5/4': '5/4', '6/8': '6/8 lilt', '7/8': '7/8 odd', '2/4': '2/4 short bar', '6/4': '6/4', '7/4': '7/4',
+  '5/8': '5/8', '9/8': '9/8', '11/8': '11/8', '13/8': '13/8', '15/16': '15/16', '12/8': '12/8', '4/4 two bars': '4/4, two bars',
+  '4/4 swing': '4/4 swing', '3/4 swing': '3/4 jazz waltz', '5/4 swing': '5/4 swing', '4/4 swing two bars': '4/4 swing, two bars' };
 const lenOf = (sig) => (SIGS[sig] || SIGS['4/4']).reduce((a, b) => a + b, 0);
 const startsOf = (sig) => { const s = new Set(); let k = 0; for (const g of SIGS[sig] || SIGS['4/4']) { s.add(k); k += g; } return s; };
+// steps to a beat: four (sixteenths) or three (swing); the time signature written in a MIDI file
+const divOf = (sig) => (/swing/.test(sig) ? 3 : 4);
+const midiSig = (sig) => { const [nu, de] = sig.split(' ')[0].split('/').map(Number); return [nu, de]; };
 
-export const LETTERS = 'ABCDEFGH';
-const NS = LETTERS.length, MAX_TRACKS = 16, MAX_SECS = 24;
+export const LETTERS = 'ABCDEFGHIJKLMNOP';
+const NS = LETTERS.length, MAX_TRACKS = 32, MAX_SECS = 24;
 const clamp = (v, a, b, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(b, Math.max(a, +v)) : d);
 const T = (id, s = '', o = {}) => {
   const c = s.replace(/ /g, '');
@@ -182,6 +216,13 @@ function neonRainBand() {
   return { tempo: 116, swing: 0, slots, song: neonRain().song.map((x) => ({ ...x })) };
 }
 const SONGS = { 'Neon Rain (80s synthwave)': neonRain, 'Neon Rain (real band)': neonRainBand };
+for (const s of SONG_BOOK) SONGS[s.name] = s.make;
+// every song with its genre and a line about it, for the song library on the drum pad page
+export const SONG_LIST = [
+  { name: 'Neon Rain (80s synthwave)', genre: 'Synthwave', about: 'The first song: a night drive in A minor, all synths and a LinnDrum.' },
+  { name: 'Neon Rain (real band)', genre: 'Synthwave', about: 'The same song for a real band: drums with gated reverb, bass guitar, strings and sax.' },
+  ...SONG_BOOK.map(({ name, genre, about }) => ({ name, genre, about })),
+];
 
 // ---- what is kept between visits
 const STORE = 'studio-drums-v3', OLD = 'studio-drums-v2';
@@ -190,7 +231,7 @@ const fixTrack = (t, n) => ({ id: t.id, vol: clamp(t.vol, 0, 1.25, 0.8), pan: cl
 function fixSlot(p) {
   const sig = SIGS[p?.sig] ? p.sig : '4/4', n = lenOf(sig);
   return { name: typeof p?.name === 'string' ? p.name.slice(0, 20) : '', sig,
-    tracks: (Array.isArray(p?.tracks) ? p.tracks : []).filter((t) => t && INFO[t.id] && Array.isArray(t.steps)).slice(0, MAX_TRACKS).map((t) => fixTrack(t, n)) };
+    tracks: (Array.isArray(p?.tracks) ? p.tracks : []).filter((t) => t && info(t.id) && Array.isArray(t.steps)).slice(0, MAX_TRACKS).map((t) => fixTrack(t, n)) };
 }
 function fixSong(sg) {
   const out = (Array.isArray(sg) ? sg : []).filter((x) => x && Array.isArray(x.p)).slice(0, MAX_SECS)
@@ -202,7 +243,7 @@ function loadState() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(STORE)) || JSON.parse(localStorage.getItem(OLD)); } catch (e) { /* a fresh start */ }
   if (s && Array.isArray(s.slots)) {
-    return { tempo: clamp(s.tempo, 60, 180, 112), swing: clamp(s.swing, 0, 100, 0), slot: clamp(s.slot | 0, 0, NS - 1, 0), padKit: PAD_KITS[s.padKit] ? s.padKit : 'synth',
+    return { tempo: clamp(s.tempo, 60, 240, 112), swing: clamp(s.swing, 0, 100, 0), slot: clamp(s.slot | 0, 0, NS - 1, 0), padKit: PAD_KITS[s.padKit] ? s.padKit : 'synth',
       keep: !!s.keep, mode: s.mode === 'song' ? 'song' : 'pattern', loop: s.loop !== false, title: typeof s.title === 'string' ? s.title.slice(0, 40) : '', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song) };
   }
   const st = PRESETS['Starter groove'], slots = Array.from({ length: NS }, () => fixSlot({}));
@@ -222,6 +263,10 @@ function sound(S, id, o = {}) {
     case 'p:': fs.forEach((f) => S.voice(f, { dur: Math.max(0.2, (o.len || 1.6) - 0.04), a: 0.12, r: 0.5, s: 0.7, type: 'sawtooth', detune: [-10, 10], cut: 1400, cut2: 750, q: 0.8, peak: 0.08, ...base })); return;
     case 'a:': { const ns = [...fs, fs[0] * 2]; S.voice(ns[(o.idx || 0) % ns.length] * 2, { dur: 0.12, a: 0.003, r: 0.1, s: 0.25, type: 'square', detune: [0, 8], cut: 3600, cut2: 700, q: 6, peak: 0.07, ...base }); return; }
     case 'l:': S.voice(fs[0], { dur: o.len ? Math.min(1.4, o.len * 0.92) : 0.4, a: 0.012, r: 0.22, s: 0.75, type: 'sawtooth', detune: [-8, 8], cut: 2800, cut2: 1700, q: 2, peak: 0.075, vib: 12, ...base }); return;
+    // a bigger, brighter lead that sits on top of a band: the prog-rock Moog, the sung line in J-rock
+    case 'M:': S.voice(fs[0], { dur: o.len ? Math.min(2.4, o.len * 0.95) : 0.5, a: 0.008, r: 0.18, s: 0.85, type: 'sawtooth', detune: [-7, 7], cut: 3400, cut2: 2300, q: 3, peak: 0.24, vib: o.len > 0.3 ? 16 : 0, ...base }); return;
+    case 'O:': fs.forEach((f) => S.organ(f, { dur: o.len ? o.len * 0.97 : 0.8, ...base, gain: (o.gain ?? 1) * 0.55 })); return;
+    case 'E:': fs.forEach((f, i) => S.epiano(f, { dur: o.len ? Math.max(0.1, o.len - 0.02) : 1.2, ...base, at: o.at == null ? o.at : o.at + i * 0.003, gain: (o.gain ?? 1) * 0.6 })); return;
   }
   const kind = id.slice(0, 2);
   if (BAND[kind]) { band(S, kind, fs, o, base); return; }
@@ -271,6 +316,12 @@ function band(S, kind, fs, o, base) {
     case 'g:': { const ns = [...fs, fs[0] * 2]; play(ns[(o.idx || 0) % ns.length], { dur: 0.32, r: 0.25, g: 0.75 }); return; }
     case 'T:': fs.forEach((f, i) => play(f, { dur: 0.2, r: 0.12, delay: i * 0.006, detune: (i - 1) * 4, g: 0.42 })); return;
     case 'S:': play(fs[0], { dur: len ? Math.min(1.8, len * 0.94) : 0.5, a: 0.012, r: 0.12, scoop: -40, vib: 14, g: 0.85 }); return;
+    // through a distorted amp: power chords (short hits are palm-muted chugs), and a singing lead
+    case 'D:': fs.forEach((f, i) => play(f, { dur: len ? Math.min(2.4, Math.max(0.06, len * 0.92)) : 0.6, r: 0.05, delay: i * 0.004, drive: 14, cut: len && len < 0.16 ? 1800 : 0, g: 0.75 })); return;
+    case 'R:': play(fs[0], { dur: len ? Math.min(2.4, len * 0.95) : 0.6, r: 0.1, scoop: -25, vib: len > 0.4 ? 22 : 0, drive: 24, g: 0.8 }); return;
+    case 'N:': play(fs[0], { dur: len ? Math.min(2, len * 0.95) : 0.5, r: 0.2, g: 1.6 }); return;
+    // a clean chord cut short: the funk and city-pop guitar on the off-beats
+    case 'C:': fs.forEach((f, i) => play(f, { dur: 0.09, r: 0.04, delay: i * 0.006, cut: 4500, g: 1.3 })); return;
   }
 }
 function hitStep(S, P, k, at, sl) {
@@ -300,40 +351,43 @@ export function toWav(buf) {
 // ---- the song as a MIDI file: the notes, not the sound, for any music program (a DAW) to play on
 // its own instruments. One track per kind of sound, each with a General MIDI instrument; drums on
 // channel 10 with the standard drum notes; tempo, time signatures and section names as markers.
-const GM = { 'b:': [38, 'Synth bass'], 'c:': [62, 'Synth stabs'], 'p:': [89, 'Synth pad'], 'a:': [80, 'Synth arpeggio'], 'l:': [81, 'Synth lead'],
-  'B:': [33, 'Bass guitar'], 'K:': [0, 'Piano'], 'V:': [48, 'Strings'], 'G:': [27, 'Guitar strum'], 'g:': [27, 'Guitar picking'], 'T:': [61, 'Brass'], 'S:': [65, 'Sax'] };
+const GM = { 'b:': [38, 'Synth bass'], 'c:': [62, 'Synth stabs'], 'p:': [89, 'Synth pad'], 'a:': [80, 'Synth arpeggio'], 'l:': [81, 'Synth lead'], 'M:': [81, 'Big lead'],
+  'B:': [33, 'Bass guitar'], 'K:': [0, 'Piano'], 'V:': [48, 'Strings'], 'G:': [27, 'Guitar strum'], 'g:': [27, 'Guitar picking'], 'T:': [61, 'Brass'], 'S:': [65, 'Sax'],
+  'D:': [29, 'Drive guitar'], 'R:': [30, 'Lead guitar'], 'N:': [27, 'Clean guitar'], 'C:': [27, 'Guitar chop'], 'O:': [16, 'Organ'], 'E:': [4, 'Electric piano'] };
 // a drum's General MIDI note, from its name (any kit)
 const DRUM_NOTES = [[/kick/, 36], [/side|stick|rim/, 37], [/snare/, 38], [/clap/, 39], [/pedal/, 44], [/open|half/, 46], [/cabasa/, 69], [/guiro-long/, 74], [/guiro/, 73], [/hat/, 42],
   [/tom.*(floor|ll|l$|low)/, 43], [/tom.*(mid|m$)/, 47], [/tom/, 50], [/crash|cymbal/, 49], [/cow/, 56], [/bell/, 53], [/ride/, 51], [/tamb/, 54],
   [/bongo-h/, 60], [/bongo/, 61], [/conga-(hh|h)/, 62], [/conga/, 64], [/shaker|maraca/, 70]];
 const drumNote = (id) => { const n = id.replace(/^.*\//, '').replace('open_hat', 'open'); for (const [re, k] of DRUM_NOTES) if (re.test(n)) return k; return 37; };
 export function toMidi(state, bars, marks = []) {
-  const PPQ = 96, SIX = PPQ / 4;   // a step (a sixteenth) is 24 ticks
+  const PPQ = 96;   // a sixteenth is 24 ticks, a triplet eighth 32
   const ev = new Map();   // track key -> [[tick, order, bytes]]
   const put = (key, tick, ord, bytes) => { if (!ev.has(key)) ev.set(key, []); ev.get(key).push([Math.round(tick), ord, bytes]); };
-  const keys = Object.keys(GM), chan = (kind) => { const i = keys.indexOf(kind); return i < 9 ? i : i + 1; };   // skip channel 10
+  // one channel per instrument (the three clean guitars share one), skipping channel 10, the drums
+  const keys = Object.keys(GM), progs = [...new Set(keys.map((k) => GM[k][0]))], chan = (kind) => { const i = progs.indexOf(GM[kind][0]); return i < 9 ? i : i + 1; };
   const note = (key, ch, n, vel, t0, t1) => { if (n < 0 || n > 127) return; put(key, t0, 1, [0x90 | ch, n, vel]); put(key, Math.max(t0 + 2, t1), 0, [0x80 | ch, n, 0]); };
   const meta = [];   // conductor track: tempo, time signatures, markers
   meta.push([0, 0, [0xff, 0x51, 3, ...[16, 8, 0].map((b) => ((60000000 / state.tempo) >> b) & 255)]]);
   let t = 0, lastSig = '';
   bars.forEach((s, b) => {
     const P = state.slots[s], n = lenOf(P.sig);
-    if (P.sig !== lastSig) { const [nu, de] = P.sig.split('/').map(Number); meta.push([t, 0, [0xff, 0x58, 4, nu, Math.log2(de), 24, 8]]); lastSig = P.sig; }
+    const SIX = PPQ / divOf(P.sig);   // ticks to a step: a sixteenth, or a triplet eighth in swing
+    if (P.sig !== lastSig) { const [nu, de] = midiSig(P.sig); meta.push([t, 0, [0xff, 0x58, 4, nu, Math.log2(de), 24, 8]]); lastSig = P.sig; }
     for (const [at, name] of marks) if (at === b) meta.push([t, 1, [0xff, 0x06, ...vlq(utf8(name).length), ...utf8(name)]]);
     const solo = P.tracks.some((x) => x.solo), live = P.tracks.filter((x) => !x.mute && (!solo || x.solo));
-    const at = (k) => t + k * SIX + (k % 2 ? (state.swing / 100) * SIX / 3 : 0);
+    const at = (k) => t + k * SIX + (k % 2 && divOf(P.sig) === 4 ? (state.swing / 100) * SIX / 3 : 0);
     for (const tr of live) {
       const kind = tr.id.slice(0, 2), semis = Math.pow(2, tr.pitch / 12);
       for (let k = 0; k < n; k++) {
         const v = tr.steps[k]; if (!v) continue;
         const vel = Math.max(1, Math.min(127, Math.round((v === 2 ? 112 : 80) * Math.min(1.15, tr.vol / 0.8))));
-        if (!GM[kind]) { const dn = drumNote(tr.id); put('drums', at(k), 1, [0x99, dn, vel]); put('drums', at(k) + SIX / 2, 0, [0x89, dn, 0]); continue; }
+        if (!GM[kind]) { const dn = drumNote(tr.id); put('drums', at(k), 1, [0x99, dn, vel]); put('drums', at(k) + 12, 0, [0x89, dn, 0]); continue; }
         let e = k + 1;
         if (HELD.includes(kind)) while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++;
         const end = HELD.includes(kind) ? at(e) - 3 : at(k) + (kind === 'c:' ? 6 : kind === 'T:' ? 2 : 1) * SIX - 3;
         let fs = tr.id.slice(2).split(',').map((f) => +f * semis * (REG[kind] || 1));
         if (PICKED.includes(kind)) { let c = 0; for (let x = 0; x < k; x++) if (tr.steps[x]) c++; const ns = [...fs, fs[0] * 2]; fs = [ns[c % ns.length] * (kind === 'a:' ? 2 : 1)]; }
-        else if (kind === 'b:' || kind === 'B:' || kind === 'l:' || kind === 'S:') fs = [fs[0]];
+        else if (['b:', 'B:', 'l:', 'M:', 'S:', 'R:', 'N:'].includes(kind)) fs = [fs[0]];
         else if (kind === 'G:') fs = [fs[0] / 2, ...fs];
         for (const f of fs) note(kind, chan(kind), Math.round(midiOf(f)), vel, at(k), end);
       }
@@ -357,7 +411,7 @@ export function toMidi(state, bars, marks = []) {
 function vlq(n) { const b = [n & 127]; while ((n >>= 7) > 0) b.unshift((n & 127) | 128); return b; }
 const utf8 = (s) => [...new TextEncoder().encode(s)];
 
-const soundOptions = (sel) => KITS.map((k) => `<optgroup label="${esc(k.name)}">${k.sounds.map(([id, name]) => `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('')}</optgroup>`).join('');
+const soundOptions = (sel) => (sel && !IN_KITS.has(sel) && info(sel) ? `<optgroup label="From the song"><option value="${esc(sel)}" selected>${esc(info(sel).name)}</option></optgroup>` : '') + KITS.map((k) => `<optgroup label="${esc(k.name)}">${k.sounds.map(([id, name]) => `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('')}</optgroup>`).join('');
 
 // ---- the machine: one per page, shared by every view of it (the Studio OS window, the panel by the
 // drum machine on the desk, the now-playing chip). It keeps time, so the music can carry on when
@@ -392,7 +446,9 @@ export function createDrumMachine(S) {
 
   // hits are planned a little ahead on the audio clock, so timing holds steady
   const clock = () => S.time ?? performance.now() / 1000;
-  const stepLen = () => 60 / state.tempo / 4;
+  const stepLen = (P = pat()) => 60 / state.tempo / divOf(P.sig);
+  // where a step falls: swing pushes every second sixteenth late (swing bars are already in threes)
+  const offAt = (P, k, sl) => (k % 2 && divOf(P.sig) === 4 ? (state.swing / 100) * sl / 3 : 0);
   // 0.3 s ahead: enough that a slow frame in the room (a weak graphics chip) does not starve the music
   const AHEAD = 0.3;
   function tick() {
@@ -403,7 +459,7 @@ export function createDrumMachine(S) {
     while (nextT < t0 + AHEAD) {
       const P = state.slots[ps], n = lenOf(P.sig);
       if (cur >= n) cur = 0;   // the bar was made shorter while it played
-      const k = cur, sl = stepLen(), at = nextT + (k % 2 ? (state.swing / 100) * sl / 3 : 0);
+      const k = cur, sl = stepLen(P), at = nextT + offAt(P, k, sl);
       hitStep(S, P, k, at, sl);
       const slotNow = ps;
       setTimeout(() => { if (timer) { now = k; nowSlot = slotNow; emit('step', k, slotNow); } }, Math.max(0, (at - t0) * 1000));
@@ -468,8 +524,8 @@ export function createDrumMachine(S) {
     },
     async render() {
       const bars = barList();
-      const sl = stepLen(), rate = 44100;
-      const secs = bars.reduce((a, s) => a + lenOf(state.slots[s].sig), 0) * sl + 3;
+      const rate = 44100;
+      const secs = bars.reduce((a, s) => a + lenOf(state.slots[s].sig) * stepLen(state.slots[s]), 0) + 3;
       const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), R = createSound({ ctx: off });
       const urls = new Set();
       for (const s of bars) for (const t of state.slots[s].tracks) for (const u of urlsFor(t.id, t.pitch)) urls.add(u);
@@ -477,13 +533,13 @@ export function createDrumMachine(S) {
       await Promise.all([...urls].map((u) => R.load(u).catch(() => R.load(u)).catch(() => {})).concat(R.ready()));
       // each bar's hits are added just before it, while the render waits: planning the whole song up
       // front would leave thousands of silent nodes for the renderer to walk through on every block
-      const planBar = (s, t) => { const P = state.slots[s], n = lenOf(P.sig); for (let k = 0; k < n; k++) hitStep(R, P, k, t + k * sl + (k % 2 ? (state.swing / 100) * sl / 3 : 0), sl); };
+      const planBar = (s, t) => { const P = state.slots[s], n = lenOf(P.sig), sl = stepLen(P); for (let k = 0; k < n; k++) hitStep(R, P, k, t + k * sl + offAt(P, k, sl), sl); };
       let t = 0.05;
       bars.forEach((s, b) => {
         const at = t;
         if (b === 0) planBar(s, at);
         else off.suspend(Math.floor((at - 0.1) * rate / 128) * 128 / rate).then(() => { planBar(s, at); off.resume(); });
-        t += lenOf(state.slots[s].sig) * sl;
+        t += lenOf(state.slots[s].sig) * stepLen(state.slots[s]);
       });
       return off.startRendering();
     },
@@ -515,14 +571,14 @@ export function createDrumMachine(S) {
       if (state.mode !== 'song') this.setMode('song');
       if (timer) { queued = i; follow = true; emit('bar'); } else start(i);
     },
-    songSeconds: () => state.song.reduce((a, x) => a + x.n * x.p.reduce((b, s) => b + lenOf(state.slots[s].sig), 0), 0) * stepLen(),
+    songSeconds: () => state.song.reduce((a, x) => a + x.n * x.p.reduce((b, s) => b + lenOf(state.slots[s].sig) * stepLen(state.slots[s]), 0), 0),
     // a whole song replaces all eight patterns and the sections; one step of undo
     loadSong(name) {
       const f = SONGS[name]; if (!f) return false;
       const was = !!timer; if (was) stop();
       undo = snapshot();
       const s = f();
-      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: s.slots.map(fixSlot), song: fixSong(s.song), title: name.replace(' (80s synthwave)', '').replace(/ \((.*)\)/, ' - $1') });
+      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song), title: name.replace(' (80s synthwave)', '').replace(/ \((.*)\)/, ' - $1') });
       state.slot = ps = state.song[0].p[0];
       save(); preload(); emit('change', 'engine');
       if (was) start(0);
@@ -532,7 +588,7 @@ export function createDrumMachine(S) {
       if (!undo) return;
       const was = !!timer; if (was) stop();
       const u = JSON.parse(undo); undo = null;
-      Object.assign(state, { tempo: u.tempo, swing: u.swing, slot: u.slot, mode: u.mode, slots: u.slots.map(fixSlot), song: fixSong(u.song) });
+      Object.assign(state, { tempo: u.tempo, swing: u.swing, slot: u.slot, mode: u.mode, slots: Array.from({ length: NS }, (_, i) => fixSlot(u.slots[i])), song: fixSong(u.song) });
       ps = state.slot; save(); preload(); emit('change', 'engine');
       if (was) start(0);
     },
@@ -564,7 +620,7 @@ export function mountDrums(body, m, S, opts) {
     <div class="seq">
       <div class="seqhead">
         <button class="small play">Play</button>
-        <label>Tempo <input class="tempo" type="range" min="60" max="180" step="1"><output class="tempo-v"></output></label>
+        <label>Tempo <input class="tempo" type="range" min="60" max="240" step="1"><output class="tempo-v"></output></label>
         <label>Swing <input class="swing" type="range" min="0" max="100" step="1"><output class="swing-v"></output></label>
         <button class="small wav" title="Save the song, or this pattern four times, as a WAV file">Save as a sound file</button>
         <button class="small mid" title="Save the notes as a MIDI file, to open in a music program (a DAW) and play on its instruments">Save as MIDI</button>
@@ -574,7 +630,7 @@ export function mountDrums(body, m, S, opts) {
       <div class="modes" role="group" aria-label="What Play plays"><button class="mode" data-m="pattern">Loop one pattern</button><button class="mode" data-m="song">Play the song</button></div>
       <div class="songbox">
         <div class="songhead"><span class="songlen"></span>
-          <select class="songsel" aria-label="Load a song"><option value="">Load a song…</option>${Object.keys(SONGS).map((n) => `<option>${esc(n)}</option>`).join('')}</select>
+          <select class="songsel" aria-label="Load a song"><option value="">Load a song…</option>${[...new Set(SONG_LIST.map((x) => x.genre))].map((g) => `<optgroup label="${esc(g)}">${SONG_LIST.filter((x) => x.genre === g).map((x) => `<option>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>
           <label class="loopl"><input type="checkbox" class="loop"> Loop the song</label>
           <span class="undo" hidden>Your patterns were replaced. <button class="small undob">Undo</button></span>
         </div>
@@ -603,7 +659,7 @@ export function mountDrums(body, m, S, opts) {
   // ---- the pads
   function drawPads() {
     const ids = padIds(state.padKit);
-    body.querySelectorAll('.pad').forEach((b, i) => { b.dataset.id = ids[i]; b.querySelector('b').textContent = INFO[ids[i]]?.name || ''; });
+    body.querySelectorAll('.pad').forEach((b, i) => { b.dataset.id = ids[i]; b.querySelector('b').textContent = info(ids[i])?.name || ''; });
     $('.padkit').value = state.padKit;
   }
   const flash = (el) => { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); };
@@ -621,7 +677,7 @@ export function mountDrums(body, m, S, opts) {
     tracksEl.style.setProperty('--n', n);
     tracksEl.innerHTML = tr.length ? tr.map((t, i) => {
       const kit = kitOf(t.id);
-      const steps = t.steps.map((v, k) => `<button class="step${starts.has(k) ? ' beat' : ''}${k && starts.has(k) ? ' grp' : ''}${v ? ' lv' + v : ''}${k === lit ? ' now' : ''}" data-k="${k}" aria-label="${esc(INFO[t.id].name)} step ${k + 1}"></button>`).join('');
+      const steps = t.steps.map((v, k) => `<button class="step${starts.has(k) ? ' beat' : ''}${k && starts.has(k) ? ' grp' : ''}${v ? ' lv' + v : ''}${k === lit ? ' now' : ''}" data-k="${k}" aria-label="${esc(info(t.id).name)} step ${k + 1}"></button>`).join('');
       const edit = open === i ? `<div class="tedit">
           <label class="wide">Sound <select class="tsound">${soundOptions(t.id)}</select></label>
           <label>Level <input class="tvol" type="range" min="0" max="1.25" step="0.05" value="${t.vol}"></label>
@@ -632,11 +688,11 @@ export function mountDrums(body, m, S, opts) {
             <button class="small" data-a="dup">Copy track</button><button class="small" data-a="up" ${i ? '' : 'disabled'}>Move up</button><button class="small" data-a="down" ${i < tr.length - 1 ? '' : 'disabled'}>Move down</button><button class="small" data-a="done">Done</button></div>
         </div>` : '';
       return `<div class="trk${open === i ? ' open' : ''}${t.mute ? ' muted' : ''}" data-i="${i}"><div class="trow">
-          <button class="tname k-${kit}" data-a="edit" title="Change this track"><small>${SHORT[kit]}</small>${esc(INFO[t.id].name)}</button>
+          <button class="tname k-${kit}" data-a="edit" title="Change this track"><small>${SHORT[kit]}</small>${esc(info(t.id).name)}</button>
           <button class="tm${t.mute ? ' on' : ''}" data-a="mute" title="Mute" aria-pressed="${t.mute}">M</button>
           <button class="ts${t.solo ? ' on' : ''}" data-a="solo" title="Solo" aria-pressed="${t.solo}">S</button>
           ${steps}
-          <button class="tx" data-a="remove" title="Remove this track" aria-label="Remove ${esc(INFO[t.id].name)}">×</button>
+          <button class="tx" data-a="remove" title="Remove this track" aria-label="Remove ${esc(info(t.id).name)}">×</button>
         </div>${edit}</div>`;
     }).join('') : '<p class="empty">No tracks in this pattern. Load a groove or add a track below.</p>';
     $('.add').disabled = tr.length >= MAX_TRACKS;
@@ -900,8 +956,8 @@ export function mountDrums(body, m, S, opts) {
     },
   };
 }
-export const KIT_COLOURS = { synth: '#9b7be0', 'lm-2': '#e9a54c', 'cr-78': '#5fbf77', keys: '#5aa6e0', neon: '#e05aa6', avl: '#d8d2c4', band: '#e0c45a' };
-export { kitOf };
+export const KIT_COLOURS = { synth: '#9b7be0', 'lm-2': '#e9a54c', 'cr-78': '#5fbf77', keys: '#5aa6e0', neon: '#e05aa6', avl: '#d8d2c4', band: '#e0c45a', rock: '#e0645a' };
+export { kitOf, SONGS, lenOf };
 
 // ---- the small player in the corner: shown while the beat plays and no view of it is open
 // opts: { open() goes to the drum pad }

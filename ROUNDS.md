@@ -125,3 +125,24 @@ and what he could buy to go further.
   section, and the sax and guitar have one recording per note (no strengths or slides between
   notes); everything is sampled at one strength, so loud and soft notes differ only in level.
 
+
+## Round 8: the drum pad page and a song library (14 Dec 2026)
+Sam asked for the drum pad as a page of its own, outside the room, with more songs across genres:
+prog rock, math rock, J-rock and complex jazz.
+- **What changed:** `drumpad.html` (works on a phone): a song library by genre with Play, Open in the
+  pad and MP3, the full pad, a player along the bottom. Eight new songs: "Cathedral of Gears" and
+  "The Lantern Keeper" (prog rock), "Tapping on Glass" and "Seven Wrong Doors" (math rock), "Last
+  Train Home" and "Summer Static" (J-rock), "Seventeen Ways Home" and "Lydian Clockwork" (complex
+  jazz). To make them possible: 16 patterns and 32 tracks, 14 more times including 11/8, 13/8, 15/16
+  and swing, two-bar patterns, any chord or note as a sound, drive and lead guitar, clean guitar,
+  organ, electric piano and a big synth lead. A link to the page from the drum machine panel and from
+  the phone page. MP3s of all eight in `share/songs/`.
+- **Checked:** every pattern's length and track count; each song loaded on the page with nothing
+  dropped and rendered with no errors (peaks 0.90-0.96, nothing over full scale); levels per sound per
+  section; MIDI files read back (lengths match the pad, time signatures right); screenshots at phone
+  and desktop size; the room still loads and opens the drum machine.
+- **Three weakest now:** not heard by ear, only measured: the songs were written in notation and
+  checked by numbers, so a wrong-sounding note or a clumsy part is possible; the drive guitar is a
+  clean recording pushed through a clipper, so it is a fair crunch rather than a real amp; held
+  notes cannot be stopped early (a rest lets the last note ring on), so staccato lines rely on the
+  next note.
