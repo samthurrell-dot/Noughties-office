@@ -254,6 +254,20 @@ guitar (`G: g: N: C: D: R:`), sax (`S:`) and brass (`T:`) note.
   20 s here. Studio MP3s in `share/songs/studio/`. Levels matched to the live sounds by measuring each
   sound alone in both versions (the first pass had the sax 9 dB and the strum 7 dB too loud).
 
+### Pixel animations (round 10, `pixel.html`, `src/pixel/`)
+Scenes drawn in code on a 192×108 canvas scaled up with `image-rendering: pixelated`, moving with a
+song played live by the drum pad in its own (early-2000s) sound. The page runs its own drum machine
+made with `createDrumMachine(sound, { keep: false })`, which never reads or saves the groove kept in
+the browser. `preload()` now returns a promise, so the page waits for every recording first.
+`stepEvent()` (pixel.js) turns each step the machine plays into what sounded (kick, snare, hats,
+crash, bass note, lead note, chord, picked notes, the section) and the scene reacts to it.
+- "Last Train Home": city, tunnel (pre-chorus), bridge by the sea with fireworks on crashes (chorus),
+  light streaks (solo), sunrise (key change), a station (end). Poles on the kick, windows on the snare,
+  stars on the hats, the pantograph sparks.
+- "Tapping on Glass": rain on a window; each tapped note a drop (pitch sets how far across), the clean
+  tune runs down the glass, bass pulses the city lights, the cat's tail on the snare, stops freeze it,
+  the end stops the rain and shows the moon. 16-colour palette, Bayer dithering for shades.
+
 ## phone.html
 On a phone (coarse pointer, small screen) `index.html` sends you to `phone.html`: a still of the room
 and the list of what is in it from the same snapshot. `?desktop=1` and `?bake=` skip that.

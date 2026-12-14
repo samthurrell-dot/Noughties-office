@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pixel animations · the noughties office</title>
+<meta name="description" content="Pixel-art animations for the drum pad songs, drawn in code and moving in time with the music.">
+<meta name="theme-color" content="#0b0a14">
+<link rel="icon" href="share/icon.png">
+<style>
+  [hidden] { display: none !important; }
+  :root { --bg: #0b0a14; --ink: #ece8f2; --soft: #a9a3b8; --accent: #f2b04a; --raise: #1f1d2b; --line: #3a3748; color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 14px 24px; }
+  a { color: var(--accent); }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .sub { color: var(--soft); font-size: 13px; margin: 0 0 12px; }
+  .screen { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11,10,20,.55); }
+  .over button { border: 0; border-radius: 999px; background: var(--accent); color: #1a1408; font: 700 17px system-ui, sans-serif; padding: 14px 26px; cursor: pointer; }
+  .bar { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .pp { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--accent); color: #1a1408; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .now { flex: 1; min-width: 0; }
+  .now b { display: block; } .now small { color: var(--soft); }
+  .full { flex: none; border: 1px solid var(--line); background: var(--raise); color: var(--ink); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  .pick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .pick button { border: 1px solid var(--line); background: var(--raise); color: var(--ink); border-radius: 10px; padding: 10px 14px; cursor: pointer; text-align: left; font: inherit; }
+  .pick button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .pick small { display: block; color: var(--soft); font-size: 12.5px; }
+  .note { color: var(--soft); font-size: 13px; margin-top: 16px; }
+  .screen:fullscreen { border-radius: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Pixel animations</h1>
+  <p class="sub">Songs from the <a href="drumpad.html">drum pad</a>, each with a little scene drawn in code that moves with the music.</p>
+  <div class="screen" id="screen">
+    <canvas id="c" width="192" height="108"></canvas>
+    <div class="over" id="over"><button id="go">▶ Play</button></div>
+  </div>
+  <div class="bar">
+    <button class="pp" id="pp" aria-label="Play">▶</button>
+    <div class="now"><b id="song"></b><small id="where">Stopped</small></div>
+    <button class="full" id="full">Full screen</button>
+  </div>
+  <div class="pick" id="pick"></div>
+  <p class="note">The music is played live by the drum pad, in its own sound (the early-2000s one). What you have made on the drum pad is not touched. Turn your phone sideways for a bigger picture.</p>
+</div>
+<script type="module">
+import { createSound } from './src/sound.js';
+import { createDrumMachine } from './src/os/drums.js';
+import { W, H, painter, stepEvent } from './src/pixel/pixel.js';
+import * as train from './src/pixel/last-train-home.js';
+import * as glass from './src/pixel/tapping-on-glass.js';
+
+const SCENES = { 'last-train-home': [train, 'A night train through the city, a tunnel, fireworks by the sea and sunrise'], 'tapping-on-glass': [glass, 'Rain on a window at night: every tapped note is a drop'] };
+const $ = (id) => document.getElementById(id);
+const sound = createSound(), m = createDrumMachine(sound, { keep: false });
+const ctx = $('c').getContext('2d'), P = painter(ctx);
+let slug = (location.hash.match(/song=([\w-]+)/) || [])[1];
+if (!SCENES[slug]) slug = 'last-train-home';
+let scene = SCENES[slug][0].create(), loading = false;
+
+$('pick').innerHTML = Object.entries(SCENES).map(([k, [mod, about]]) => { const s = mod.create(); return `<button data-k="${k}"><b>${s.title}</b><small>${about}</small></button>`; }).join('');
+function choose(k) {
+  slug = k; scene = SCENES[k][0].create(); m.stop();
+  history.replaceState(null, '', '#song=' + k);
+  $('pick').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+  $('song').textContent = scene.title; $('title').textContent = scene.title; $('over').hidden = false; $('where').textContent = 'Stopped';
+}
+$('pick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choose(b.dataset.k); });
+
+async function play() {
+  if (loading) return;
+  if (m.playing) { m.stop(); return; }
+  sound.set(true); m.soundChanged(true);
+  m.loadSong(scene.song); m.state.loop = false;
+  loading = true; $('go').textContent = 'Loading the instruments…'; $('where').textContent = 'Loading…';
+  await m.preload();
+  loading = false; $('go').textContent = '▶ Play';
+  scene = SCENES[slug][0].create();
+  m.start(0);
+}
+$('go').addEventListener('click', play); $('pp').addEventListener('click', play);
+$('full').addEventListener('click', () => { const s = $('screen'); (document.fullscreenElement ? document.exitFullscreen() : (s.requestFullscreen?.() || Promise.resolve())).catch(() => {}); });
+m.listen({
+  step: (k, slot) => { if (k < 0) return; const ev = stepEvent(m, k, slot); if (ev) { scene.onStep(ev); $('where').textContent = ev.section || ''; } },
+  play: (on) => { $('pp').textContent = on ? '■' : '▶'; $('over').hidden = on; if (!on) $('where').textContent = 'Stopped'; },
+});
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  scene.draw(P, dt);
+  requestAnimationFrame(frame);
+}
+addEventListener('hashchange', () => { const k = (location.hash.match(/song=([\w-]+)/) || [])[1]; if (SCENES[k] && k !== slug) choose(k); });
+choose(slug); requestAnimationFrame(frame);
+window.__pixel = { m, sound, get scene() { return scene; }, setScene: choose };
+</script>
+</body>
+</html>

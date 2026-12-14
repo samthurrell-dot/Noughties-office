@@ -30,10 +30,13 @@ Last updated: 14 Dec 2026
 
 - [x] Round 9: studio pass for guitar, sax and brass (`src/os/studio.js`, `sounds/studio/`), studio MP3s.
 
+- [x] Round 10: pixel animations for Last Train Home and Tapping on Glass (`pixel.html`).
+
 ## In progress
 - Nothing half-done. `wip/room` is merged into `main`.
 
 ## Next
+- Pixel animations for the other songs, if Sam likes the first two.
 - Drum pad page: Sam to listen to the eight new songs (MP3s in `share/songs/`) and say which parts
   sound wrong; a way to stop a held note (a rest that silences); more songs in other genres.
 - Drum pad: Sam to listen to "Neon Rain (real band)" (`share/neon-rain-real-band.mp3`) and say what

@@ -161,3 +161,12 @@ that (keep it), but he wants a more realistic version, even if it is slower to m
   of a film theme as the ultimate test; a cover would copy a copyrighted tune, so this is a new piece
   in the general big-band style instead). Four-part sax section, brass answers, four-to-the-bar
   guitar, walking bass, sax solo over brass backgrounds. Tracks per pattern raised to 64.
+
+## Round 10: pixel animations (14 Dec 2026)
+Sam: the live sound suits pixel art; make mini animations for the songs, starting with one or two.
+- **What changed:** `pixel.html` with "Last Train Home" and "Tapping on Glass"; a Watch link on their
+  song cards; `createDrumMachine(…, { keep: false })`.
+- **Checked:** both played through in a headless phone-sized browser, jumping to each section and
+  screenshotting it; no errors.
+- **Three weakest now:** only two songs; the train is small on a phone held upright (better sideways
+  or full screen); on a slow phone the live band sound can stutter, which the animation cannot hide.

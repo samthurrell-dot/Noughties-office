@@ -240,9 +240,9 @@ function fixSong(sg) {
     .filter((x) => x.p.length);
   return out.length ? out : [{ name: '', p: [0], n: 4 }];
 }
-function loadState() {
+function loadState(read = true) {
   let s = null;
-  try { s = JSON.parse(localStorage.getItem(STORE)) || JSON.parse(localStorage.getItem(OLD)); } catch (e) { /* a fresh start */ }
+  if (read) try { s = JSON.parse(localStorage.getItem(STORE)) || JSON.parse(localStorage.getItem(OLD)); } catch (e) { /* a fresh start */ }
   if (s && Array.isArray(s.slots)) {
     return { tempo: clamp(s.tempo, 60, 240, 112), swing: clamp(s.swing, 0, 100, 0), slot: clamp(s.slot | 0, 0, NS - 1, 0), padKit: PAD_KITS[s.padKit] ? s.padKit : 'synth',
       keep: !!s.keep, mode: s.mode === 'song' ? 'song' : 'pattern', loop: s.loop !== false, title: typeof s.title === 'string' ? s.title.slice(0, 40) : '', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song) };
@@ -421,10 +421,12 @@ const soundOptions = (sel) => (sel && !IN_KITS.has(sel) && info(sel) ? `<optgrou
 // no view of it is open, if "Keep playing when I leave" is on.
 // state.slot is the pattern on screen; ps is the one playing. They are the same except in a song,
 // where the screen follows the song until you pick another pattern to look at.
-export function createDrumMachine(S) {
-  const state = loadState();
+// keep: false gives a machine that neither reads nor saves the groove kept in this browser (the
+// pixel animations play songs on one without touching what you made)
+export function createDrumMachine(S, { keep = true } = {}) {
+  const state = loadState(keep);
   const pat = () => state.slots[state.slot];
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* full or blocked */ } };
+  const save = () => { if (!keep) return; try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* full or blocked */ } };
   const L = new Set();
   const emit = (type, ...a) => { for (const l of L) l[type]?.(...a); };
   const shown = new Set();
@@ -439,7 +441,8 @@ export function createDrumMachine(S) {
     const urls = new Set();
     for (const id of padIds(state.padKit)) for (const u of urlsFor(id)) urls.add(u);
     for (const p of state.slots) for (const t of p.tracks) for (const u of urlsFor(t.id, t.pitch)) urls.add(u);
-    for (const u of urls) S.load(u).catch(() => {});
+    // resolves when every file has loaded or failed, for a page that wants to wait before playing
+    return Promise.all([...urls].map((u) => S.load(u).catch(() => {})));
   }
   // a pattern picked for the first time starts as a copy of the one you were on
   function toSlot(s) {
@@ -962,7 +965,7 @@ export function mountDrums(body, m, S, opts) {
   };
 }
 export const KIT_COLOURS = { synth: '#9b7be0', 'lm-2': '#e9a54c', 'cr-78': '#5fbf77', keys: '#5aa6e0', neon: '#e05aa6', avl: '#d8d2c4', band: '#e0c45a', rock: '#e0645a' };
-export { kitOf, SONGS, lenOf };
+export { kitOf, SONGS, lenOf, divOf };
 
 // ---- the small player in the corner: shown while the beat plays and no view of it is open
 // opts: { open() goes to the drum pad }
