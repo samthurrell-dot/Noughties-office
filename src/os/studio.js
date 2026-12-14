@@ -22,12 +22,18 @@
 const BASE = 'sounds/studio/';
 let indexP = null;
 const getIndex = () => (indexP ||= fetch(BASE + 'index.json').then((r) => { if (!r.ok) throw new Error('studio index'); return r.json(); }));
-const INST_OF = { 'G:': ['guitar'], 'g:': ['guitar'], 'N:': ['guitar'], 'C:': ['guitar'], 'D:': ['guitar'], 'R:': ['guitar'], 'S:': ['sax'], 'T:': ['trumpet', 'trombone'] };
+const INST_OF = { 'G:': ['guitar'], 'g:': ['guitar'], 'N:': ['guitar'], 'C:': ['guitar'], 'D:': ['guitar'], 'R:': ['guitar'], 'S:': ['sax'], 'X:': ['tenor'], 'T:': ['trumpet', 'trombone'] };
 export const STUDIO_KINDS = Object.keys(INST_OF);
+// options, for listening tests and choices: alto: 'sax' (Weresax, dynamic mic) or 'saxc' (condenser
+// mic); tenor: 'tenor' (VCSL, plain, vibrato added) or 'tenorv' (VCSL with the player's own
+// vibrato); vib: 'all' (every sax player) or 'lead' (the first sax heard; section players play straight)
+const DEFAULTS = { alto: 'saxc', tenor: 'tenor', vib: 'lead' };
 const midiOf = (f) => 69 + 12 * Math.log2(f / 440);
 
-export async function createStudio(S, seed = 7) {
-  const ctx = S.ctx, idx = await getIndex();
+export async function createStudio(S, options = {}, seed = 7) {
+  const ctx = S.ctx, idx = await getIndex(), opt = { ...DEFAULTS, ...options };
+  const libOf = (kind) => (kind === 'S:' ? [opt.alto] : kind === 'X:' ? [opt.tenor] : INST_OF[kind] || []);
+  let saxParts = 0;
   // the recordings: note -> layer -> takes; release noises by note; other noises by name
   const lib = {};
   for (const [inst, keys] of Object.entries(idx)) {
@@ -212,16 +218,18 @@ export async function createStudio(S, seed = 7) {
       }
     }
   }
-  function sax(ms, o, at, lvl, len) {
-    const p = part(`sax|${o.vol}|${o.pan}|${o.verb}`, () => horn(o.vol, o.pan, o.verb, 'sax'));
+  function sax(kind, ms, o, at, lvl, len) {
+    const inst = libOf(kind)[0], ownVib = inst === 'tenorv';
+    const p = part(`${kind}|${o.vol}|${o.pan}|${o.verb}`, () => ({ ...horn(o.vol, o.pan, o.verb, 'sax'), n: saxParts++ }));
+    const vib = !ownVib && (opt.vib === 'all' || p.n === 0);
     const m = ms[0], last = p.last, legato = last && last.end >= at - 0.03, leap = last ? Math.abs(m - last.m) : 0;
     const t0 = at + 0.004 + jit(7), dur = Math.max(0.09, (len ?? 0.5) - 0.015);
-    const smp = pick('sax', m, lvl * (0.92 + rnd() * 0.16) > 0.8 ? ['f', 'p'] : ['p', 'f']); if (!smp) return;
+    const smp = pick(inst, m, lvl * (0.92 + rnd() * 0.16) > 0.8 ? ['f', 'p'] : ['p', 'f']); if (!smp) return;
     if (!legato && (!last || at - last.end > 0.2)) noiseHit(p.input, t0 - 0.11, { f: 1600 + rnd() * 600, peak: 0.012 * lvl, a: 0.08, d: 0.12 });   // a breath
     note(p.input, smp, t0, {
       dur, rel: 0.11, off: legato ? 0.07 : 0, a: legato ? 0.03 : 0.008, det: cents(6),
       glide: legato ? [-(m - last.m) * 100 * 0.3, 0.03] : leap >= 5 ? [-70, 0.09] : null,
-      vib: dur > 0.45 ? [20, 5.1, 0.28, true] : null, swell: true, g: lvl < 0.7 ? 0.8 : 1,
+      vib: vib && dur > 0.45 ? [20, 5.1, 0.28, true] : null, swell: true, g: lvl < 0.7 ? 0.8 : 1,
     });
     p.last = { start: t0, end: t0 + dur, m };
   }
@@ -240,13 +248,13 @@ export async function createStudio(S, seed = 7) {
     // every file the studio pass may use for these kinds of sound, to load before the render
     urls(kinds) {
       const out = new Set([BASE + 'ir/cab-4x12.wav']);
-      for (const k of kinds) for (const inst of INST_OF[k] || []) for (const key of idx[inst] || []) out.add(url(inst, key));
+      for (const k of kinds) for (const inst of libOf(k)) for (const key of idx[inst] || []) out.add(url(inst, key));
       return [...out];
     },
     // fs: the notes in Hz, already at the register the sound plays in
     play(kind, fs, o) {
       const ms = fs.map(midiOf), lvl = o.vol ? Math.min(1, o.gain / o.vol) : 1, at = o.at ?? ctx.currentTime;
-      if (kind === 'S:') sax(ms, o, at, lvl, o.len);
+      if (kind === 'S:' || kind === 'X:') sax(kind, ms, o, at, lvl, o.len);
       else if (kind === 'T:') brass(ms, o, at, lvl, o.len);
       else guitar(kind, ms, o, at, lvl, o.len);
     },

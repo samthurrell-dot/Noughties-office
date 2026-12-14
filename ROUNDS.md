@@ -170,3 +170,14 @@ Sam: the live sound suits pixel art; make mini animations for the songs, startin
   screenshotting it; no errors.
 - **Three weakest now:** only two songs; the train is small on a phone held upright (better sideways
   or full screen); on a slow phone the live band sound can stutter, which the animation cannot hide.
+
+## Round 11: a sax listening test (14 Dec 2026)
+Sam: the saxes still sound artificial; in Clocking In the section sounds like a harmonica (four altos
+close together, all with the same vibrato, is close to how a harmonica sounds). He offered to pick by ear.
+- **What changed:** VCSL tenor sax (plain and with its own vibrato) and Weresax's condenser takes;
+  a tenor sax sound (`X:`); studio options for which alto, which tenor, and vibrato for every player
+  or the lead only (now the default: condenser alto, vibrato on the lead); `saxSection()` can mix
+  altos and tenors and spread the chord ("drop 2"); MIDI channels now go only to the instruments a
+  song uses. `sax-test.html`: four section clips (A-D) and four single-sax clips (1-4).
+- **Waiting on:** Sam's picks. Then set Clocking In's section and the studio defaults to them and
+  render the studio MP3s again (the ones in `share/songs/studio/` still use the first sax setup).

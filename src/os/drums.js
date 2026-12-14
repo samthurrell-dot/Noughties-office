@@ -45,7 +45,7 @@ const midiOf = (f) => 69 + 12 * Math.log2(f / 440);
 const nearest = (inst, m) => SAMPLED[inst].reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a));
 // the instrument and the notes (Hz) each real-instrument sound plays: bass, keys (piano), violins
 // (strings), guitar strum, picked guitar, trumpets (brass), sax
-const BAND = { 'B:': 'bass', 'K:': 'piano', 'V:': 'violin', 'G:': 'guitar', 'g:': 'guitar', 'T:': 'trumpet', 'S:': 'sax', 'D:': 'guitar', 'R:': 'guitar', 'N:': 'guitar', 'C:': 'guitar' };
+const BAND = { 'B:': 'bass', 'K:': 'piano', 'V:': 'violin', 'G:': 'guitar', 'g:': 'guitar', 'T:': 'trumpet', 'S:': 'sax', 'X:': 'sax', 'D:': 'guitar', 'R:': 'guitar', 'N:': 'guitar', 'C:': 'guitar' };
 const REG = { 'V:': 2, 'T:': 2, 'g:': 2 };   // strings, brass and picking sit an octave above the chord as written
 
 export const KITS = [
@@ -72,7 +72,7 @@ const IN_KITS = new Set(Object.keys(INFO));
 // any note or chord can be a sound, not only those in the lists: "K:146.83,174.61,220,261.63" is a
 // piano chord (D F A C). The songs name the chords they use (Dm7); others are named by their notes.
 const WORD = { 'b:': 'Synth bass', 'c:': 'Stab', 'p:': 'Pad', 'a:': 'Arp', 'l:': 'Lead', 'B:': 'Bass guitar', 'K:': 'Piano', 'V:': 'Strings', 'G:': 'Guitar strum', 'g:': 'Guitar picking',
-  'T:': 'Brass', 'S:': 'Sax', 'M:': 'Big lead', 'D:': 'Drive guitar', 'R:': 'Lead guitar', 'N:': 'Clean guitar', 'C:': 'Guitar chop', 'O:': 'Organ', 'E:': 'Electric piano' };
+  'T:': 'Brass', 'S:': 'Sax', 'X:': 'Tenor sax', 'M:': 'Big lead', 'D:': 'Drive guitar', 'R:': 'Lead guitar', 'N:': 'Clean guitar', 'C:': 'Guitar chop', 'O:': 'Organ', 'E:': 'Electric piano' };
 const KIT_OF_KIND = { 'b:': 'keys', 'c:': 'keys', 'p:': 'neon', 'a:': 'neon', 'l:': 'neon', 'M:': 'neon', 'D:': 'rock', 'R:': 'rock', 'N:': 'rock', 'C:': 'rock', 'O:': 'rock', 'E:': 'rock' };
 const NOTE_NAME = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const noteName = (f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); return NOTE_NAME[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); };
@@ -89,7 +89,7 @@ function info(id) {
 const kitOf = (id) => info(id)?.kit || 'synth';
 const SHORT = { synth: 'Synth', 'lm-2': 'Linn', 'cr-78': 'CR-78', keys: 'Keys', neon: 'Neon', avl: 'Kit', band: 'Band', rock: 'Rock' };
 // these hold until the next note of their kind in the pattern (one player each), not for a fixed time
-const HELD = ['b:', 'p:', 'l:', 'M:', 'B:', 'K:', 'V:', 'G:', 'S:', 'D:', 'R:', 'N:', 'O:', 'E:'];
+const HELD = ['b:', 'p:', 'l:', 'M:', 'B:', 'K:', 'V:', 'G:', 'S:', 'X:', 'D:', 'R:', 'N:', 'O:', 'E:'];
 const PICKED = ['a:', 'g:'];   // one note of the chord per step, in turn
 
 // pads 1 to 9 come from the chosen kit; the last seven are always bass notes and chords
@@ -319,6 +319,7 @@ function band(S, kind, fs, o, base) {
     case 'g:': { const ns = [...fs, fs[0] * 2]; play(ns[(o.idx || 0) % ns.length], { dur: 0.32, r: 0.25, g: 0.75 }); return; }
     case 'T:': fs.forEach((f, i) => play(f, { dur: 0.2, r: 0.12, delay: i * 0.006, detune: (i - 1) * 4, g: 0.42 })); return;
     case 'S:': play(fs[0], { dur: len ? Math.min(1.8, len * 0.94) : 0.5, a: 0.012, r: 0.12, scoop: -40, vib: 14, g: 0.85 }); return;
+    case 'X:': play(fs[0], { dur: len ? Math.min(1.8, len * 0.94) : 0.5, a: 0.012, r: 0.12, scoop: -40, vib: 12, cut: 2600, g: 0.85 }); return;   // tenor: the alto recordings, darker
     // through a distorted amp: power chords (short hits are palm-muted chugs), and a singing lead
     case 'D:': fs.forEach((f, i) => play(f, { dur: len ? Math.min(2.4, Math.max(0.06, len * 0.92)) : 0.6, r: 0.05, delay: i * 0.004, drive: 14, cut: len && len < 0.16 ? 1800 : 0, g: 0.75 })); return;
     case 'R:': play(fs[0], { dur: len ? Math.min(2.4, len * 0.95) : 0.6, r: 0.1, scoop: -25, vib: len > 0.4 ? 22 : 0, drive: 24, g: 0.8 }); return;
@@ -355,7 +356,7 @@ export function toWav(buf) {
 // its own instruments. One track per kind of sound, each with a General MIDI instrument; drums on
 // channel 10 with the standard drum notes; tempo, time signatures and section names as markers.
 const GM = { 'b:': [38, 'Synth bass'], 'c:': [62, 'Synth stabs'], 'p:': [89, 'Synth pad'], 'a:': [80, 'Synth arpeggio'], 'l:': [81, 'Synth lead'], 'M:': [81, 'Big lead'],
-  'B:': [33, 'Bass guitar'], 'K:': [0, 'Piano'], 'V:': [48, 'Strings'], 'G:': [27, 'Guitar strum'], 'g:': [27, 'Guitar picking'], 'T:': [61, 'Brass'], 'S:': [65, 'Sax'],
+  'B:': [33, 'Bass guitar'], 'K:': [0, 'Piano'], 'V:': [48, 'Strings'], 'G:': [27, 'Guitar strum'], 'g:': [27, 'Guitar picking'], 'T:': [61, 'Brass'], 'S:': [65, 'Sax'], 'X:': [66, 'Tenor sax'],
   'D:': [29, 'Drive guitar'], 'R:': [30, 'Lead guitar'], 'N:': [27, 'Clean guitar'], 'C:': [27, 'Guitar chop'], 'O:': [16, 'Organ'], 'E:': [4, 'Electric piano'] };
 // a drum's General MIDI note, from its name (any kit)
 const DRUM_NOTES = [[/kick/, 36], [/side|stick|rim/, 37], [/snare/, 38], [/clap/, 39], [/pedal/, 44], [/open|half/, 46], [/cabasa/, 69], [/guiro-long/, 74], [/guiro/, 73], [/hat/, 42],
@@ -367,7 +368,9 @@ export function toMidi(state, bars, marks = []) {
   const ev = new Map();   // track key -> [[tick, order, bytes]]
   const put = (key, tick, ord, bytes) => { if (!ev.has(key)) ev.set(key, []); ev.get(key).push([Math.round(tick), ord, bytes]); };
   // one channel per instrument (the three clean guitars share one), skipping channel 10, the drums
-  const keys = Object.keys(GM), progs = [...new Set(keys.map((k) => GM[k][0]))], chan = (kind) => { const i = progs.indexOf(GM[kind][0]); return i < 9 ? i : i + 1; };
+  // (only the instruments this song uses get one, so there are always enough)
+  const usedKinds = new Set(); for (const s of bars) for (const t of state.slots[s].tracks) usedKinds.add(t.id.slice(0, 2));
+  const keys = Object.keys(GM), progs = [...new Set(keys.filter((k) => usedKinds.has(k)).map((k) => GM[k][0]))], chan = (kind) => { const i = Math.min(14, progs.indexOf(GM[kind][0])); return i < 9 ? i : i + 1; };
   const note = (key, ch, n, vel, t0, t1) => { if (n < 0 || n > 127) return; put(key, t0, 1, [0x90 | ch, n, vel]); put(key, Math.max(t0 + 2, t1), 0, [0x80 | ch, n, 0]); };
   const meta = [];   // conductor track: tempo, time signatures, markers
   meta.push([0, 0, [0xff, 0x51, 3, ...[16, 8, 0].map((b) => ((60000000 / state.tempo) >> b) & 255)]]);
@@ -390,7 +393,7 @@ export function toMidi(state, bars, marks = []) {
         const end = HELD.includes(kind) ? at(e) - 3 : at(k) + (kind === 'c:' ? 6 : kind === 'T:' ? 2 : 1) * SIX - 3;
         let fs = tr.id.slice(2).split(',').map((f) => +f * semis * (REG[kind] || 1));
         if (PICKED.includes(kind)) { let c = 0; for (let x = 0; x < k; x++) if (tr.steps[x]) c++; const ns = [...fs, fs[0] * 2]; fs = [ns[c % ns.length] * (kind === 'a:' ? 2 : 1)]; }
-        else if (['b:', 'B:', 'l:', 'M:', 'S:', 'R:', 'N:'].includes(kind)) fs = [fs[0]];
+        else if (['b:', 'B:', 'l:', 'M:', 'S:', 'X:', 'R:', 'N:'].includes(kind)) fs = [fs[0]];
         else if (kind === 'G:') fs = [fs[0] / 2, ...fs];
         for (const f of fs) note(kind, chan(kind), Math.round(midiOf(f)), vel, at(k), end);
       }
@@ -529,6 +532,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
       return toMidi(state, bars, marks);
     },
     // studio: true plays guitar, sax and brass on the studio pass (studio.js): slower, more lifelike
+    // studio may also be an object of studio.js options (which sax recordings, vibrato), for listening tests
     async render({ studio = false } = {}) {
       const bars = barList();
       const rate = 44100;
@@ -536,7 +540,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
       const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), R = createSound({ ctx: off });
       const urls = new Set(), kinds = new Set();
       for (const s of bars) for (const t of state.slots[s].tracks) { kinds.add(t.id.slice(0, 2)); for (const u of urlsFor(t.id, t.pitch)) urls.add(u); }
-      if (studio) { R.studio = await createStudio(R); for (const u of R.studio.urls(kinds)) urls.add(u); }
+      if (studio) { R.studio = await createStudio(R, typeof studio === 'object' ? studio : {}); for (const u of R.studio.urls(kinds)) urls.add(u); }
       // tried twice: a busy server can refuse one of a burst of requests, and a file without it is a file missing a sound
       await Promise.all([...urls].map((u) => R.load(u).catch(() => R.load(u)).catch(() => {})).concat(R.ready()));
       // each bar's hits are added just before it, while the render waits: planning the whole song up

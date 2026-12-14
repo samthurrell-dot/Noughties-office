@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sax listening test · drum pad</title>
+<meta name="theme-color" content="#1c1a21">
+<style>
+  :root { --bg: #1c1a21; --panel: #24222a; --ink: #ece8f2; --soft: #b9b3c4; --accent: #e9a54c; --line: #3a3742; color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 40px; }
+  h1 { font-size: 22px; margin: 4px 0; } h2 { font-size: 17px; margin: 26px 0 8px; }
+  p { color: var(--soft); margin: 6px 0 12px; }
+  a { color: var(--accent); }
+  .clip { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .clip b { font-size: 16px; } .clip b span { color: var(--accent); margin-right: 6px; }
+  .clip p { margin: 2px 0 8px; font-size: 14px; }
+  audio { width: 100%; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sax listening test</h1>
+  <p>The same music each time; only the saxes change. Listen and say which letter and which number sound most like real players. Rendered on the studio pass, 14 Dec 2026. Back to the <a href="drumpad.html">drum pad</a>.</p>
+
+  <h2>The sax section: "Clocking In", eight bars</h2>
+  <div class="clip"><b><span>A</span>As it is now</b><p>Four altos, the thinner (dynamic) microphone, all four with vibrato, close together.</p><audio controls preload="none" src="share/audition/section-A.mp3"></audio></div>
+  <div class="clip"><b><span>B</span>Four altos, fuller microphone</b><p>The condenser microphone; only the lead player uses vibrato, the others play straight, as a section does.</p><audio controls preload="none" src="share/audition/section-B.mp3"></audio></div>
+  <div class="clip"><b><span>C</span>Two altos and two tenors, spread out</b><p>Altos on top, tenors underneath, the chord opened out (the second voice an octave down). Fuller microphone, vibrato on the lead.</p><audio controls preload="none" src="share/audition/section-C.mp3"></audio></div>
+  <div class="clip"><b><span>D</span>Four tenors, an octave lower</b><p>All tenors (VCSL recordings), spread out, an octave below the others. Vibrato on the lead.</p><audio controls preload="none" src="share/audition/section-D.mp3"></audio></div>
+
+  <h2>One sax: the "Seventeen Ways Home" tune, eight bars</h2>
+  <div class="clip"><b><span>1</span>Alto, thinner microphone</b><p>As it is now.</p><audio controls preload="none" src="share/audition/solo-1.mp3"></audio></div>
+  <div class="clip"><b><span>2</span>Alto, fuller microphone</b><p>The same alto player through the condenser microphone.</p><audio controls preload="none" src="share/audition/solo-2.mp3"></audio></div>
+  <div class="clip"><b><span>3</span>Tenor, vibrato added in code</b><p>VCSL tenor, played straight in the recordings; the drum pad adds the vibrato. An octave lower.</p><audio controls preload="none" src="share/audition/solo-3.mp3"></audio></div>
+  <div class="clip"><b><span>4</span>Tenor, the player's own vibrato</b><p>VCSL tenor recorded with vibrato, nothing added. An octave lower.</p><audio controls preload="none" src="share/audition/solo-4.mp3"></audio></div>
+</div>
+</body>
+</html>

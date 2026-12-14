@@ -100,7 +100,7 @@ function chordMidis(sym, v = {}) {
   return order.map((d) => first + d);
 }
 
-const ONE = ['b:', 'l:', 'M:', 'B:', 'S:', 'R:', 'N:'];   // one note at a time
+const ONE = ['b:', 'l:', 'M:', 'B:', 'S:', 'X:', 'R:', 'N:'];   // one note at a time
 const track = (id, steps, o = {}) => ({ id, vol: 0.8, pan: 0, pitch: 0, verb: 0, mute: false, solo: false, ...o, steps });
 export const D = (id, s, o = {}) => track(id, [...s.replace(/[ |]/g, '')].map((c) => ({ x: 1, X: 2 }[c] || 0)), o);
 export function M(kind, str, o = {}, v = {}) {
@@ -484,7 +484,7 @@ function lydian() {
 // an octave down: the four-saxes-in-close-harmony sound of a swing band. Returns four lines of tokens.
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const nameOf = (m) => NAMES[m % 12] + (Math.floor(m / 12) - 1);
-function harmonise(lead, chords) {
+export function harmonise(lead, chords, { drop2 = false } = {}) {
   const notes = []; let k = 0;
   for (const raw of lead.trim().split(/\s+/)) {
     if (raw === '|') continue;
@@ -501,11 +501,21 @@ function harmonise(lead, chords) {
   const pad = (line, n) => { if (n > 0) line.push(`.:${n}`); };
   for (const x of notes) {
     const pcs = pcsOf(chordAt(x.k)), v2 = below(pcs, x.m), v3 = below(pcs, v2), v4 = x.m - 12 >= 49 ? x.m - 12 : x.m;
-    [x.m, v2, Math.max(49, v3), v4].forEach((m, i) => { pad(lines[i], x.k - at); lines[i].push(`${nameOf(m)}:${x.d}`); });
+    // drop 2: the second voice an octave down, so the chord spreads across the section
+    const vs = drop2 ? [x.m, v3, v2 - 12, x.m - 12] : [x.m, v2, v3, v4];
+    vs.map((m) => Math.max(44, m)).forEach((m, i) => { pad(lines[i], x.k - at); lines[i].push(`${nameOf(m)}:${x.d}`); });
     at = x.k + x.d;
   }
   lines.forEach((l) => pad(l, k - at));   // rest to the end of the pattern
   return lines.map((l) => l.join(' '));
+}
+
+// a sax section as tracks: each player's kind (S: alto, X: tenor), pan and level; drop2 spreads it
+const PLAYERS = [[0.1, 0.85], [-0.3, 0.62], [0.35, 0.6], [-0.12, 0.55]];
+export let SECTION = { kinds: ['S:', 'S:', 'S:', 'S:'], drop2: false, shift: 0 };
+export function setSection(x) { SECTION = { ...SECTION, ...x }; }   // for listening tests
+export function saxSection(lead, chords, { kinds = ['S:', 'S:', 'S:', 'S:'], drop2 = false, shift = 0 } = {}) {
+  return harmonise(lead, chords, { drop2 }).map((l, i) => M(kinds[i], l, { vol: PLAYERS[i][1], pan: PLAYERS[i][0], verb: 0.25, pitch: shift }));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -514,8 +524,7 @@ function harmonise(lead, chords) {
 // trombones answering, rhythm guitar strumming every beat, walking bass, piano, a busy kit; a sax
 // solo over held brass, the tune again and a big last chord. Made to test the studio pass.
 function clockingIn() {
-  const SAX = [[0.1, 0.85], [-0.3, 0.62], [0.35, 0.6], [-0.12, 0.55]];   // pan and level of each player
-  const saxes = (lead, chords) => harmonise(lead, chords).map((l, i) => M('S:', l, { vol: SAX[i][1], pan: SAX[i][0], verb: 0.25 }));
+  const saxes = (lead, chords) => saxSection(lead, chords, SECTION);
   const brass = (s, vol = 0.6) => M('T:', s, { vol, pan: 0.2, verb: 0.3 }, { rootless: true, low: 44 });
   const walk = (s) => M('B:', s, { vol: 0.95 });
   const pno = (s) => M('K:', s, { vol: 0.55, pan: -0.3, verb: 0.2 }, { rootless: true, low: 50 });

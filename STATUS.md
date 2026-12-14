@@ -32,7 +32,10 @@ Last updated: 14 Dec 2026
 
 - [x] Round 10: pixel animations for Last Train Home and Tapping on Glass (`pixel.html`).
 
+- [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
+
 ## In progress
+- Waiting for Sam's picks from `sax-test.html` (a letter for the section, a number for one sax).
 - Nothing half-done. `wip/room` is merged into `main`.
 
 ## Next

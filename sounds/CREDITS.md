@@ -37,3 +37,6 @@ Downloaded 13 Dec 2026 with Sam's go-ahead. Files are unchanged apart from new n
 - `ir/cab-4x12.wav`: a guitar speaker cabinet response made in code for this repo (a 4x12-shaped
   curve turned into a short filter); public domain.
 All trimmed to their start, cut to a few seconds, levelled per instrument and saved as mono MP3s.
+- `saxc/`: **Weresax** alto again, its condenser-microphone takes (fuller than the dynamic ones). CC0.
+- `tenor/`, `tenorv/`: **VCSL** (Versilian Community Sample Library) tenor sax played by Brett, plain at
+  two strengths and with the player's own vibrato. CC0. https://github.com/sgossner/VCSL
