@@ -274,34 +274,52 @@ function tapping() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// MATH ROCK 2 · "Seven Wrong Doors" · E minor and its neighbours, 168 bpm
-// Angular and loud: a 15/16 riff with drive guitar and bass in unison, tapping in 11/8, a half-time
-// 5/4, runs in 7/8, a quiet clean break in 6/8, and one last hit.
+// MATH ROCK 2 · "Seven Wrong Doors" · E minor and its neighbours, 168 bpm, guitar in standard tuning
+// Angular and loud. The riff (15/16) climbs E, G, A, B over muted chugs on the open low E, then
+// opens a different "wrong door" at the end of each bar: C, then B flat, C again, then F, a
+// semitone above home. Then tapping in 11/8, a half-time 5/4, pedal-note runs in 7/8 (fretted notes
+// against the open E, as a player would pick them), a quiet clean break in 6/8, and one last hit.
+// Rewritten 14 Dec 2026 (Sam: the old riff's progression was not the strongest). Every guitar part
+// sits on the low E string and open strings, so it can be played on a real guitar.
 function doors() {
   const drv = (s, o = {}) => M('D:', s, { vol: 0.72, pan: 0.4, verb: 0.12, ...o }, { low: 40 });
   const bass = (s) => M('B:', s, { vol: 0.95 });
   const lead = (s) => M('R:', s, { vol: 0.8, pan: -0.25, verb: 0.3 });
   const tap = (s) => M('g:', s, { vol: 0.6, pan: -0.3, verb: 0.3 }, { low: 52 });
   const run = (a, n) => [a, ...Array(n - 1).fill('x')].join(' ');
-  const r15 = [D(KK, 'X.xX ..x. X.x. X..', { vol: 1 }), D(SN, '..X. ..X. ..X. .X.', { vol: 0.9, verb: 0.1 }), D(HH, 'xxxx xxxx xxxx xxx', { vol: 0.3, pan: 0.3 })];
-  const riff = 'E5:2 E5:1 G5:2 E5:1 Bb5:2 E5:1 A5:2 G5:1 F#5:3', riffB = 'E2:2 E2:1 G2:2 E2:1 Bb2:2 E2:1 A2:2 G2:1 F#2:3';
+  // the riff: accents on steps 1, 5, 8, 11 and 13 (groups of 4, 3, 3, 2, 3); "=E2" one step long is
+  // a palm-muted chug on the open low E, which leaves the fretting hand free to move
+  const r15 = (crash) => [D(KK, 'X.xx..xX.xX....', { vol: 1 }), D(SN, '....X.......X..', { vol: 0.9, verb: 0.1 }), D(HH, 'x.x.x.x.x.x.x.x', { vol: 0.35, pan: 0.3 }),
+    crash ? D(CR, 'X..............', { vol: 0.55 }) : []];
+  const BASS = { C5: 'C2', Bb5: 'Bb1', F5: 'F1' };
+  const riff = (door) => `E5:2 =E2 =E2 G5:2 =E2 A5:2 =E2 B5:2 ${door}:3`;
+  const riffB = (door) => `E1:4 G1:3 A1:3 B1:2 ${BASS[door]}:3`;
+  const riffPat = (name, door, crash, line) => P(name, '15/16', r15(crash), drv(riff(door)), bass(riffB(door)), line ? lead(line) : []);
+  const runs1 = '=E2 =G2 =E2 =A2 =E2 =B2 =E2 =C3 =E2 =B2 =E2 =A2 =G2 =F#2';
+  const runs2 = '=E2 =G2 =E2 =A2 =E2 =B2 =E2 =C3 D5:2 C5:2 B5:2';
+  const half = (name, d, b, l, crash) => P(name, '5/4', drv(d), bass(b), lead(l),
+    D(KK, 'X.....X.....X.x.....', { vol: 1 }), D(SN, '........X.......X...', { vol: 0.9, verb: 0.3 }), D(CR, crash ? 'X.....X.....X.......' : '......X.....X.......', { vol: 0.5 }), D(RD, 'x.x.x.x.x.x.x.x.x.x.', { vol: 0.4 }));
   const pats = [
-    P('Riff', '15/16', r15, D(CR, 'X... .... .... ...', { vol: 0.55 }), drv(riff), bass(riffB)),
-    P('Riff + lead', '15/16', r15, drv(riff), bass(riffB), lead('B5:3 A5:2 G5:2 F#5:2 E5:3 D5:3')),
+    riffPat('Riff C', 'C5', true), riffPat('Riff Bb', 'Bb5', false), riffPat('Riff F', 'F5', false),
+    riffPat('Lead 1', 'C5', true, 'B5:4 A5:3 G5:3 F#5:2 G5:3'), riffPat('Lead 2', 'Bb5', false, 'B5:4 A5:3 G5:3 A5:2 F5:3'),
+    riffPat('Lead 3', 'C5', false, 'E5:4 G5:3 B5:3 A5:2 G5:3'), riffPat('Lead 4', 'F5', false, 'B5:4 A5:3 G5:3 E5:2 F5:3'),
     P('Taps', '11/8', tap(run('Em9', 12) + ' ' + run('Cmaj7#11', 10)), bass('E2:6 E2:6 C2:6 D2:4'),
       D(KK, 'X..X.. X..X.. X..X.. X.X.', { vol: 0.9 }), D(SN, '...X.. ...X.. ...X.X ..XX', { vol: 0.8 }), D(RD, 'x.x.x. x.x.x. x.x.x. x.x.', { vol: 0.4, pan: -0.3 })),
-    P('Half-time', '5/4', drv('C5:8 D5:8 B5:4'), bass('C2:8 D2:8 B1:4'), lead('G5:4 F#5:4 E5:4 D5:4 B4:4'),
-      D(KK, 'X... .... X.x. .... X...', { vol: 1 }), D(SN, '.... .... .... .... ..X.', { vol: 0.9, verb: 0.3 }), D(SN, '.... .... X... .... ....', { vol: 0.9, verb: 0.3 }), D(CR, 'X... .... X... .... X...', { vol: 0.5 }), D(RD, 'x.x. x.x. x.x. x.x. x.x.', { vol: 0.4 })),
-    P('Runs', '7/8', drv('E5:1 F5:1 G5:1 A5:1 Bb5:2 A5:2 G5:2 F5:2 E5:2'), bass('E2:1 F2:1 G2:1 A2:1 Bb2:2 A2:2 G2:2 F2:2 E2:2'),
+    half('Half-time 1', 'C5:6 D5:6 E5:8', 'C2:6 D2:6 E1:8', 'G5:6 F#5:6 E5:8', true),
+    half('Half-time 2', 'C5:6 D5:6 B5:8', 'C2:6 D2:6 B1:8', 'G5:6 A5:6 B5:4 F#5:4', false),
+    P('Runs 1', '7/8', drv(runs1), bass(runs1.replace(/=/g, '').replace(/(\d)/g, (d) => d - 1)),
       D(KK, 'XxXx X.X. X.X.X.', { vol: 0.95 }), D(SN, '.... .X.X .X.X.X', { vol: 0.85 }), D(HH, 'x.x. x.x. x.x.x.', { vol: 0.35 })),
+    P('Runs 2', '7/8', drv(runs2), bass('E1 G1 E1 A1 E1 B1 E1 C2 D2:2 C2:2 B1:2'),
+      D(KK, 'X.x.X.x.X.X.X.', { vol: 0.95 }), D(SN, '..X...X...X.X.', { vol: 0.85 }), D(CR, '........X.....', { vol: 0.5 }), D(HH, 'x.x.x.x.......', { vol: 0.35 })),
     P('Quiet', '6/8', tap(run('Am9', 6) + ' ' + run('Fmaj7#11', 6)), M('N:', 'E5:4 C5:2 B4:4 G4:2', { vol: 0.65, pan: 0.3, verb: 0.45 }), bass('A1:6 F1:6')),
     P('Quiet build', '6/8', tap(run('Am9', 6) + ' ' + run('Fmaj7#11', 6)), M('N:', 'A5:4 G5:2 E5:4 D5:2', { vol: 0.65, pan: 0.3, verb: 0.45 }), bass('A1:6 F1:6'),
       D(KK, 'X..... x.....', { vol: 0.7 }), D(SS, '...x.. ...x.x', { vol: 0.6 }), D(RD, 'x.x.x. x.x.x.', { vol: 0.35 })),
     P('Last hit', '2/4', drv('E5:8'), bass('E1:8'), D(KK, 'X.......'), D(CR, 'X.......', { vol: 0.7, verb: 0.4 }), D(SN, 'X.......', { vol: 0.8, verb: 0.5 })),
   ];
   return song(168, pats, [
-    ['Riff', ['Riff'], 4], ['Riff and lead', ['Riff + lead'], 4], ['Taps', ['Taps'], 4], ['Half-time', ['Half-time'], 4], ['Runs', ['Runs'], 4],
-    ['Quiet', ['Quiet'], 4], ['Quiet build', ['Quiet build'], 4], ['Riff', ['Riff'], 2], ['Riff and lead', ['Riff + lead'], 4], ['Taps', ['Taps'], 2], ['Runs', ['Runs'], 4], ['Last hit', ['Last hit'], 1],
+    ['Riff', ['Riff C', 'Riff Bb', 'Riff C', 'Riff F'], 1], ['Riff and lead', ['Lead 1', 'Lead 2', 'Lead 3', 'Lead 4'], 1], ['Taps', ['Taps'], 4],
+    ['Half-time', ['Half-time 1', 'Half-time 2'], 2], ['Runs', ['Runs 1', 'Runs 2'], 2], ['Quiet', ['Quiet'], 4], ['Quiet build', ['Quiet build'], 4],
+    ['Riff', ['Riff C', 'Riff F'], 1], ['Riff and lead', ['Lead 1', 'Lead 2', 'Lead 3', 'Lead 4'], 1], ['Taps', ['Taps'], 2], ['Runs', ['Runs 1', 'Runs 2'], 2], ['Last hit', ['Last hit'], 1],
   ]);
 }
 
@@ -577,7 +595,7 @@ const RIGS = {
   'Cathedral of Gears': { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' },
   'The Lantern Keeper': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' },
   'Tapping on Glass': { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'clean', guitarTuning: 'standard' },
-  'Seven Wrong Doors': { bassStyle: 'growl', bassTuning: 'dropD', guitarAmp: 'highgain', guitarTuning: 'dropD' },
+  'Seven Wrong Doors': { bassStyle: 'growl', bassTuning: 'dropD', guitarAmp: 'highgain', guitarTuning: 'standard' },
   'Last Train Home': { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'highgain', guitarTuning: 'standard' },
   'Summer Static': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'funk', guitarTuning: 'standard' },
   'Seventeen Ways Home': { bassStyle: 'upright', bassTuning: 'standard', guitarAmp: 'jazz', guitarTuning: 'standard' },
@@ -588,7 +606,7 @@ export const SONG_BOOK = [
   { name: 'Cathedral of Gears', genre: 'Prog rock', make: cathedral, about: 'Organ, strings and a Moog-style lead; a riff in 7/8, a theme in 4/4, an organ solo in 11/8, and a half-time finale that ends in E major.' },
   { name: 'The Lantern Keeper', genre: 'Prog rock', make: lantern, about: 'Picked guitar in 6/8, a heavy section in 7/4, a synth solo in 5/4 over electric piano, then the opening tune with the whole band.' },
   { name: 'Tapping on Glass', genre: 'Math rock', make: tapping, about: 'Clean tapped guitar on every sixteenth, ghost-note drums, and bars of 7/8, 9/8, 5/8 and 13/8.' },
-  { name: 'Seven Wrong Doors', genre: 'Math rock', make: doors, about: 'Loud and angular: a 15/16 riff in unison, tapping in 11/8, runs in 7/8 and a quiet break in 6/8.' },
+  { name: 'Seven Wrong Doors', genre: 'Math rock', make: doors, about: 'Loud and angular: a 15/16 riff that takes a different wrong turn each bar, tapping in 11/8, pedal-note runs in 7/8 and a quiet break in 6/8.' },
   { name: 'Last Train Home', genre: 'J-rock', make: lastTrain, about: 'A fast anime-opening song at 180 bpm: guitar hook, half-time verse, building pre-chorus, "royal road" chorus, solo and a key change.' },
   { name: 'Summer Static', genre: 'J-rock', make: summer, about: 'City-pop chords with rock guitars: electric piano, funky bass, brass hits and a 7/8 bar before every chorus.' },
   { name: 'Seventeen Ways Home', genre: 'Complex jazz', make: seventeen, about: 'Fast swing through several keys: altered chords, tritone substitutes, walking bass, rootless piano, a sax solo and a drum break.' },
