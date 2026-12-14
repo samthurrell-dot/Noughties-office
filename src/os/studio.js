@@ -31,6 +31,16 @@ const DEFAULTS = { alto: 'saxc', tenor: 'tenor', vib: 'lead', rig: {} };
 const RIG = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' };
 const LOWEST = { standard: 28, dropD: 26, five: 23 };   // the bass's lowest note (MIDI): E1, D1, B0
 const G_LOWEST = { standard: 40, dropD: 38, dropC: 36 };   // the guitar's: E2, D2, C2
+// palm mutes on drive guitar, for listening tests (option palm). under: notes shorter than this (s) are
+// muted; two: root and fifth only; sus/tau: how far and fast a muted note dies; lp0 -> lp: the tone,
+// bright at the pick, closing as the palm damps the string; g: level; dur: longest a muted note rings
+const PALM = {
+  tight: { under: 0.19, two: true, sus: 0.06, tau: 0.045, lp0: 900, lp: 900, sweep: 0.01, g: 0.9, dur: 0.13 },   // round 13: too muted, blocky
+  mid: { under: 0.19, two: false, sus: 0.15, tau: 0.07, lp0: 4000, lp: 1200, sweep: 0.03, g: 1, dur: 0.16 },
+  ring: { under: 0.19, two: false, sus: 0.3, tau: 0.09, lp0: 4500, lp: 1500, sweep: 0.035, g: 1, dur: 0.2 },
+  light: { under: 0.19, two: false, sus: 0.45, tau: 0.12, lp0: 6000, lp: 2400, sweep: 0.05, g: 1, dur: 0.25 },
+  mixed: { under: 0.12, two: false, sus: 0.3, tau: 0.09, lp0: 4500, lp: 1500, sweep: 0.035, g: 1, dur: 0.2 },   // only sixteenths muted; eighths ring open
+};
 const midiOf = (f) => 69 + 12 * Math.log2(f / 440);
 
 export async function createStudio(S, options = {}, seed = 7) {
@@ -171,13 +181,14 @@ export async function createStudio(S, options = {}, seed = 7) {
     env.gain.setValueAtTime(a ? 0.0001 : g, at);
     if (a) env.gain.exponentialRampToValueAtTime(g, at + a);
     if (swell && end - at > 0.6) { env.gain.setValueAtTime(g * 0.86, at + Math.max(a, 0.05)); env.gain.linearRampToValueAtTime(g * 1.08, at + (end - at) * 0.65); env.gain.linearRampToValueAtTime(g * 0.95, end); }
-    // mute: true for the bass's and chops' damped notes; a number is how far a guitar palm mute dies away
-    const ml = mute === true ? 0.18 : mute || 0;
-    if (mute) { env.gain.setTargetAtTime(g * ml, at + (mute === true ? 0.015 : 0.012), mute === true ? 0.06 : 0.045); }
-    if (env.gain.cancelAndHoldAtTime) env.gain.cancelAndHoldAtTime(end); else env.gain.setValueAtTime(mute ? g * ml : g, end);   // hold wherever it has got to
+    // mute: true for the bass's and chops' damped notes; for a guitar palm mute, an object: how far the
+    // note dies away (sus) and how fast (tau), and the tone, bright at the pick (lp0) closing to lp
+    const M = mute === true ? { sus: 0.18, tau: 0.06, lp0: 900, lp: 900, sweep: 0.01 } : mute;
+    if (mute) { env.gain.setTargetAtTime(g * M.sus, at + 0.012, M.tau); }
+    if (env.gain.cancelAndHoldAtTime) env.gain.cancelAndHoldAtTime(end); else env.gain.setValueAtTime(mute ? g * M.sus : g, end);   // hold wherever it has got to
     env.gain.setTargetAtTime(0.0001, end, rel / 3);
     let head = s;
-    if (mute) { const lp = biq('lowpass', 900, 0.9); s.connect(lp); head = lp; }
+    if (mute) { const lp = biq('lowpass', M.lp0, 0.9); if (M.lp0 !== M.lp) { lp.frequency.setValueAtTime(M.lp0, at); lp.frequency.setTargetAtTime(M.lp, at + 0.004, M.sweep); } s.connect(lp); head = lp; }
     head.connect(env).connect(dest);
     s.start(at, start); s.stop(end + rel + 0.05);
     return { s, env, at, stop: end + rel + 0.05 };
@@ -231,20 +242,20 @@ export async function createStudio(S, options = {}, seed = 7) {
     switch (kind) {
       case 'D:': {   // rhythm: two takes, hard left and right, every note of the chord into one amp
         // fast eighths and anything shorter are chugged with the palm on the strings, as rock and metal players do
-        const palm = len != null && len < 0.19, low = G_LOWEST[rig.guitarTuning] || 40;
+        const PM = PALM[opt.palm] || PALM.mid, palm = len != null && len < PM.under, low = G_LOWEST[rig.guitarTuning] || 40;
         // a power chord (root, fifth, octave) sits as low as the tuning allows, as a player would play it
         const power = ms.length === 3 && Math.round(ms[1] - ms[0]) === 7 && Math.round(ms[2] - ms[0]) === 12;
         if (power) { let r = ms[0]; while (r - 12 >= low - 0.01) r -= 12; while (r < low - 0.01) r += 12; ms = [r, r + 7, r + 12]; }
         else ms = ms.map((m) => (m < low - 0.01 ? m + 12 : m));
         // palm-muted chugs are root and fifth only: the octave adds fizz, not weight
-        if (palm && power) ms = ms.slice(0, 2);
+        if (palm && power && PM.two) ms = ms.slice(0, 2);
         const up = stroke(`D|${o.vol}|${o.pan}`, o, at, len);
         // an upstroke starts from the top string and usually catches only the top two or three strings,
         // lighter and quicker than a downstroke
         let ns = ms;
         if (up) { ns = [...ms].reverse(); if (ns.length > 2 && rnd() < 0.6) ns = ns.slice(0, ns.length - 1); }
         const hit = (up ? 0.78 : 1) * (0.92 + rnd() * 0.16);   // no two hits quite the same strength
-        const dur = palm ? Math.min(0.13, Math.max(0.06, len * 0.95)) : Math.max(0.1, (len ?? 0.6) - 0.02);
+        const dur = palm ? Math.min(PM.dur, Math.max(0.06, len * 0.95)) : Math.max(0.1, (len ?? 0.6) - 0.02);
         for (const side of [-0.8, 0.8]) {
           const p = part(key('crunch' + side), () => amp('crunch', o.vol * 0.8, side, o.verb));
           const t0 = at + (side > 0 ? 0.009 : 0) + jit(4), gap = (up ? 0.004 : 0.006) * (0.7 + rnd() * 0.6);
@@ -252,7 +263,7 @@ export async function createStudio(S, options = {}, seed = 7) {
           p.rings = [];
           ns.forEach((m, i) => {
             const smp = pick('guitar', m, palm ? ['mp', 'mf'] : gLayer(lvl * hit, !up)); if (!smp) return;
-            const r = note(p.input, smp, t0 + i * gap + jit(1.5), { dur, rel: palm ? 0.03 : 0.06, mute: palm ? 0.06 : false, det: cents(4), g: (palm ? 0.9 : 1) * hit });
+            const r = note(p.input, smp, t0 + i * gap + jit(1.5), { dur, rel: palm ? 0.03 : 0.06, mute: palm ? PM : false, det: cents(4), g: (palm ? PM.g : 1) * hit });
             if (r) p.rings.push(r);
           });
         }

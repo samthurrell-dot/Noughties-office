@@ -220,3 +220,6 @@ Sam on the solo guitar clips: all downstrokes is obvious; tunings crushed and no
   back through high gain, the quietest tenth of the clip only 4 dB under the loudest. Now 18 dB.
 - **Measured, not heard:** P1-P6 in `listen.html`. Lead pitch checked (F#6 now F#5).
 - **Weakest:** funk chops (`C:`) unchanged; still the WebAudio amp (the amp-model work is separate).
+- Sam on P1-P6: strums and especially the leads better than before; the chugs too muted, back to the
+  blocky synthetic sound. Palm mutes now a studio option (`palm`: tight, mid, ring, light); muted notes
+  keep all three strings, start bright at the pick and close down. Clips CA-CF. Default `mid` until Sam picks.
