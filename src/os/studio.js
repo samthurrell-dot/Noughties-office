@@ -100,6 +100,9 @@ export async function createStudio(S, options = {}, seed = 7) {
   // lead: more gain, more middle, and a delay
   function amp(style, vol, pan, verb) {
     const input = gain(1);
+    // guitarDI: no amp, no reverb; double-tracked parts go hard left and right, so each channel holds
+    // one take to run through a real amp model afterwards (tools/studio/namrun.py; MP3s only)
+    if (opt.guitarDI) { input.connect(S.strip(vol, Math.abs(pan) >= 0.8 ? Math.sign(pan) : pan, 0)); return { input }; }
     // the song's amp (rig.guitarAmp) sets the clean and rhythm sounds; leads keep their own voice
     const A = rig.guitarAmp;
     const cleanSet = { clean: { hp: 90, pre: 1.3, k1: 1.6, k2: 0, lo: 0, mid: [500, -1], hi: [2600, 3], post: 0.42, comp: true },
