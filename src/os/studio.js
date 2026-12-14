@@ -242,7 +242,7 @@ export async function createStudio(S, options = {}, seed = 7) {
     switch (kind) {
       case 'D:': {   // rhythm: two takes, hard left and right, every note of the chord into one amp
         // fast eighths and anything shorter are chugged with the palm on the strings, as rock and metal players do
-        const PM = PALM[opt.palm] || PALM.mid, palm = len != null && len < PM.under, low = G_LOWEST[rig.guitarTuning] || 40;
+        const PM = PALM[opt.palm] || PALM.ring, palm = len != null && len < PM.under, low = G_LOWEST[rig.guitarTuning] || 40;
         // a power chord (root, fifth, octave) sits as low as the tuning allows, as a player would play it
         const power = ms.length === 3 && Math.round(ms[1] - ms[0]) === 7 && Math.round(ms[2] - ms[0]) === 12;
         if (power) { let r = ms[0]; while (r - 12 >= low - 0.01) r -= 12; while (r < low - 0.01) r += 12; ms = [r, r + 7, r + 12]; }

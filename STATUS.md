@@ -3,8 +3,8 @@
 Last updated: 14 Dec 2026
 
 ## Done
-- [ ] Round 13 (branch `wip/guitar-strumming`): guitar strokes down and up, three takes, palm mutes,
-  leads an octave lower. Clips P1-P6 in `listen.html` wait for Sam's ears. See ROUNDS.md.
+- [x] Round 13 guitar playing: strokes down and up, three takes, palm mutes (default `ring`, Sam's pick
+  with `light`), leads above D6 an octave lower. Clips in `listen.html`. See ROUNDS.md.
 - [x] Copied build 05 ("The studio") from Fable-test (`main` here is that copy and runs).
 - [x] Sam's notes in `docs/ideas.md`; the plan in `docs/plan.md`.
 - [x] **Round 2, merged into `main`**: the walkable room. Four walls of things (`src/room.js`), five
