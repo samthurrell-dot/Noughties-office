@@ -44,7 +44,7 @@ Last updated: 14 Dec 2026
   for the rock chords and leads. MP3 path only; the pad's Studio button keeps the WebAudio amp.
   Next: build the NAM step into `render_studio.py` for the rock songs (Marshall), once the riff and
   strumming branches are merged; then re-render.
-- Round 13 (branch `wip/doors-riffs`): Seven Wrong Doors riffs rewritten (riff with a
+- Round 13 (merged into `main`): Seven Wrong Doors riffs rewritten (riff with a
   different last chord each bar, pedal-note runs as fifths, new half-time, lead an octave lower),
   guitar now in standard tuning. Clips `share/audition/solo-gtr-SW1..8`, `band-SW5`, `band-SW9`
   (`tools/studio/audition4.py`). Sam: chords much better; single notes still synth-like (an amp/tone matter).
