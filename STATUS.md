@@ -35,7 +35,7 @@ Last updated: 14 Dec 2026
 - [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
 
 ## In progress
-- Waiting for Sam's picks from `sax-test.html` (a letter for the section, a number for one sax).
+- (Sax picks applied: section C, solo alto 2 / tenor 3.)
 - Nothing half-done. `wip/room` is merged into `main`.
 
 ## Next

@@ -229,7 +229,7 @@ export async function createStudio(S, options = {}, seed = 7) {
     note(p.input, smp, t0, {
       dur, rel: 0.11, off: legato ? 0.07 : 0, a: legato ? 0.03 : 0.008, det: cents(6),
       glide: legato ? [-(m - last.m) * 100 * 0.3, 0.03] : leap >= 5 ? [-70, 0.09] : null,
-      vib: vib && dur > 0.45 ? [20, 5.1, 0.28, true] : null, swell: true, g: lvl < 0.7 ? 0.8 : 1,
+      vib: vib && dur > 0.45 ? [20, 5.1, 0.28, true] : null, swell: true, g: (lvl < 0.7 ? 0.8 : 1) * (inst.startsWith('tenor') ? 1.6 : 1),   // the tenor recordings sit about 4 dB lower
     });
     p.last = { start: t0, end: t0 + dur, m };
   }

@@ -179,5 +179,8 @@ close together, all with the same vibrato, is close to how a harmonica sounds). 
   or the lead only (now the default: condenser alto, vibrato on the lead); `saxSection()` can mix
   altos and tenors and spread the chord ("drop 2"); MIDI channels now go only to the instruments a
   song uses. `sax-test.html`: four section clips (A-D) and four single-sax clips (1-4).
-- **Waiting on:** Sam's picks. Then set Clocking In's section and the studio defaults to them and
-  render the studio MP3s again (the ones in `share/songs/studio/` still use the first sax setup).
+- **Sam's picks:** section C (two altos, two tenors, spread out, vibrato on the lead only); for one
+  sax both 2 (alto, condenser mic) and 3 (tenor, vibrato added in code). Applied: Clocking In's section
+  and its sax solo (now tenor), Lydian Clockwork on tenor, Seventeen Ways Home and Neon Rain (real
+  band) on the condenser alto. Tenor recordings lifted about 4 dB to sit with the altos. Studio and
+  live MP3s of those songs rendered again.

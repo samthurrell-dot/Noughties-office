@@ -449,7 +449,7 @@ function seventeen() {
 function lydian() {
   const ep = (s) => M('E:', s, { vol: 0.8, pan: -0.25, verb: 0.3 });
   const bass = (s) => M('B:', s, { vol: 0.95 });
-  const sax = (s) => M('S:', s, { vol: 0.8, pan: 0.15, verb: 0.35 });
+  const sax = (s) => M('X:', s, { vol: 0.9, pan: 0.15, verb: 0.35, pitch: -12 });   // tenor, an octave down
   const five = (acc) => [D(RD, 'x..x.xx..x.xx..', { vol: 1, pan: 0.3 }), D(HP, '...x.....x.....', { vol: 0.7 }), D(KK, 'x........x.....', { vol: 0.4 }), D(SN, acc, { vol: 0.6 })];
   const qD = '=E3+A3+D4+G4+B4', qEb = '=F3+Bb3+Eb4+A4+D5';
   const bD = 'D2:5 A2:1 C3:3 D3:3 A2:3', bEb = 'Eb2:5 Bb2:1 D3:3 Eb3:3 Bb2:3';
@@ -512,7 +512,8 @@ export function harmonise(lead, chords, { drop2 = false } = {}) {
 
 // a sax section as tracks: each player's kind (S: alto, X: tenor), pan and level; drop2 spreads it
 const PLAYERS = [[0.1, 0.85], [-0.3, 0.62], [0.35, 0.6], [-0.12, 0.55]];
-export let SECTION = { kinds: ['S:', 'S:', 'S:', 'S:'], drop2: false, shift: 0 };
+// Sam's pick from the listening test (14 Dec 2026, clip C): two altos on top, two tenors under, spread
+export let SECTION = { kinds: ['S:', 'S:', 'X:', 'X:'], drop2: true, shift: 0 };
 export function setSection(x) { SECTION = { ...SECTION, ...x }; }   // for listening tests
 export function saxSection(lead, chords, { kinds = ['S:', 'S:', 'S:', 'S:'], drop2 = false, shift = 0 } = {}) {
   return harmonise(lead, chords, { drop2 }).map((l, i) => M(kinds[i], l, { vol: PLAYERS[i][1], pan: PLAYERS[i][0], verb: 0.25, pitch: shift }));
@@ -557,7 +558,7 @@ function clockingIn() {
   const pats = [];
   C.forEach((c, i) => pats.push(P(`Tune ${i + 1}`, '4/4 swing two bars', kit(c.comp, i === 0, i === 5), walk(c.walk), pno(c.pno), four(...c.gtr), saxes(c.tune, c.ch), brass(c.hits, 0.7))));
   C.forEach((c, i) => pats.push(P(`Solo ${i + 1}`, '4/4 swing two bars', kit(c.comp, i === 0, i === 5), walk(c.walk), pno(c.pno), four(...c.gtr),
-    M('S:', c.solo, { vol: 1.25, pan: 0, verb: 0.3 }), brass(c.bg, 0.3))));
+    M('X:', c.solo, { vol: 1.25, pan: 0, verb: 0.3, pitch: -12 }), brass(c.bg, 0.3))));   // a tenor solo, an octave down
   pats.push(P('Intro 1', '4/4 swing two bars', D(KK, 'X....x...... ............', { vol: 0.9 }), D(CR, 'X....x...... ............', { vol: 0.6 }),
     D(SN, '............ x.xx.xX.xx.X', { vol: 0.75 }), D(T2, '............ ......x.x...', { vol: 0.7 }), D(T3, '............ .........xx.', { vol: 0.8, pan: Rt }),
     brass('Bb13:5 x:19', 0.8), walk('Bb1:5 Bb1:19'), pno('Bb13:5 x:19'), saxes('F5:5 F5:7 .:12', [['Bb7', 24]])));

@@ -250,6 +250,9 @@ guitar (`G: g: N: C: D: R:`), sax (`S:`) and brass (`T:`) note.
   turns one written sax line into four (the lead, the next two chord tones below it, and the lead an
   octave down), each its own player with its own pan, so each gets its own legato and breath. Up to
   64 tracks a pattern now (four saxes playing several notes each made 55).
+- Saxes (round 11, from Sam's listening test): altos use Weresax's condenser takes, tenors (`X:`)
+  VCSL's plain tenor with vibrato added; only the first sax part heard in a song gets vibrato (section
+  players play straight). Big-band section: two altos over two tenors, "drop 2" voicing.
 - One seeded random generator, so a render is the same every time. A whole song renders in about
   20 s here. Studio MP3s in `share/songs/studio/`. Levels matched to the live sounds by measuring each
   sound alone in both versions (the first pass had the sax 9 dB and the strum 7 dB too loud).
