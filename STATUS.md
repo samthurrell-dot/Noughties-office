@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 14 Dec 2026
+Last updated: 15 Dec 2026
 
 ## Done
 - [x] Round 13 guitar playing: strokes down and up, three takes, palm mutes (default `ring`, Sam's pick
@@ -37,6 +37,9 @@ Last updated: 14 Dec 2026
 - [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
 
 ## In progress
+- Round 14: five new, easier songs (Paper Boats, Sunday Kitchen, Harbour Lights, Long Way Round,
+  Rusty Gate) written in two-bar phrases so sections do not loop one bar. In the song library;
+  studio MP3s in `share/songs/studio/`. Not yet heard by Sam. See ROUNDS.md.
 - Studio guitar realism (see `docs/handover-studio-sound.md`): Sam judged every guitar clip still synthetic.
   Real amp models now work (round 13): `tools/studio/namrun.py` runs a guitar through a Neural Amp
   Modeler capture (needs `pip install torch neural-amp-modeler==0.10.0 "setuptools<81"`); studio option
