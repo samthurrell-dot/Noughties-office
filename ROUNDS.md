@@ -246,3 +246,13 @@ solos and breakdowns with the bass up front. Style only; every part is new.
   and the bass alone in the breakdown. Full song `share/songs/studio/harbour-of-ashes.mp3` (Marshall).
 - **Weakest, before Sam's ears:** sweeps are sixteenths at 168 bpm (about 11 notes a second), slower
   than a real sweep; breakdown stab rings for the whole bar (held sounds last to the next note); no vocal line.
+- **Sam on round 14 (15 Dec, full song on phone):** overall "really good"; the solo before the sweeps
+  (a quick run) lost its emotional weight; crash should sound more like a crash, snare tighter, kick more
+  prominent; wanted a longer version where the breakdown breathes. Amps: leads all alike; rhythm D
+  (OD808 into the 6262 lead) more realistic.
+- **What changed (round 14b):** solo rewritten with long, singing notes in thirds, a new Solo 3 that
+  climbs to C and falls to D# into the sweeps (harmony below); kit for this song only: `crash-bright`
+  (Sabian AAX 17), `snare-tight` (Pearl snare 2, short tail, less reverb), `kick-metal` (beater click lifted),
+  kick louder; new Breakdown 3 (open chords, kick on every riff note); breakdown now 7 patterns (about 20 s);
+  song about 2 minutes. `twinlead` amp: rhythm OD808 into Bugera 6262 lead, leads Marshall JVM OD2.
+  Clips in `share/audition/twin-lead-2/`. Not yet heard.

@@ -31,10 +31,11 @@ const CH = Object.fromEntries(CHORDS);
 
 // the real drum kit (AVL Black Pearl): most sounds recorded at five strengths, soft (1) to hard (5)
 const AVL = [['kick', 'Kick'], ['snare', 'Snare'], ['sidestick', 'Sidestick'], ['clap', 'Hand clap'], ['hat', 'Hi-hat closed'], ['hat-half', 'Hi-hat half open'], ['hat-pedal', 'Hi-hat pedal'],
-  ['tom-hi', 'Tom high'], ['tom-mid', 'Tom mid'], ['tom-floor', 'Floor tom'], ['crash', 'Crash'], ['ride', 'Ride'], ['ride-bell', 'Ride bell'], ['tamb', 'Tambourine'], ['cowbell', 'Cowbell']];
+  ['tom-hi', 'Tom high'], ['tom-mid', 'Tom mid'], ['tom-floor', 'Floor tom'], ['crash', 'Crash'], ['ride', 'Ride'], ['ride-bell', 'Ride bell'], ['tamb', 'Tambourine'], ['cowbell', 'Cowbell'],
+  ['kick-metal', 'Kick, metal click'], ['snare-tight', 'Snare, tight'], ['crash-bright', 'Crash, bright']];   // from the same pack, for the twin-lead metal package
 // the recordings are not all equally loud: these bring each drum to a level that sits in a mix
-const TRIM = { kick: 0.55, 'tom-hi': 0.75, 'tom-mid': 0.75, 'tom-floor': 0.75, crash: 0.8, hat: 1.5, 'hat-half': 1.2, sidestick: 1.6 };
-const LAYERED = new Set(['kick', 'snare', 'hat', 'hat-half', 'tom-hi', 'tom-mid', 'tom-floor', 'crash', 'ride']);
+const TRIM = { kick: 0.55, 'tom-hi': 0.75, 'tom-mid': 0.75, 'tom-floor': 0.75, crash: 0.8, 'crash-bright': 0.9, 'snare-tight': 1.1, 'kick-metal': 0.52, hat: 1.5, 'hat-half': 1.2, sidestick: 1.6 };
+const LAYERED = new Set(['kick', 'snare', 'hat', 'hat-half', 'tom-hi', 'tom-mid', 'tom-floor', 'crash', 'ride', 'kick-metal', 'snare-tight', 'crash-bright']);
 // snare, toms and clap go to the gated plate, the big-then-gone 1980s drum sound
 const GATED = /^avl\/(snare|tom|clap|sidestick)/;
 // real instruments: the notes recorded for each (the rest are the nearest one, retuned)

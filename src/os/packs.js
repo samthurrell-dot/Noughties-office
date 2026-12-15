@@ -15,8 +15,9 @@ function song(tempo, pats, form) {
   if (pats.length > 16) throw new Error('More than 16 patterns');
   return { tempo, swing: 0, slots: pats, song: form.map(([name, p, n]) => ({ name, p: p.map(at), n })) };
 }
-const KK = 'avl/kick', SN = 'avl/snare', HH = 'avl/hat', HO = 'avl/hat-half', T1 = 'avl/tom-hi', T2 = 'avl/tom-mid', T3 = 'avl/tom-floor',
-  CR = 'avl/crash', RD = 'avl/ride', RB = 'avl/ride-bell';
+// the kit's tighter snare, a kick with more beater click, and a brighter crash (Sam, 15 Dec 2026)
+const KK = 'avl/kick-metal', SN = 'avl/snare-tight', HH = 'avl/hat', HO = 'avl/hat-half', T1 = 'avl/tom-hi', T2 = 'avl/tom-mid', T3 = 'avl/tom-floor',
+  CR = 'avl/crash-bright', RD = 'avl/ride', RB = 'avl/ride-bell';
 
 // ---- harmony: a second lead line a set number of scale steps from the first (2 = a third above,
 // -2 = a third below), in the scale given, so the interval is major or minor as the key wants
@@ -58,11 +59,11 @@ function harbour() {
   const gal = (r, beats) => Array(beats).fill(`${r}:2 ${r} ${r}`).join(' ');   // an eighth and two sixteenths
   const two = (s) => s + s;
   // drums: the gallop (double kick on the gallop), a straight rock beat, half-time for the breakdown
-  const gallop = (crash) => [D(KK, two('X.xxX.xxX.xxX.xx'), { vol: 0.95 }), D(SN, two('....X.......X...'), { vol: 0.9, verb: 0.15 }),
+  const gallop = (crash) => [D(KK, two('X.xxX.xxX.xxX.xx'), { vol: 1.1 }), D(SN, two('....X.......X...'), { vol: 0.9, verb: 0.05 }),
     D(RD, two('x.x.x.x.x.x.x.x.'), { vol: 0.38, pan: -0.3 }), crash ? D(CR, 'X...............X...............', { vol: 0.55 }) : D(CR, 'X...............................', { vol: 0.5 })];
-  const rock = (crash) => [D(KK, two('X.x...x.X.x...x.'), { vol: 1 }), D(SN, two('....X.......X...'), { vol: 0.9, verb: 0.15 }),
+  const rock = (crash) => [D(KK, two('X.x...x.X.x...x.'), { vol: 1.15 }), D(SN, two('....X.......X...'), { vol: 0.9, verb: 0.05 }),
     D(HO, two('x.x.x.x.x.x.x.x.'), { vol: 0.38, pan: 0.3 }), crash ? D(CR, 'X...............................', { vol: 0.6 }) : []];
-  const half = (crash) => [D(KK, two('X..X....X.xX....'), { vol: 1 }), D(SN, two('........X.......'), { vol: 0.95, verb: 0.3 }),
+  const half = (crash) => [D(KK, two('X..X....X.xX....'), { vol: 1.15 }), D(SN, two('........X.......'), { vol: 0.95, verb: 0.1 }),
     D(RB, two('x...x...x...x...'), { vol: 0.4, pan: -0.3 }), D(CR, crash ? 'X...............X...............' : 'X...............................', { vol: 0.6 })];
   const N = E_MINOR, H = E_HARMONIC;
   const pats = [
@@ -79,7 +80,7 @@ function harbour() {
       bass('E1:2 E1 E1 E1:2 E1 E1 G1:2 E1 E1 F#1:2 E1 E1 E1:2 E1 E1 E1:2 E1 E1 D2:2 C2:2 B1:4'),
       D(T2, '..............................xx', { vol: 0.75 })),
     // pre-chorus: Am, C, D, B, the drums building
-    P('Pre-chorus', '4/4 two bars', D(KK, 'X.X.X.X.X.X.X.X.XXXXXXXXXXXXXXXX', { vol: 0.95 }), D(SN, '....X.......X.......X...X.X.XXXX', { vol: 0.85, verb: 0.15 }),
+    P('Pre-chorus', '4/4 two bars', D(KK, 'X.X.X.X.X.X.X.X.XXXXXXXXXXXXXXXX', { vol: 0.95 }), D(SN, '....X.......X.......X...X.X.XXXX', { vol: 0.85, verb: 0.05 }),
       D(HO, 'x.x.x.x.x.x.x.x.x.x.x.x.........', { vol: 0.38, pan: 0.3 }), D(CR, 'X...............................', { vol: 0.55 }),
       drv('A5:8 C5:8 D5:8 B5:8'), bass('A1:2 A1:2 A1:2 A1:2 C2:2 C2:2 C2:2 C2:2 D2:2 D2:2 D2:2 D2:2 B1:2 B1:2 B1:2 B1:2'), str('Am:8 C:8 D:8 B:8')),
     // chorus: C, G | D, Em, then C, G | Am, B; one lead guitar on the tune
@@ -91,15 +92,19 @@ function harbour() {
       leadL('E5:4 D5:2 E5:2 G5:4 A5:2 B5:2 C6:4 B5:2 A5:2 B5:8', { pan: -0.2, vol: 0.66 })),
     // solo: the twin leads in thirds (Em, C | Am, B)
     P('Solo 1', '4/4 two bars', rock(true), drv('E5:6 x:2 x:8 C5:6 x:2 x:8', { vol: 0.5 }), bass(gal('E1', 4) + ' ' + gal('C2', 4)),
-      twin([['E5 F#5 G5 B5:2 A5 G5 F#5 G5:4 B4:4', N], ['C5:2 E5:2 G5:2 E5:2 F#5:2 G5:2 A5:4', N]], { vol: 0.66 })),
+      twin([['G5:6 F#5:2 E5:4 B4:4', N], ['E5:3 F#5:1 G5:4 A5:6 G5:2', N]], { vol: 0.66 })),
     P('Solo 2', '4/4 two bars', rock(false), drv('A5:6 x:2 x:8 B5:6 x:2 x:8', { vol: 0.5 }), bass(gal('A1', 4) + ' ' + gal('B1', 4)),
-      twin([['A5:3 G5:1 F#5:2 E5:2 C5:4 E5:4', N], ['F#5:2 D#5:2 B4:2 D#5:2 F#5:8', H]], { vol: 0.66 }),
+      twin([['A5:6 G5:2 E5:4 C5:4', N], ['F#5:4 D#5:2 E5:2 F#5:8', H]], { vol: 0.66 }),
       D(T1, '............................xx..', { vol: 0.75, pan: -0.4 }), D(T3, '..............................XX', { vol: 0.85, pan: 0.4 })),
+    // the second time round: the tune climbs to C, then falls to the leading note, the harmony now below
+    P('Solo 3', '4/4 two bars', rock(false), drv('A5:6 x:2 x:8 B5:6 x:2 x:8', { vol: 0.5 }), bass(gal('A1', 4) + ' ' + gal('B1', 4)),
+      twin([['A5:2 B5:2 C6:4 B5:4 A5:2 E5:2', N, -2], ['B5:2 A5:2 G5:2 F#5:2 D#5:8', H, -2]], { vol: 0.66 }),
+      D(SN, '............................XXXX', { vol: 0.8 }), D(T3, '........................XX......', { vol: 0.85, pan: 0.4 })),
     // sweeps: each chord swept up six strings and back down two, both leads in thirds
-    P('Sweeps 1', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXx', { vol: 0.85 }), D(SN, two('....X.......X...'), { vol: 0.9, verb: 0.15 }), D(CR, 'X...............X...............', { vol: 0.55 }),
+    P('Sweeps 1', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXx', { vol: 0.85 }), D(SN, two('....X.......X...'), { vol: 0.9, verb: 0.05 }), D(CR, 'X...............X...............', { vol: 0.55 }),
       drv('E5:8 C5:8 D5:8 B5:8', { vol: 0.5 }), bass('E1:8 C2:8 D2:8 B1:8'),
       twin([['E4 G4 B4 E5 G5 B5 G5 E5 C4 E4 G4 C5 E5 G5 E5 C5', N], ['D4 F#4 A4 D5 F#5 A5 F#5 D5', N], ['B3 D#4 F#4 B4 D#5 F#5 D#5 B4', H]], { vol: 0.6, verb: 0.2 })),
-    P('Sweeps 2', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxX.......', { vol: 0.85 }), D(SN, '....X.......X.......X.......X...', { vol: 0.9, verb: 0.15 }),
+    P('Sweeps 2', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxX.......', { vol: 0.85 }), D(SN, '....X.......X.......X.......X...', { vol: 0.9, verb: 0.05 }),
       D(CR, 'X...............X.......X.......', { vol: 0.55 }), drv('A5:8 E5:8 D5:8 B5:8', { vol: 0.5 }), bass('A1:8 E1:8 D2:8 B1:8'),
       twin([['A3 C4 E4 A4 C5 E5 C5 A4 B3 E4 G4 B4 E5 G5 E5 B4', N], ['D4 F#4 A4 D5 F#5 A5 F#5 D5', N], ['B4:8', H]], { vol: 0.6, verb: 0.2 })),
     // the breakdown: half time, the bass loud and leading, one guitar stab at the top of each bar
@@ -109,15 +114,21 @@ function harbour() {
     P('Breakdown 2', '4/4 two bars', half(false), drv('=E2:3 =E2:1 =G2:2 =E2:2 =A2:2 =G2:2 =E2:2 =D3:2 =E2:3 =E2:1 =G2:2 =E2:2 =A#2:4 =A2:2 =G2:2', { vol: 0.42 }),
       bass('E1:3 E1:1 G1:2 E1:2 A1:2 G1:2 E1:2 D2:2 E1:3 E1:1 G1:2 E1:2 A#1:4 A1:2 G1:2', { vol: 1.15 }),
       D(T2, '............................xx..', { vol: 0.75 }), D(T3, '..............................XX', { vol: 0.85, pan: 0.4 })),
+    // the heaviest pass: open chords on the riff, the kick on every note, crashes on one and three
+    P('Breakdown 3', '4/4 two bars', D(KK, 'X..XX.X.X.X.X.X.X..XX.X.X...X.X.', { vol: 1.1 }), D(SN, two('........X.......'), { vol: 0.95, verb: 0.08 }),
+      D(CR, 'X.......X.......X.......X.......', { vol: 0.6 }),
+      drv('E5:3 E5:1 G5:2 E5:2 A5:2 G5:2 E5:2 D5:2 E5:3 E5:1 G5:2 E5:2 A#5:4 A5:2 G5:2', { vol: 0.5 }),
+      bass('E1:3 E1:1 G1:2 E1:2 A1:2 G1:2 E1:2 D2:2 E1:3 E1:1 G1:2 E1:2 A#1:4 A1:2 G1:2', { vol: 1.15 })),
     P('End', '4/4', D(KK, 'X...............'), D(CR, 'X...............', { vol: 0.7, verb: 0.4 }), D(SN, 'X...............', { vol: 0.85, verb: 0.4 }),
       drv('E5:16'), bass('E1:16'), str('Em:16'), twin([['B4:16', N]])),
   ];
   return song(168, pats, [
     ['Intro', ['Intro 1', 'Intro 2'], 2], ['Verse', ['Verse 1', 'Verse 2'], 2], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Chorus 1', 'Chorus 2'], 2],
-    ['Verse', ['Verse 1', 'Verse 2'], 1], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Chorus 1', 'Chorus 2'], 2],
-    ['Solo', ['Solo 1', 'Solo 2'], 2], ['Sweeps', ['Sweeps 1', 'Sweeps 2'], 1],
-    ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Chorus', ['Chorus 1', 'Chorus 2'], 2],
-    ['Outro', ['Intro 1', 'Intro 2'], 1], ['End', ['End'], 1],
+    ['Verse', ['Verse 1', 'Verse 2'], 2], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Chorus 1', 'Chorus 2'], 2],
+    ['Solo', ['Solo 1', 'Solo 2', 'Solo 1', 'Solo 3'], 1], ['Sweeps', ['Sweeps 1', 'Sweeps 2'], 1],
+    // the breakdown has room: the bass alone, the guitars joining, the heaviest pass, then the bass alone again
+    ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2], ['Breakdown', ['Breakdown 1'], 1],
+    ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Chorus 1', 'Chorus 2'], 2], ['Outro', ['Intro 1', 'Intro 2'], 1], ['End', ['End'], 1],
   ]);
 }
 

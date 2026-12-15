@@ -23,6 +23,9 @@ Downloaded 13 Dec 2026 with Sam's go-ahead. Files are unchanged apart from new n
   http://www.bandshed.net/avldrumkits/ . The licence notice is kept beside the samples
   (`avl/AVL-Drumkits CC-BY-SA 3.0 License.pdf`), as its attribution terms ask. `kick-1` to `kick-5` and the
   like are its five strengths, soft to hard.
+  Added 15 Dec 2026 from the same pack, for the twin-lead metal package: `crash-bright-*` (57-SabianAAX17Crash),
+  `snare-tight-*` (38-PearlSnare2, faded out after 0.35 s) and `kick-metal-*` (36-Pearl22Kick with the low mids cut
+  and a +10 dB lift at 3.8 kHz for the beater click, faded after 0.35 s). Changed versions, same CC-BY-SA 3.0 licence.
 - `ir/emt140.wav`: EMT 140 plate reverb impulse response by Greg Hopkins (emt_140_medium_2), via oramics/sampled
   (IR/EMT140-Plate), licensed **Creative Commons Attribution**.
 

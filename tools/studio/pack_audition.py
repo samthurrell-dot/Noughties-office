@@ -10,17 +10,19 @@ import asyncio, subprocess, sys, os
 import numpy as np, soundfile as sf
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from render_nam import render_jobs, amp, room, rms, lead_through, TMP, SR, JVM_OD2, B6262_LD, B1990_LD, OD808
+from render_nam import render_jobs, amp, room, rms, lead_through, TMP, SR, JVM_OD2, B6262_LD, B1990_LD, OD808, AMPS
 
 SONG = 'Harbour of Ashes'
-OUT = sys.argv[1] if len(sys.argv) > 1 else 'share/audition/twin-lead'
+OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'share/audition/twin-lead'
 os.makedirs(OUT, exist_ok=True)
 CANDIDATES = [('A-marshall-jvm', JVM_OD2), ('B-bugera6262-lead', B6262_LD), ('C-bugera1990-lead', B1990_LD), ('D-od808-into-6262-lead', (OD808, B6262_LD))]
-BAND_AMP = JVM_OD2   # for the in-band clips, until Sam picks
+RHY_AMP, LEAD_AMP = AMPS['twinlead'][0], AMPS['twinlead'][3]   # the package's amps, for the in-band clips
+BAND_ONLY = '--band-only' in sys.argv   # skip the amp test
 GROUPS = {
   'intro': [['Intro', 0]],
   'verse': [['Verse', 0]],
   'solo-and-sweeps': [['Solo', 0], ['Sweeps', 0]],
+  'breakdown-whole': [['Breakdown', 0], ['Breakdown 2', 0], ['Breakdown 3', 0], ['Breakdown', 1]],
   'breakdown': [['Breakdown', 0], ['Breakdown 2', 0]],
 }
 GTR = ['D:', 'R:']
@@ -54,13 +56,13 @@ def main():
         return out
     S = asyncio.run(go())
     # 1. amp test
-    for tag, cap in CANDIDATES:
+    for tag, cap in ([] if BAND_ONLY else CANDIDATES):
         R = S['solo-and-sweeps']; n = min(len(v) for v in R.values()); mp3(leads(cap, R, n), f'1-leads-alone-{tag}')
         R = S['verse']; n = min(len(v) for v in R.values()); mp3(rhythm(cap, R, n), f'1-rhythm-alone-{tag}')
     # 2. in the band
-    for g in ('intro', 'solo-and-sweeps', 'breakdown'):
+    for g in ('intro', 'solo-and-sweeps', 'breakdown-whole'):
         R = S[g]; n = min(len(v) for v in R.values())
-        mp3(R['rest'][:n] + rhythm(BAND_AMP, R, n) + leads(BAND_AMP, R, n), f'2-band-{g}')
+        mp3(R['rest'][:n] + rhythm(RHY_AMP, R, n) + leads(LEAD_AMP, R, n), f'2-band-{g}')
     R = S['breakdown']; mp3(R['bass'], '2-bass-alone-breakdown')
 
 main()

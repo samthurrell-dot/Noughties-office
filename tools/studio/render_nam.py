@@ -31,7 +31,7 @@ AMPS = {
   'clean': (B6262, JVM_CL, COMP),                                   # a squashed clean, as math rock players use
   'funk': (B6262, B333_CL, 'highpass=f=150,' + COMP + ',equalizer=f=1400:t=q:w=1:g=3'),
   'jazz': (B6262, JVM_CL, 'lowshelf=f=140:g=2,lowpass=f=2600'),     # a dark, round jazz tone
-  'twinlead': (JVM_OD2, JVM_CL, None, JVM_OD2),                     # Sam's Marshall until he picks from the pack clips
+  'twinlead': ((OD808, B6262_LD), JVM_CL, None, JVM_OD2),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
 }
 DRIVE, CLEAN = ['D:', 'R:'], ['G:', 'g:', 'N:', 'C:']
 SKIP = ['Neon Rain (80s synthwave)']   # the synth version has no studio MP3
