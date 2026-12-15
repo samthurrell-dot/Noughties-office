@@ -6,4 +6,9 @@ Full rigs (amp and cabinet), recorded at 48 kHz, read by `../namrun.py`.
 - `JVM-OD2-RD`: Marshall JVM, OD2 channel, red mode. Sam's first choice for the rock rhythm and lead (14 Dec 2026).
 - `Bug6262-Crunch`: Bugera 6262, crunch channel. A close second.
 
+- `JVM-CL-GR`: Marshall JVM, clean channel. Clean, jazz and math-rock clean parts.
+- `Bug333-Clean`: Bugera 333, clean channel. Funk (Summer Static).
+
+Which song uses which: `AMPS` in `../render_nam.py`.
+
 Other captures tried (in that repo, not copied here): Bugera 333 crunch with a drive pedal (brighter, not picked).
