@@ -1,0 +1,132 @@
+// src/os/packs.js
+// Band packages: a song written to show off a style of band, with the rig (amp, bass, tuning) that
+// goes with it. The rig's amp is also a choice on the drum pad for any song ("Guitar amp").
+//
+// "Twin-lead metal" (15 Dec 2026): in the style of melodic metal bands with two lead guitarists
+// (Avenged Sevenfold is the model Sam named): galloping rhythm guitar, two lead guitars playing the
+// same line a third apart (one left, one right), quick arpeggio sweeps in the solo, and a breakdown
+// where the bass leads and the guitars mostly drop out. Every part here is new, written for the pad;
+// no riff or tune is taken from any band's songs.
+import { M, D } from './songs.js';
+
+const P = (name, sig, ...tracks) => ({ name, sig, tracks: tracks.flat(Infinity) });
+function song(tempo, pats, form) {
+  const at = (n) => { const i = pats.findIndex((p) => p.name === n); if (i < 0) throw new Error('No pattern ' + n); return i; };
+  if (pats.length > 16) throw new Error('More than 16 patterns');
+  return { tempo, swing: 0, slots: pats, song: form.map(([name, p, n]) => ({ name, p: p.map(at), n })) };
+}
+const KK = 'avl/kick', SN = 'avl/snare', HH = 'avl/hat', HO = 'avl/hat-half', T1 = 'avl/tom-hi', T2 = 'avl/tom-mid', T3 = 'avl/tom-floor',
+  CR = 'avl/crash', RD = 'avl/ride', RB = 'avl/ride-bell';
+
+// ---- harmony: a second lead line a set number of scale steps from the first (2 = a third above,
+// -2 = a third below), in the scale given, so the interval is major or minor as the key wants
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midi = (n) => { const m = /^([A-G])(#|b)?(-?\d)$/.exec(n); return 12 * (+m[3] + 1) + SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
+const name = (m) => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+// scales as steps above E, lowest first
+export const E_MINOR = [0, 2, 3, 5, 7, 8, 10];        // E F# G A B C D
+export const E_HARMONIC = [0, 2, 3, 5, 7, 8, 11];     // with D#, over the B major chord
+const TONIC = 4;   // E
+export function harm(str, scale, by) {
+  return str.trim().split(/\s+/).map((tok) => {
+    const m = /^(.*?)(?::(\d+))?$/.exec(tok);
+    let sym = m[1]; const soft = sym.endsWith('_'); if (soft) sym = sym.slice(0, -1);
+    if (!/^[A-G]/.test(sym)) return tok;   // a rest or a repeat
+    const n = midi(sym), rel = (((n - TONIC) % 12) + 12) % 12, i = scale.indexOf(rel);
+    if (i < 0) throw new Error(`${sym} is not in the scale`);
+    const j = i + by, out = n - rel + 12 * Math.floor(j / 7) + scale[((j % 7) + 7) % 7];
+    return name(out) + (soft ? '_' : '') + (m[2] ? ':' + m[2] : '');
+  }).join(' ');
+}
+
+// ---------------------------------------------------------------------------------------------
+// "Harbour of Ashes" · E minor (with B major from the harmonic minor), 168 bpm, every pattern two bars
+// Intro: the two leads in thirds over galloping drums. Verse: a palm-muted gallop on the open low E
+// with chord stabs, bass doubling it. Pre-chorus and chorus: open power chords and strings, one lead
+// guitar on the tune. Solo: the twin leads in thirds, then arpeggio sweeps, also in thirds. Then the
+// breakdown: half-time drums, the bass playing the riff on its own with one guitar stab a bar, then
+// the guitars joining it, palm-muted, under the bass. A last chorus and the intro tune to finish.
+function harbour() {
+  const drv = (s, o = {}) => M('D:', s, { vol: 0.62, pan: 0.4, verb: 0.1, ...o }, { low: 40 });
+  const bass = (s, o = {}) => M('B:', s, { vol: 0.95, ...o });
+  // the two lead players: left and right, the same level and room
+  const leadL = (s, o = {}) => M('R:', s, { vol: 0.62, pan: -0.55, verb: 0.28, ...o });
+  const leadR = (s, o = {}) => M('R:', s, { vol: 0.58, pan: 0.55, verb: 0.28, ...o });
+  const twin = (bars, o = {}) => [leadL(bars.map(([s]) => s).join(' '), o), leadR(bars.map(([s, sc, by = 2]) => harm(s, sc, by)).join(' '), o)];
+  const str = (s, o = {}) => M('V:', s, { vol: 0.7, pan: -0.15, verb: 0.45, ...o });
+  const gal = (r, beats) => Array(beats).fill(`${r}:2 ${r} ${r}`).join(' ');   // an eighth and two sixteenths
+  const two = (s) => s + s;
+  // drums: the gallop (double kick on the gallop), a straight rock beat, half-time for the breakdown
+  const gallop = (crash) => [D(KK, two('X.xxX.xxX.xxX.xx'), { vol: 0.95 }), D(SN, two('....X.......X...'), { vol: 0.9, verb: 0.15 }),
+    D(RD, two('x.x.x.x.x.x.x.x.'), { vol: 0.38, pan: -0.3 }), crash ? D(CR, 'X...............X...............', { vol: 0.55 }) : D(CR, 'X...............................', { vol: 0.5 })];
+  const rock = (crash) => [D(KK, two('X.x...x.X.x...x.'), { vol: 1 }), D(SN, two('....X.......X...'), { vol: 0.9, verb: 0.15 }),
+    D(HO, two('x.x.x.x.x.x.x.x.'), { vol: 0.38, pan: 0.3 }), crash ? D(CR, 'X...............................', { vol: 0.6 }) : []];
+  const half = (crash) => [D(KK, two('X..X....X.xX....'), { vol: 1 }), D(SN, two('........X.......'), { vol: 0.95, verb: 0.3 }),
+    D(RB, two('x...x...x...x...'), { vol: 0.4, pan: -0.3 }), D(CR, crash ? 'X...............X...............' : 'X...............................', { vol: 0.6 })];
+  const N = E_MINOR, H = E_HARMONIC;
+  const pats = [
+    // intro: the twin-lead tune (Em, C | D, B)
+    P('Intro 1', '4/4 two bars', gallop(true), drv('E5:6 x:2 x:8 C5:6 x:2 x:8'), bass(gal('E1', 4) + ' ' + gal('C2', 4)),
+      twin([['B4:4 E5:2 F#5:2 G5:4 F#5:2 E5:2', N], ['G5:3 A5:1 G5:2 E5:2 C5:6 D5:2', N]])),
+    P('Intro 2', '4/4 two bars', gallop(false), drv('D5:6 x:2 x:8 B5:6 x:2 x:8'), bass(gal('D2', 4) + ' ' + gal('B1', 4)),
+      twin([['A4:2 D5:2 F#5:2 A5:2 G5:4 F#5:2 E5:2', N], ['B4:4 D#5:2 F#5:2 A5:2 F#5:2 D#5:2 B4:2', H]]),
+      D(T1, '............................xx..', { vol: 0.75, pan: -0.4 }), D(T3, '..............................XX', { vol: 0.85, pan: 0.4 })),
+    // verse: the gallop on the open low E, with a chord at the end of each half bar
+    P('Verse 1', '4/4 two bars', gallop(false), drv('=E2:2 =E2 =E2 =E2:2 =E2 =E2 G5:2 =E2 =E2 F#5:2 =E2 =E2 =E2:2 =E2 =E2 =E2:2 =E2 =E2 C5:4 B5:4'),
+      bass('E1:2 E1 E1 E1:2 E1 E1 G1:2 E1 E1 F#1:2 E1 E1 E1:2 E1 E1 E1:2 E1 E1 C2:4 B1:4')),
+    P('Verse 2', '4/4 two bars', gallop(false), drv('=E2:2 =E2 =E2 =E2:2 =E2 =E2 G5:2 =E2 =E2 F#5:2 =E2 =E2 =E2:2 =E2 =E2 =E2:2 =E2 =E2 D5:2 C5:2 B5:4'),
+      bass('E1:2 E1 E1 E1:2 E1 E1 G1:2 E1 E1 F#1:2 E1 E1 E1:2 E1 E1 E1:2 E1 E1 D2:2 C2:2 B1:4'),
+      D(T2, '..............................xx', { vol: 0.75 })),
+    // pre-chorus: Am, C, D, B, the drums building
+    P('Pre-chorus', '4/4 two bars', D(KK, 'X.X.X.X.X.X.X.X.XXXXXXXXXXXXXXXX', { vol: 0.95 }), D(SN, '....X.......X.......X...X.X.XXXX', { vol: 0.85, verb: 0.15 }),
+      D(HO, 'x.x.x.x.x.x.x.x.x.x.x.x.........', { vol: 0.38, pan: 0.3 }), D(CR, 'X...............................', { vol: 0.55 }),
+      drv('A5:8 C5:8 D5:8 B5:8'), bass('A1:2 A1:2 A1:2 A1:2 C2:2 C2:2 C2:2 C2:2 D2:2 D2:2 D2:2 D2:2 B1:2 B1:2 B1:2 B1:2'), str('Am:8 C:8 D:8 B:8')),
+    // chorus: C, G | D, Em, then C, G | Am, B; one lead guitar on the tune
+    P('Chorus 1', '4/4 two bars', rock(true), drv('C5:6 x:2 G5:6 x:2 D5:6 x:2 E5:6 x:2'),
+      bass('C2:2 C2:2 C2:2 C2:2 G1:2 G1:2 G1:2 G1:2 D2:2 D2:2 D2:2 D2:2 E1:2 E1:2 E2:2 E1:2'), str('C:8 G:8 D:8 Em:8'),
+      leadL('E5:4 D5:2 E5:2 G5:4 F#5:2 D5:2 F#5:4 E5:2 D5:2 E5:8', { pan: -0.2, vol: 0.66 })),
+    P('Chorus 2', '4/4 two bars', rock(false), drv('C5:6 x:2 G5:6 x:2 A5:6 x:2 B5:6 x:2'),
+      bass('C2:2 C2:2 C2:2 C2:2 G1:2 G1:2 G1:2 G1:2 A1:2 A1:2 A1:2 A1:2 B1:2 B1:2 B2:2 B1:2'), str('C:8 G:8 Am:8 B:8'),
+      leadL('E5:4 D5:2 E5:2 G5:4 A5:2 B5:2 C6:4 B5:2 A5:2 B5:8', { pan: -0.2, vol: 0.66 })),
+    // solo: the twin leads in thirds (Em, C | Am, B)
+    P('Solo 1', '4/4 two bars', rock(true), drv('E5:6 x:2 x:8 C5:6 x:2 x:8', { vol: 0.5 }), bass(gal('E1', 4) + ' ' + gal('C2', 4)),
+      twin([['E5 F#5 G5 B5:2 A5 G5 F#5 G5:4 B4:4', N], ['C5:2 E5:2 G5:2 E5:2 F#5:2 G5:2 A5:4', N]], { vol: 0.66 })),
+    P('Solo 2', '4/4 two bars', rock(false), drv('A5:6 x:2 x:8 B5:6 x:2 x:8', { vol: 0.5 }), bass(gal('A1', 4) + ' ' + gal('B1', 4)),
+      twin([['A5:3 G5:1 F#5:2 E5:2 C5:4 E5:4', N], ['F#5:2 D#5:2 B4:2 D#5:2 F#5:8', H]], { vol: 0.66 }),
+      D(T1, '............................xx..', { vol: 0.75, pan: -0.4 }), D(T3, '..............................XX', { vol: 0.85, pan: 0.4 })),
+    // sweeps: each chord swept up six strings and back down two, both leads in thirds
+    P('Sweeps 1', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXx', { vol: 0.85 }), D(SN, two('....X.......X...'), { vol: 0.9, verb: 0.15 }), D(CR, 'X...............X...............', { vol: 0.55 }),
+      drv('E5:8 C5:8 D5:8 B5:8', { vol: 0.5 }), bass('E1:8 C2:8 D2:8 B1:8'),
+      twin([['E4 G4 B4 E5 G5 B5 G5 E5 C4 E4 G4 C5 E5 G5 E5 C5', N], ['D4 F#4 A4 D5 F#5 A5 F#5 D5', N], ['B3 D#4 F#4 B4 D#5 F#5 D#5 B4', H]], { vol: 0.6, verb: 0.2 })),
+    P('Sweeps 2', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxX.......', { vol: 0.85 }), D(SN, '....X.......X.......X.......X...', { vol: 0.9, verb: 0.15 }),
+      D(CR, 'X...............X.......X.......', { vol: 0.55 }), drv('A5:8 E5:8 D5:8 B5:8', { vol: 0.5 }), bass('A1:8 E1:8 D2:8 B1:8'),
+      twin([['A3 C4 E4 A4 C5 E5 C5 A4 B3 E4 G4 B4 E5 G5 E5 B4', N], ['D4 F#4 A4 D5 F#5 A5 F#5 D5', N], ['B4:8', H]], { vol: 0.6, verb: 0.2 })),
+    // the breakdown: half time, the bass loud and leading, one guitar stab at the top of each bar
+    P('Breakdown 1', '4/4 two bars', half(true), drv('=E2+B2:2 .:14 =E2+B2:2 .:14', { vol: 0.45 }),
+      bass('E1:3 E1:1 G1:2 E1:2 A1:2 G1:2 E1:2 D2:2 E1:3 E1:1 G1:2 E1:2 A#1:4 A1:2 G1:2', { vol: 1.2 })),
+    // then the guitars join the bass riff, palm-muted and under it
+    P('Breakdown 2', '4/4 two bars', half(false), drv('=E2:3 =E2:1 =G2:2 =E2:2 =A2:2 =G2:2 =E2:2 =D3:2 =E2:3 =E2:1 =G2:2 =E2:2 =A#2:4 =A2:2 =G2:2', { vol: 0.42 }),
+      bass('E1:3 E1:1 G1:2 E1:2 A1:2 G1:2 E1:2 D2:2 E1:3 E1:1 G1:2 E1:2 A#1:4 A1:2 G1:2', { vol: 1.15 }),
+      D(T2, '............................xx..', { vol: 0.75 }), D(T3, '..............................XX', { vol: 0.85, pan: 0.4 })),
+    P('End', '4/4', D(KK, 'X...............'), D(CR, 'X...............', { vol: 0.7, verb: 0.4 }), D(SN, 'X...............', { vol: 0.85, verb: 0.4 }),
+      drv('E5:16'), bass('E1:16'), str('Em:16'), twin([['B4:16', N]])),
+  ];
+  return song(168, pats, [
+    ['Intro', ['Intro 1', 'Intro 2'], 2], ['Verse', ['Verse 1', 'Verse 2'], 2], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Chorus 1', 'Chorus 2'], 2],
+    ['Verse', ['Verse 1', 'Verse 2'], 1], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Chorus 1', 'Chorus 2'], 2],
+    ['Solo', ['Solo 1', 'Solo 2'], 2], ['Sweeps', ['Sweeps 1', 'Sweeps 2'], 1],
+    ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Chorus', ['Chorus 1', 'Chorus 2'], 2],
+    ['Outro', ['Intro 1', 'Intro 2'], 1], ['End', ['End'], 1],
+  ]);
+}
+
+// the rig for each package's song (and the amp the package adds to the pad's "Guitar amp" choice)
+export const PACK_RIGS = {
+  'Harbour of Ashes': { bassStyle: 'growl', bassTuning: 'standard', guitarAmp: 'twinlead', guitarTuning: 'standard' },
+};
+export const PACK_SONGS = [
+  { name: 'Harbour of Ashes', genre: 'Twin-lead metal', make: harbour,
+    about: 'Melodic metal: galloping guitars, two lead guitars in harmony, arpeggio sweeps in the solo and a half-time breakdown led by the bass.' },
+];
+for (const x of PACK_SONGS) { const make = x.make; x.rig = PACK_RIGS[x.name]; x.make = () => ({ ...make(), rig: PACK_RIGS[x.name] }); }

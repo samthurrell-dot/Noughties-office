@@ -225,3 +225,24 @@ Sam on the solo guitar clips: all downstrokes is obvious; tunings crushed and no
   keep all three strings, start bright at the pick and close down. Clips CA-CF. Default `mid` until Sam picks.
 - Palm mutes again with the new riffs and the Marshall JVM capture (`tools/studio/nam_chugs.py`): clips MA-MF.
 - Sam on MA-MF: C (ringing) and D (light) sound better. Default palm mute now `ring`; `light` stays an option.
+
+## Round 14: a twin-lead metal band package (15 Dec 2026)
+Sam asked for an amp or band package built around Avenged Sevenfold: sweeping, harmonised twin-guitar
+solos and breakdowns with the bass up front. Style only; every part is new.
+- **What changed (studio pass and MP3s; the live sound is untouched):**
+  - New song "Harbour of Ashes" (`src/os/packs.js`), E minor, 168 bpm: twin-lead intro, galloping verse,
+    chorus, solo with both leads a third apart (`harm()` works out the second line in the key, natural
+    or harmonic minor), arpeggio sweeps in thirds, a half-time breakdown where the bass leads, then the
+    guitars join it palm-muted. Leads kept at or below D6, so nothing is moved down an octave.
+  - New amp choice `twinlead` ("Twin-lead metal") on the pad's rig menu; in the browser it is the
+    high-gain amp. In `render_nam.py` an amp line can name its own lead capture, and a capture can be a
+    pedal then an amp. Leads are now split by side (left or centre, right) and each goes through the
+    amp on its own, so two leads never distort into each other. Older songs render as before.
+  - Three more captures from the same GPL library: Bugera 1990 lead (a 5150-style amp), Bugera 6262
+    lead, Maxon OD808 pedal.
+- **Listening test (not yet heard):** `tools/studio/pack_audition.py`, clips in `share/audition/twin-lead/`.
+  1: leads alone and rhythm alone through A Marshall JVM OD2, B Bugera 6262 lead, C Bugera 1990 lead,
+  D OD808 into 6262 lead (all -16 LUFS). 2: band clips of intro, solo and sweeps, breakdown (Marshall),
+  and the bass alone in the breakdown. Full song `share/songs/studio/harbour-of-ashes.mp3` (Marshall).
+- **Weakest, before Sam's ears:** sweeps are sixteenths at 168 bpm (about 11 notes a second), slower
+  than a real sweep; breakdown stab rings for the whole bar (held sounds last to the next note); no vocal line.

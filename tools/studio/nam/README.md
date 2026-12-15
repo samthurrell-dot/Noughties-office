@@ -9,6 +9,10 @@ Full rigs (amp and cabinet), recorded at 48 kHz, read by `../namrun.py`.
 - `JVM-CL-GR`: Marshall JVM, clean channel. Clean, jazz and math-rock clean parts.
 - `Bug333-Clean`: Bugera 333, clean channel. Funk (Summer Static).
 
+- `Bug1990-Lead`: Bugera 1990, lead channel (a 5150-style amp). Twin-lead package candidate C.
+- `Bugera6262-Lead`: Bugera 6262, lead channel. Twin-lead package candidate B.
+- `Maxon-OD808`: an overdrive pedal only (no amp, no cabinet); goes in front of an amp (candidate D).
+
 Which song uses which: `AMPS` in `../render_nam.py`.
 
 Other captures tried (in that repo, not copied here): Bugera 333 crunch with a drive pedal (brighter, not picked).

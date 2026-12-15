@@ -9,7 +9,9 @@
 // instruments (bass, piano, strings, guitar, brass, sax) recorded as samples in sounds/ (sounds/CREDITS.md). Everything is kept in localStorage, so a groove is still there next visit.
 
 import { createSound } from '../sound.js';
-import { SONG_BOOK, LABELS, buildLabels } from './songs.js';
+import { SONG_BOOK as BOOK, LABELS, buildLabels } from './songs.js';
+import { PACK_SONGS } from './packs.js';
+const SONG_BOOK = [...BOOK, ...PACK_SONGS];   // the library, then the band packages' songs
 import { createStudio } from './studio.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -238,7 +240,7 @@ function fixSlot(p) {
 export const RIG_CHOICES = {
   bassStyle: { finger: 'Fingers', pick: 'Pick', muted: 'Muted', growl: 'Growl (driven)', upright: 'Upright (double bass)' },
   bassTuning: { standard: 'Standard (E A D G)', dropD: 'Drop D', five: 'Five-string (low B)' },
-  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)' },
+  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)', twinlead: 'Twin-lead metal' },
   guitarTuning: { standard: 'Standard (E)', dropD: 'Drop D', dropC: 'Drop C' },
 };
 const RIG_DEFAULT = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' };

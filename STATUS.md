@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 14 Dec 2026
+Last updated: 15 Dec 2026
 
 ## Done
 - [x] Round 13 guitar playing: strokes down and up, three takes, palm mutes (default `ring`, Sam's pick
@@ -37,6 +37,9 @@ Last updated: 14 Dec 2026
 - [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
 
 ## In progress
+- Round 14, twin-lead metal package (branch `claude/project-thread-ffq22r`): song "Harbour of Ashes"
+  (`src/os/packs.js`), amp choice `twinlead`, clips in `share/audition/twin-lead/`. Waiting for Sam to pick
+  an amp (A-D) for the package; `render_nam.py` uses the Marshall for it until then. See ROUNDS.md.
 - Studio guitar realism (see `docs/handover-studio-sound.md`): Sam judged every guitar clip still synthetic.
   Real amp models now work (round 13): `tools/studio/namrun.py` runs a guitar through a Neural Amp
   Modeler capture (needs `pip install torch neural-amp-modeler==0.10.0 "setuptools<81"`); studio option
