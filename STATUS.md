@@ -38,8 +38,8 @@ Last updated: 15 Dec 2026
 
 ## In progress
 - Round 14, twin-lead metal package (branch `claude/project-thread-ffq22r`): song "Harbour of Ashes"
-  (`src/os/packs.js`), amp choice `twinlead`, clips in `share/audition/twin-lead/`. Sam picked rhythm amp D
-  (OD808 into 6262 lead); round 14c (splashier crash, hook-led eight-bar chorus) awaits his ears. See ROUNDS.md.
+  (`src/os/packs.js`), amp choice `twinlead`, clips in `share/audition/twin-lead/` and `twin-lead-4/`. Sam picked rhythm amp D
+  (OD808 into 6262 lead); round 14d (an intro that hints at the hook, then builds) awaits his ears. See ROUNDS.md.
 - Studio guitar realism (see `docs/handover-studio-sound.md`): Sam judged every guitar clip still synthetic.
   Real amp models now work (round 13): `tools/studio/namrun.py` runs a guitar through a Neural Amp
   Modeler capture (needs `pip install torch neural-amp-modeler==0.10.0 "setuptools<81"`); studio option

@@ -262,3 +262,9 @@ solos and breakdowns with the bass up front. Style only; every part is new.
   blended in (-3 dB) and +3 dB above 7 kHz. The intro tune is now "Hook 1/2" and starts every chorus: an
   eight-bar chorus of hook (Em C | D B), then the old chorus lines (C G | Am B, C G | D Em) with a second
   lead written out below. Clips in `share/audition/twin-lead-3/`. Not yet heard.
+- **Sam on 14c:** don't open with the hook; build towards it, or hint at it first.
+- **What changed (round 14d):** new "Intro" pattern: the hook's chords on strings and held power chords,
+  one guitar playing only the hook's first notes slowly, kick, ride and floor tom; played twice, then the
+  pre-chorus builds into the verse. The full twin-lead hook now first arrives in the first chorus. Verse 1
+  and 2 folded into one "Verse" (the D-C-B ending and tom fill) to free the pattern slot. Song about 2 min.
+  Clips in `share/audition/twin-lead-4/` (older 2 and 3 removed; copies stay in project files). Not yet heard.
