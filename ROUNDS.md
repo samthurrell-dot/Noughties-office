@@ -256,3 +256,9 @@ solos and breakdowns with the bass up front. Style only; every part is new.
   kick louder; new Breakdown 3 (open chords, kick on every riff note); breakdown now 7 patterns (about 20 s);
   song about 2 minutes. `twinlead` amp: rhythm OD808 into Bugera 6262 lead, leads Marshall JVM OD2.
   Clips in `share/audition/twin-lead-2/`. Not yet heard.
+- **Sam on 14b:** nice; crash needs more splash; the intro tune feels like the chorus, so make it a full
+  chorus; breakdown and outro "really nice" (head-banging).
+- **What changed (round 14c):** `crash-bright` now the AAX 17 crash with the pack's Zildjian A10 splash
+  blended in (-3 dB) and +3 dB above 7 kHz. The intro tune is now "Hook 1/2" and starts every chorus: an
+  eight-bar chorus of hook (Em C | D B), then the old chorus lines (C G | Am B, C G | D Em) with a second
+  lead written out below. Clips in `share/audition/twin-lead-3/`. Not yet heard.

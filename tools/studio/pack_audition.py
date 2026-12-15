@@ -20,6 +20,7 @@ RHY_AMP, LEAD_AMP = AMPS['twinlead'][0], AMPS['twinlead'][3]   # the package's a
 BAND_ONLY = '--band-only' in sys.argv   # skip the amp test
 GROUPS = {
   'intro': [['Intro', 0]],
+  'chorus': [['Chorus', 0]],
   'verse': [['Verse', 0]],
   'solo-and-sweeps': [['Solo', 0], ['Sweeps', 0]],
   'breakdown-whole': [['Breakdown', 0], ['Breakdown 2', 0], ['Breakdown 3', 0], ['Breakdown', 1]],
@@ -60,7 +61,7 @@ def main():
         R = S['solo-and-sweeps']; n = min(len(v) for v in R.values()); mp3(leads(cap, R, n), f'1-leads-alone-{tag}')
         R = S['verse']; n = min(len(v) for v in R.values()); mp3(rhythm(cap, R, n), f'1-rhythm-alone-{tag}')
     # 2. in the band
-    for g in ('intro', 'solo-and-sweeps', 'breakdown-whole'):
+    for g in ('chorus', 'solo-and-sweeps', 'breakdown-whole'):
         R = S[g]; n = min(len(v) for v in R.values())
         mp3(R['rest'][:n] + rhythm(RHY_AMP, R, n) + leads(LEAD_AMP, R, n), f'2-band-{g}')
     R = S['breakdown']; mp3(R['bass'], '2-bass-alone-breakdown')
