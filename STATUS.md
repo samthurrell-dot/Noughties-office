@@ -44,8 +44,9 @@ Last updated: 14 Dec 2026
   `nam_band.py` (each guitar part through the amp, matched in level, mixed with the band). Captures in
   `tools/studio/nam/` (GPL v3). Sam's ears: the Marshall JVM OD2 just edges the Bugera 6262; both work
   for the rock chords and leads. MP3 path only; the pad's Studio button keeps the WebAudio amp.
-  Next: build the NAM step into `render_studio.py` for the rock songs (Marshall), once the riff and
-  strumming branches are merged; then re-render.
+  `tools/studio/render_nam.py` makes the studio MP3s of the high-gain songs (Seven Wrong Doors, Last
+  Train Home) with rhythm and lead guitar through the Marshall; re-rendered 15 Dec with the new riffs,
+  strumming and palm mutes. Not yet heard by Sam. The other studio MP3s still use the WebAudio amp.
 - Round 13 (merged into `main`): Seven Wrong Doors riffs rewritten (riff with a
   different last chord each bar, pedal-note runs as fifths, new half-time, lead an octave lower),
   guitar now in standard tuning. Clips `share/audition/solo-gtr-SW1..8`, `band-SW5`, `band-SW9`
