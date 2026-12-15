@@ -147,6 +147,42 @@
   .addrow select { flex: 1 1 200px; }
   .drums .hint { opacity: .65; line-height: 1.5; margin: 12px 0 4px; }
   .drums .credit { opacity: .5; font-size: 11.5px; margin: 0; }
+  /* the mixer: one strip per group of tracks, sized for thumbs */
+  .mixer { background: var(--panel); border-radius: 12px; padding: 12px; }
+  .mxsong { margin: 0 0 10px; font-size: 13.5px; color: var(--soft); } .mxsong b { color: var(--ink); }
+  .mx { border-radius: 8px; background: var(--raise); margin-bottom: 6px; padding: 6px 8px; }
+  .mx.muted { opacity: .55; } .mx.soloed { box-shadow: inset 3px 0 0 #e9c94c; }
+  .mxrow { display: grid; grid-template-columns: minmax(0, 1.2fr) 38px 38px minmax(80px, 1fr) 52px; gap: 6px; align-items: center; }
+  .mxname2 { border: 0; background: none; color: var(--ink); text-align: left; padding: 4px 2px; cursor: pointer; min-height: 40px; min-width: 0; }
+  .mxname2 b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mxname2 small { display: block; font-size: 11.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mxname2::before { content: '▸'; float: right; color: var(--soft); margin-left: 4px; } .mx.open .mxname2::before { content: '▾'; }
+  .mxm, .mxs { height: 38px; border: 0; border-radius: 7px; background: #3a3742; color: var(--soft); font: 700 13px system-ui, sans-serif; cursor: pointer; }
+  .mxm.on { background: #d2644e; color: #fff; } .mxs.on { background: #e9c94c; color: #1c1a17; }
+  .mxrow input[type=range] { width: 100%; min-width: 0; }
+  .mx output { font-size: 12px; color: var(--soft); white-space: nowrap; }
+  .mxmore { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 8px 2px 4px; border-top: 1px solid #3e3a47; margin-top: 6px; font-size: 13px; }
+  .mxmore label { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .mxmore label.wide { flex-basis: 100%; }
+  .mxmore input[type=range] { width: 120px; }
+  .mixer select, .mixer input:not([type]), .mixer textarea { font: inherit; background: #34313c; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-height: 36px; max-width: 100%; box-sizing: border-box; }
+  .mxnote { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--soft); }
+  .mxbtn { font: 600 13.5px system-ui, sans-serif; padding: 8px 14px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: #3a3742; color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  .mxbtn.main { background: var(--accent); color: #1c1a17; border-color: var(--accent); }
+  .mxbtn:disabled { opacity: .45; cursor: default; }
+  .mxout { margin-top: 12px; padding-top: 12px; border-top: 1px solid #3e3a47; display: flex; flex-direction: column; gap: 10px; }
+  .mxout label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .mxreal small { color: var(--soft); }
+  .mxbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mxbar { height: 6px; background: #34313c; border-radius: 3px; overflow: hidden; } .mxbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .mxstep { color: var(--soft); }
+  .mxres audio { width: 100%; } .mxres p { margin: 6px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .mxres small { color: var(--soft); }
+  .mxres ul { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--soft); }
+  .mxsaves { margin-top: 12px; border-top: 1px solid #3e3a47; padding-top: 10px; } .mxsaves summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .mxsrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; } .mxsrow select, .mxsrow input, .mxsrow textarea { flex: 1 1 180px; }
+  @media (max-width: 560px) {
+    .mixer { padding: 10px 8px; margin: 0 -6px; }
+    .mxrow { grid-template-columns: minmax(0, 1fr) 36px 36px 30%; }
+    .mxrow output { display: none; }
+  }
   footer { color: var(--soft); font-size: 12.5px; margin: 26px 0 10px; line-height: 1.5; }
   @media (hover: hover) { .tname:hover { background: #3e3a47; } .sec:hover { background: #423e4b; } .tx:hover { color: #fff; background: #4a2c2c; } }
   @media (max-width: 560px) {
@@ -175,6 +211,9 @@
   <div class="songs" id="songs"></div>
   <p class="note">"Open in the pad" replaces the patterns you have now (there is an Undo for 30 seconds). Everything you change is kept in this browser, and is shared with the drum machine in the room.</p>
 
+  <h2 id="mixtitle">Mixer</h2>
+  <div id="mixer"></div>
+
   <h2 id="padtitle">The pad</h2>
   <div id="pad"></div>
 
@@ -194,6 +233,7 @@
 <script type="module">
 import { createSound } from './src/sound.js';
 import { createDrumMachine, mountDrums, SONG_LIST, SONGS, LETTERS, lenOf } from './src/os/drums.js';
+import { mountMixer } from './src/os/mixer.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = (id) => document.getElementById(id);
@@ -211,6 +251,8 @@ $('sound').addEventListener('click', () => setSound(!sound.on));
 
 // ---- the pad
 const view = mountDrums($('pad'), m, sound, { name: 'page', toggleSound: () => setSound(!sound.on), active: () => !document.querySelector('dialog[open]') });
+// the mixer for the song in the pad
+const mixer = mountMixer($('mixer'), m, { ensureSound });
 // any tap on the pad turns sound on, so the first pad hit is heard
 $('pad').addEventListener('pointerdown', ensureSound, true);
 addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'Space' || /^[1-4qwerasdfzxcv]$/i.test(e.key))) ensureSound(); }, true);
@@ -294,7 +336,7 @@ drawSongs(); drawPlayer();
 // a song picked from a link: drumpad.html#song=Lydian%20Clockwork opens it in the pad
 const want = decodeURIComponent((location.hash.match(/song=([^&]+)/) || [])[1] || '');
 if (want && SONGS[want]) { load(want); drawSongs(); drawPlayer(); }
-window.__pad = { m, sound, view };
+window.__pad = { m, sound, view, mixer };
 </script>
 </body>
 </html>

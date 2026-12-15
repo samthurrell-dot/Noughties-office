@@ -19,6 +19,8 @@
 //   long notes use the held recordings.
 // Every random choice comes from one seeded generator, so a song renders the same every time.
 
+import { AMP_CHOICES } from './amps.js';
+
 const BASE = 'sounds/studio/';
 let indexP = null;
 const getIndex = () => (indexP ||= fetch(BASE + 'index.json').then((r) => { if (!r.ok) throw new Error('studio index'); return r.json(); }));
@@ -117,30 +119,37 @@ export async function createStudio(S, options = {}, seed = 7) {
   function part(key, make) { if (!parts.has(key)) parts.set(key, { ...make(), last: null }); return parts.get(key); }
   // a guitar amp. clean: barely breaking up; crunch: rhythm drive, tight lows, scooped mids;
   // lead: more gain, more middle, and a delay
-  function amp(style, vol, pan, verb) {
+  // ov: the mixer's amp for this part ({ choice, drive, tone }): the nearest WebAudio sound of the real
+  // amp it names (amps.js), drive in dB into the amp, tone a tilt in dB (bright up, dark down)
+  function amp(style, vol, pan, verb, ov = null) {
     const input = gain(1);
     // guitarDI: no amp, no reverb; double-tracked parts go hard left and right, so each channel holds
     // one take to run through a real amp model afterwards (tools/studio/namrun.py; MP3s only)
     if (opt.guitarDI) { input.connect(S.strip(vol, Math.abs(pan) >= 0.8 ? Math.sign(pan) : pan, 0)); return { input }; }
     // the song's amp (rig.guitarAmp) sets the clean and rhythm sounds; leads keep their own voice
-    const A = rig.guitarAmp;
+    const pv = ov && AMP_CHOICES[ov.choice] && AMP_CHOICES[ov.choice].preview;
+    if (pv && pv.clean) style = 'clean';
+    const A = (pv && pv.A) || rig.guitarAmp;
     const cleanSet = { clean: { hp: 90, pre: 1.3, k1: 1.6, k2: 0, lo: 0, mid: [500, -1], hi: [2600, 3], post: 0.42, comp: true },
       funk: { hp: 160, pre: 1.4, k1: 1.8, k2: 0, lo: -3, mid: [1400, 4], hi: [3000, 2], post: 0.6, comp: true },
       jazz: { hp: 70, pre: 1.1, k1: 1.3, k2: 0, lo: 2, mid: [600, 1], hi: [2200, -6], post: 1.0, lp: 2600 },
       british: { hp: 70, pre: 1.2, k1: 1.4, k2: 0, lo: 1, mid: [500, 0], hi: [2200, 1], post: 0.9 },
       highgain: { hp: 80, pre: 1.2, k1: 1.5, k2: 0, lo: 0, mid: [500, 0], hi: [2400, 2], post: 0.9 } }[A];
-    const set = { clean: cleanSet,
+    const set0 = { clean: cleanSet,
       crunch: A === 'highgain' ? { hp: 140, pre: 2.6, k1: 14, k2: 3, lo: 3, mid: [450, -5], hi: [2200, 2], post: 0.4 }
         : A === 'british' ? { hp: 110, pre: 2.0, k1: 7, k2: 2, lo: 1, mid: [700, 2], hi: [1900, 2], post: 0.36 }
         : { hp: 130, pre: 2.2, k1: 9, k2: 2.5, lo: 2, mid: [450, -4], hi: [2000, 2], post: 0.34 },
-      lead: { hp: 220, pre: 2.6, k1: 16, k2: 3, lo: 0, mid: [800, 3], hi: [1800, 3], post: 0.21 } }[style];
-    const nodes = [input, biq('highpass', set.hp), gain(set.pre)];
+      lead: { hp: 220, pre: 2.6, k1: 16, k2: 3, lo: 0, mid: [800, 3], hi: [1800, 3], post: 0.21 } }[style] || {};
+    const set = { hp: 80, pre: 1.2, k1: 1.4, k2: 0, lo: 0, mid: [500, 0], hi: [2200, 1], post: 0.9, ...set0 };   // an amp setting not in the lists plays as a plain clean
+    const dr = ov && ov.drive ? Math.pow(10, ov.drive / 20) : 1;
+    const nodes = [input, biq('highpass', set.hp), gain(set.pre * dr)];
     if (style !== 'clean') nodes.push(biq('peaking', 720, 0.8, 5));   // the mid push of a drive pedal in front
     nodes.push(shaper(set.k1));
     if (set.k2) nodes.push(biq('lowpass', 6500), shaper(set.k2, 0.05));
     nodes.push(biq('lowshelf', 140, 0.7, set.lo), biq('peaking', set.mid[0], 0.8, set.mid[1]), biq('peaking', set.hi[0], 1, set.hi[1]), cab(), biq('highpass', 75), biq('lowpass', set.lp || 9500));
+    if (ov && ov.tone) nodes.push(biq('lowshelf', 250, 0.7, -ov.tone / 2), biq('highshelf', 2800, 0.7, ov.tone));
     if (set.comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -24; c.ratio.value = 4; c.attack.value = 0.004; c.release.value = 0.12; nodes.push(c, gain(1.0)); }   // a squashed clean, as funk and math rock players use
-    nodes.push(gain(set.post));
+    nodes.push(gain(set.post / Math.sqrt(dr)));   // more drive is a little louder, as on a real amp, but not much
     const end = chain(...nodes), out = S.strip(vol, pan, verb);
     end.connect(out);
     if (style === 'lead') {   // a dotted-eighth-ish echo, darker each time round
@@ -237,8 +246,9 @@ export async function createStudio(S, options = {}, seed = 7) {
   // ---- each kind of sound
   function guitar(kind, ms0, o, at, lvl, len) {
     let ms = ms0;
-    const key = (style) => `${style}|${o.vol}|${o.pan}|${o.verb}`;
-    const clean = () => part(key('clean'), () => amp('clean', o.vol * 1.0, o.pan, o.verb));
+    const ov = o.amp || null, ak = ov ? `|${ov.choice}|${ov.drive}|${ov.tone}` : '';
+    const key = (style) => `${style}|${o.vol}|${o.pan}|${o.verb}${ak}`;
+    const clean = () => part(key('clean'), () => amp('clean', o.vol * 1.0, o.pan, o.verb, ov));
     switch (kind) {
       case 'D:': {   // rhythm: two takes, hard left and right, every note of the chord into one amp
         // fast eighths and anything shorter are chugged with the palm on the strings, as rock and metal players do
@@ -257,7 +267,7 @@ export async function createStudio(S, options = {}, seed = 7) {
         const hit = (up ? 0.78 : 1) * (0.92 + rnd() * 0.16);   // no two hits quite the same strength
         const dur = palm ? Math.min(PM.dur, Math.max(0.06, len * 0.95)) : Math.max(0.1, (len ?? 0.6) - 0.02);
         for (const side of [-0.8, 0.8]) {
-          const p = part(key('crunch' + side), () => amp('crunch', o.vol * 0.8, side, o.verb));
+          const p = part(key('crunch' + side), () => amp('crunch', o.vol * 0.8, side, o.verb, ov));
           const t0 = at + (side > 0 ? 0.009 : 0) + jit(4), gap = (up ? 0.004 : 0.006) * (0.7 + rnd() * 0.6);
           choke(p.rings, t0);
           p.rings = [];
@@ -291,7 +301,7 @@ export async function createStudio(S, options = {}, seed = 7) {
         return;
       }
       case 'N:': case 'R:': {   // a single-note line: slides, hammer-ons, bends and vibrato
-        const p = kind === 'R:' ? part(key('lead'), () => amp('lead', o.vol, o.pan, o.verb)) : clean();
+        const p = kind === 'R:' ? part(key('lead'), () => amp('lead', o.vol, o.pan, o.verb, ov)) : clean();
         const m = ms[0] + (kind === 'R:' ? leadShift : 0), last = p.last, legato = last && last.end >= at - 0.02 && at - last.start < 3, step = last ? m - last.m : 0;
         const dur = Math.max(0.08, (len ?? 0.5) - 0.01), t0 = at + jit(5);
         const smp = pick('guitar', m, gLayer(lvl, kind === 'R:')); if (!smp) return;
