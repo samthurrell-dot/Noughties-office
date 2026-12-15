@@ -225,3 +225,30 @@ Sam on the solo guitar clips: all downstrokes is obvious; tunings crushed and no
   keep all three strings, start bright at the pick and close down. Clips CA-CF. Default `mid` until Sam picks.
 - Palm mutes again with the new riffs and the Marshall JVM capture (`tools/studio/nam_chugs.py`): clips MA-MF.
 - Sam on MA-MF: C (ringing) and D (light) sound better. Default palm mute now `ring`; `light` stays an option.
+
+## Round 14: a mixer on the drum pad page (15 Dec 2026)
+Sam asked for the studio songs back in the drum pad with a way to mute or solo tracks, change each
+track's instrument, amp, settings and level, and export a new master to listen to.
+- **What changed:**
+  - `drumpad.html` has a **Mixer** above the pad. The song's tracks are gathered into groups (kick,
+    snare, hi-hats, toms, cymbals, rhythm guitar, bass, lead guitar, piano...); single-line guitars
+    with parts on both sides (twin leads) are two groups. Each group: mute, solo, level; under its
+    name: instrument (another line, chord or bass instrument), octave, left/right, reverb, and for
+    guitars the amp, drive and tone. Kept per song in this browser; named mixes; a "mix code" to copy.
+  - Mute, solo, level, place, reverb, instrument and octave are heard live. An empty mix plays exactly
+    as before (the live sound in `band()` is untouched).
+  - **Real amp models in the browser** (`src/os/nam.js`): the Neural Amp Modeler WaveNet written out in
+    JavaScript, run in Web Workers. Checked against `namrun.py` (PyTorch) on a test signal: the same
+    output to about -75 dB. Silence is skipped exactly (the amp's resting state is put back).
+  - **Export master** (`src/os/mixdown.js`): the render_nam.py method in the page: band without the
+    guitars, each guitar group measured with the WebAudio amp, rendered direct, through its capture,
+    its after-amp effects, set to the measured level, room and echo, then loudness and a limiter;
+    saved as an MP3 (lamejs, LGPL, `src/vendor/`). "Quick listen" is the same without amp models.
+  - `src/os/amps.js`: one table of amp choices (real capture + nearest WebAudio sound + effects).
+- **Measured, not heard:** Seven Wrong Doors exported in the page with no mix changes against the
+  studio MP3 from render_nam.py: within 1 dB in every octave band; -10 to -11 LUFS. Time for the
+  whole 1-minute song with real amps: about 70 s on a 4-core machine (headless Chromium); a
+  section takes 5-15 s. A phone will be slower.
+- **Weakest:** amp, drive and tone are not heard in live play (studio only); the mixer works on whole
+  groups, not single rows; the loudness step is a plain gated RMS, not a true loudness meter.
+
