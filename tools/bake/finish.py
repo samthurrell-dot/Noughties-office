@@ -55,9 +55,10 @@ V = np.fromfile(W / 'verts.f32', np.float32).reshape(8, -1, 3)
 ranges, means, vb = {}, {}, []
 def encode(img, name, size):
     r = ranges[name]; e = np.sqrt(np.clip(img / r, 0, 1)) * 255
-    e = e + rng.random(e.shape[:2] + (1,)) - 0.5        # a grain finer than one step, so no bands
     return np.clip(np.round(e), 0, 255).astype(np.uint8)[..., ::-1]
 OUT.mkdir(exist_ok=True); sizes = {}
+# quality 101 is lossless: smooth dim walls show the blocks of anything less (the page's film grain
+# hides the steps between 8-bit levels)
 def write(path, img, q):
     cv2.imwrite(str(path), img, [cv2.IMWRITE_WEBP_QUALITY, q]); sizes[path.name] = path.stat().st_size
 for l, name in enumerate(LAYERS):
@@ -71,11 +72,11 @@ for l, name in enumerate(LAYERS):
     means[name] = round(float((full[(dch if l < 4 else charts) >= 0] @ np.array([.3, .5, .2], np.float32)).mean()), 5)
     if l < 4:
         if S > 1:
-            write(OUT / f'{name}-4k.webp', encode(full, name, D), 90)
+            write(OUT / f'{name}-4k.webp', encode(full, name, D), 100)
             m = (dch >= 0).astype(np.float32); s = cv2.resize(full, (N, N), interpolation=cv2.INTER_AREA)
             full = fill(s, charts >= 0, 6)
-        write(OUT / f'{name}.webp', encode(full, name, N), 93)
-    else: write(OUT / f'{name}.webp', encode(cv2.resize(full, (N // 2, N // 2), interpolation=cv2.INTER_AREA), name, N // 2), 93)
+        write(OUT / f'{name}.webp', encode(full, name, N), 101)
+    else: write(OUT / f'{name}.webp', encode(cv2.resize(full, (N // 2, N // 2), interpolation=cv2.INTER_AREA), name, N // 2), 101)
     np.save(W / f'final_{name}.npy', cv2.resize(full, (N // 2, N // 2), interpolation=cv2.INTER_AREA).astype(np.float16))
     vb.append(np.clip(np.round(np.sqrt(np.clip(V[l] / ranges[name], 0, 1)) * 255), 0, 255).astype(np.uint8))
     print(name, 'range %.3f' % ranges[name], sizes.get(f'{name}.webp', 0) // 1024, 'KB', flush=True)
