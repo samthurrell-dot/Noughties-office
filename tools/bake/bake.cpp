@@ -4,7 +4,10 @@
 // bottle (which lets some light through), each leaf (cut to its shape).
 //
 //   g++ -O3 -march=native -std=c++17 -fopenmp tools/bake/bake.cpp -lembree4 -o work/bake
-//   work/bake work/ --indirect 128 --direct 24 --scale 2
+//   work/bake work/ --indirect 32 --direct 16 --scale 2 --seed 0
+//
+// It can be done in passes: a run in another folder with another --seed, then tools/bake/add.py puts
+// them together. Four passes of 32 are as good as one of 128, and a crash costs only one of them.
 //
 // What is stored is irradiance / pi, so a surface shows its colour times the stored value.
 // Two passes, because they need different things:
@@ -209,8 +212,8 @@ static void save(const std::string &f, const void *d, size_t n) { FILE *o = fope
 static double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 int main(int argc, char **argv) {
-  std::string dir = argv[1]; int nInd = 128, nDir = 24, scale = 1, nVert = 1024; 
-  for (int i = 2; i + 1 < argc; i += 2) { std::string a = argv[i]; int v = atoi(argv[i + 1]); if (a == "--indirect") nInd = v; if (a == "--direct") nDir = v; if (a == "--scale") scale = v; if (a == "--verts") nVert = v; }
+  std::string dir = argv[1]; int nInd = 32, nDir = 16, scale = 2, nVert = 512; uint64_t seed = 0;   // 0 for any pass not wanted
+  for (int i = 2; i + 1 < argc; i += 2) { std::string a = argv[i]; int v = atoi(argv[i + 1]); if (a == "--indirect") nInd = v; if (a == "--direct") nDir = v; if (a == "--scale") scale = v; if (a == "--verts") nVert = v; if (a == "--seed") seed = (uint64_t)v * 1000003ull * 4096ull; }
   { std::ifstream f(dir + "/scene.bin", std::ios::binary); int h[10]; f.read((char *)h, 40); S.nv = h[1]; S.ni = h[2]; S.N = h[3]; S.nc = h[4]; S.vstart = h[5]; S.pstart = h[6]; S.chartIdx = h[7]; S.np = h[8]; S.nh = h[9];
     auto rd = [&](auto &v, size_t n) { v.resize(n); f.read((char *)v.data(), n * sizeof(v[0])); };
     rd(S.v, (size_t)S.nv * F); rd(S.idx, S.ni); rd(S.chart, S.vstart); rd(S.rects, S.nc * 4); rd(S.prims, S.np * 13); rd(S.hostLit, S.nh * 2); rd(S.decal, 1024 * 1024 * 4); rd(S.print, 256 * 256 * 4);
@@ -236,10 +239,10 @@ int main(int argc, char **argv) {
   for (V3 d : suns) { vector<Vpl> L; Rng r(77); const int M = 200000; for (int i = 0; i < M; i++) { V3 q = {WX0 + r.f() * (WX1 - WX0), WY0 + r.f() * (WY1 - WY0), WZ}; Hit h; if (!trace(q, d * -1, 1e9f, h)) continue; const Tri &t = TR[h.g][h.p]; V3 p = q - d * h.t; L.push_back({p + h.n * 1e-3f, h.n, albedo(t, h.u, h.v, p)}); } vplK.push_back((WX1 - WX0) * (WY1 - WY0) * std::fabs(d.z) * L.size() / M); vpls.push_back(L); }
   printf("%zu + %zu triangles, %d threads\n", TR[0].size(), TR[1].size(), omp_get_max_threads()); double t0 = now();
 
-  { // ---- bounced light, at the atlas's own size
+  if (nInd) { // ---- bounced light, at the atlas's own size
     int N = S.N; auto T = raster(N); size_t M = (size_t)N * N; vector<float> out(M * NL * 3, 0), nr(M * 3, 0); vector<uint8_t> ok(M, 0); int done = 0; size_t used = 0; for (auto &x : T) used += x.t >= 0;
 #pragma omp parallel for schedule(dynamic, 4)
-    for (int y = 0; y < N; y++) { for (int x = 0; x < N; x++) { size_t i = (size_t)y * N + x; if (T[i].t < 0) continue; Rng r(i + 1); V3 acc[NL] = {}; float h0 = r.f(), h1 = r.f(); int bad = 0;
+    for (int y = 0; y < N; y++) { for (int x = 0; x < N; x++) { size_t i = (size_t)y * N + x; if (T[i].t < 0) continue; Rng r(i + 1 + seed); V3 acc[NL] = {}; float h0 = r.f(), h1 = r.f(); int bad = 0;
         V3 p, n, g; surf(T[i], 0, 0, p, n, g); nr[i * 3] = n.x; nr[i * 3 + 1] = n.y; nr[i * 3 + 2] = n.z;
         for (int c = 0; c < 5; c++) { surf(T[i], c == 0 ? 0 : (c & 1 ? .35f : -.35f), c == 0 ? 0 : (c & 2 ? .35f : -.35f), p, n, g); bad += buried(p + g * .003f); } ok[i] = bad < 3 ? 1 : 2; if (bad >= 3) continue;
         for (int s = 0; s < nInd; s++) { surf(T[i], r.f() - .5f, r.f() - .5f, p, n, g); if (bad && buried(p + g * .003f)) { surf(T[i], 0, 0, p, n, g); } indirect(p + g * 1.5e-3f, n, (s + r.f()) / nInd, frac(h1 + s * 0.6180340f), r, acc); }
@@ -247,19 +250,19 @@ int main(int argc, char **argv) {
 #pragma omp critical
       if (++done % 128 == 0) { printf("bounced light %3d %%  %.0f s\n", done * 100 / N, now() - t0); fflush(stdout); } }
     save(dir + "/ind.f32", out.data(), out.size() * 4); save(dir + "/nrm.f32", nr.data(), nr.size() * 4); save(dir + "/ok.u8", ok.data(), M); printf("bounced light: %zu light pixels x %d paths in %.0f s\n", used, nInd, now() - t0); }
-  { // ---- direct light, finer
+  if (nDir) { // ---- direct light, finer
     double t1 = now(); int N = S.N * scale; auto T = raster(N); size_t M = (size_t)N * N; vector<float> out(M * NFULL * 3, 0); vector<uint8_t> ok(M, 0);
 #pragma omp parallel for schedule(dynamic, 4)
     for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { size_t i = (size_t)y * N + x; if (T[i].t < 0) continue; V3 p, n, g; surf(T[i], 0, 0, p, n, g); if (buried(p + g * .003f)) { ok[i] = 2; continue; } ok[i] = 1; bool shade = matOf(CH[T[i].t].a) == 9;
-        Rng r(i * 3 + 11); float h[3] = {r.f(), r.f(), r.f()}; V3 acc[NFULL] = {}; for (int s = 0; s < nDir; s++) { surf(T[i], r.f() - .5f, r.f() - .5f, p, n, g); directAll(p + g * 1.5e-3f, n, s, h, acc); }
+        Rng r(i * 3 + 11 + seed); float h[3] = {r.f(), r.f(), r.f()}; V3 acc[NFULL] = {}; for (int s = 0; s < nDir; s++) { surf(T[i], r.f() - .5f, r.f() - .5f, p, n, g); directAll(p + g * 1.5e-3f, n, s, h, acc); }
         if (shade) acc[0] = {0, 0, 0};
         for (int l = 0; l < NFULL; l++) { out[(l * M + i) * 3] = acc[l].x / nDir; out[(l * M + i) * 3 + 1] = acc[l].y / nDir; out[(l * M + i) * 3 + 2] = acc[l].z / nDir; } }
     save(dir + "/dir.f32", out.data(), out.size() * 4); save(dir + "/dirok.u8", ok.data(), M); printf("direct light: %d x %d, %d samples, in %.0f s\n", N, N, nDir, now() - t1); }
-  { // ---- the vertices lit one by one: props, leaves, cables
+  if (nVert) { // ---- the vertices lit one by one: props, leaves, cables
     double t1 = now(); int n0 = S.vstart, M = S.nv - n0; vector<vector<int>> inc(M); vector<Tri> all; for (int k = S.chartIdx; k < S.ni; k += 3) { int id = all.size(); all.push_back({S.idx[k], S.idx[k + 1], S.idx[k + 2]}); for (int j = 0; j < 3; j++) inc[S.idx[k + j] - n0].push_back(id); }
     vector<float> out((size_t)M * NL * 3, 0);
 #pragma omp parallel for schedule(dynamic, 32)
-    for (int i = 0; i < M; i++) { if (inc[i].empty()) continue; Rng r(i + 99991); V3 acc[NL] = {}; int vi = n0 + i; bool leaf = matOf(vi) == 10 || matOf(vi) == 35; float h[3] = {r.f(), r.f(), r.f()};
+    for (int i = 0; i < M; i++) { if (inc[i].empty()) continue; Rng r(i + 99991 + seed); V3 acc[NL] = {}; int vi = n0 + i; bool leaf = matOf(vi) == 10 || matOf(vi) == 35; float h[3] = {r.f(), r.f(), r.f()};
       for (int s = 0; s < nVert; s++) { const Tri &t = all[inc[i][s % inc[i].size()]]; float a = r.f() * .3f, b = r.f() * .3f; if (a + b > .3f) { a = .3f - a; b = .3f - b; } int o1 = t.a == vi ? t.b : t.b == vi ? t.c : t.a, o2 = t.a == vi ? t.c : t.b == vi ? t.a : t.b; a += .03f; b += .03f;
         V3 A = P(vi), B = P(o1), C = P(o2), p = A * (1 - a - b) + B * a + C * b, n = Nn(vi), g = norm(cross(B - A, C - A)); if (dot(g, n) < 0) g = g * -1; if (leaf && s % 5 >= 3) { n = n * -1; g = g * -1; }
         V3 d[NFULL] = {}; directAll(p + g * 1.5e-3f, n, s, h, d); for (int l = 0; l < NFULL; l++) acc[l] = acc[l] + d[l]; indirect(p + g * 1.5e-3f, n, r.f(), r.f(), r, acc); }
