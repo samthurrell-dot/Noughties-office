@@ -554,10 +554,9 @@ export const DUST_VS = /* glsl */ `#version 300 es
 layout(location = 0) in vec4 aSeed;
 uniform mat4 uVP;
 uniform float uTime, uPx, uMon, uLamp;
-uniform vec3 uBulbPos, uMonC, uSunI;
+uniform vec3 uBulbPos, uMonC;
 uniform mat4 uSunM; uniform vec4 uSunBox;
-uniform highp sampler2DShadow uShadow;
-out vec3 vCol;
+out vec3 vCol; flat out vec4 vSun;   // where to look in the shadow map (w: is it worth looking)
 void main() {
   vec3 p = vec3(-2.3, 0.1, -2.1) + aSeed.xyz * vec3(4.6, 2.5, 4.6);
   p += vec3(sin(uTime * 0.07 + aSeed.w * 40.0) * 0.12, mod(uTime * 0.012 * (0.5 + aSeed.w), 1.0) * 0.3 - 0.15, cos(uTime * 0.05 + aSeed.w * 30.0) * 0.1);
@@ -568,20 +567,26 @@ void main() {
   vec3 dm = p - uMonC;
   float mon = uMon * 0.5 * smoothstep(0.0, -0.3, -dm.z) / (1.0 + dot(dm, dm) * 8.0);
   vCol = (vec3(1.0, 0.7, 0.45) * lamp * uLamp + vec3(0.6, 0.7, 1.0) * mon) * 0.35;
-  if (uSunBox.w > 0.5) { vec3 c = (uSunM * vec4(p, 1.0)).xyz; if (c.x > 0.0 && c.y > 0.0 && c.x < 1.0 && c.y < 1.0) vCol += uSunI * 0.55 * textureLod(uShadow, c, 0.0); }
+  // (the shadow map is read in the fragment shader: reading it here crashed the driver of an Intel chip)
+  vec3 c = (uSunM * vec4(p, 1.0)).xyz;
+  vSun = vec4(c, uSunBox.w > 0.5 && c.x > 0.0 && c.y > 0.0 && c.x < 1.0 && c.y < 1.0 ? 1.0 : 0.0);
   vec4 cp = uVP * vec4(p, 1.0);
   gl_Position = cp;
   gl_PointSize = clamp(uPx * (0.9 + aSeed.w) / cp.w, 1.0, 4.0);
 }`;
 export const DUST_FS = /* glsl */ `#version 300 es
 precision highp float;
-in vec3 vCol;
+in vec3 vCol; flat in vec4 vSun;
 uniform float uExposure;
+uniform vec3 uSunI;
+uniform highp sampler2DShadow uShadow;
 out vec4 o;
 void main() {
   vec2 q = gl_PointCoord - 0.5;
   float a = exp(-dot(q, q) * 14.0);
-  o = vec4(vCol * a * 0.35 * uExposure, 0.0);
+  vec3 col = vCol;
+  if (vSun.w > 0.5) col += uSunI * 0.55 * textureLod(uShadow, vSun.xyz, 0.0);
+  o = vec4(col * a * 0.35 * uExposure, 0.0);
 }`;
 
 // ---------------------------------------------------------------- the finish

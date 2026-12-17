@@ -44,7 +44,9 @@ const props = buildProps(snap, { today: new Date(), visits });
 const geo = buildGeometry(room, 2048, props.fn);
 const R = createRenderer(canvas, geo);
 R.upload('decal', props.canvas, true);
-canvas.addEventListener('webglcontextlost', () => { console.error('context lost at', performance.now().toFixed(0)); });
+canvas.addEventListener('webglcontextlost', () => { console.error('context lost at', performance.now().toFixed(0));
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;padding:14px 18px;background:#1d1b19;color:#f3ead9;font:16px/1.4 sans-serif';
+  d.textContent = 'This computer\u2019s graphics stopped drawing the room. Wait two minutes, then reload the page.'; document.body.append(d); });
 const sound = createSound();
 // one drum machine for the page: the Studio OS window and the panel by the desk machine both show it
 const drums = createDrumMachine(sound);
