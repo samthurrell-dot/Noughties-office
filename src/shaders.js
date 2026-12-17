@@ -557,7 +557,7 @@ void main() {
   if (uSunBox.w > 0.5) { vec3 c = (uSunM * vec4(p, 1.0)).xyz; if (c.x > 0.0 && c.y > 0.0 && c.x < 1.0 && c.y < 1.0) vCol += uSunI * 0.55 * textureLod(uShadow, c, 0.0); }
   vec4 cp = uVP * vec4(p, 1.0);
   gl_Position = cp;
-  gl_PointSize = clamp(uPx * (0.9 + aSeed.w) / cp.w, 1.0, 5.0);
+  gl_PointSize = clamp(uPx * (0.9 + aSeed.w) / cp.w, 1.0, 4.0);
 }`;
 export const DUST_FS = /* glsl */ `#version 300 es
 precision highp float;

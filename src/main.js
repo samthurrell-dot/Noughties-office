@@ -72,7 +72,7 @@ async function prepareLight() {
   if (!fits) console.warn('The baked light was made for another layout: re-bake (see tools/bake).', info.hash, window.__geo.hash);
   // sharper light (4096 across, four times the graphics memory) when asked for
   const big = LIGHT_SIZE === 'sharp' && R.maxTexture >= 4096 ? '-4k' : '';
-  R.setRanges(info.ranges);
+  R.setRanges(info.ranges); MEANS = info.means;
   const [verts, ...imgs] = await Promise.all([fetch('bake/verts.bin').then((r) => r.arrayBuffer()), ...LAYERS.map((k) => loadImage(`bake/${k}${FULL.includes(k) ? big : ''}.webp`))]);
   LAYERS.forEach((k, i) => R.upload(k, imgs[i]));
   R.uploadVertexLight(new Uint8Array(verts), propsFit ? geo.verts.length / 15 - geo.vertexStart : geo.propStart - geo.vertexStart);
@@ -285,7 +285,8 @@ let SCALE = 1, ema = 1 / 60, goodFor = 0, lastNow = 0;
 function resize() { const dpr = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); }
 addEventListener('resize', resize);
 resize();
-const LAMP_K = +(q.get('lampgain') || 1);
+const LAMP_K = +(q.get('lampgain') || 0.5);   // how strong the lamps are, next to the daylight
+let eyes = null, MEANS = null;   // the eyes' adjustment to the light; each layer's average (layout.json)
 const T0 = performance.now() / 1000;
 const MON_AT = 1.1;
 // daylight, next to the lamps: how strong the neutral baked sky is made (?skygain= to try others)
@@ -336,15 +337,20 @@ function frame(ms) {
   const t0 = performance.now();
   const L = [light.lamp, light.lamp, light.lamp].map((x) => x * LAMP_K), bounce = sunWeights(S.south, S.el);
   const sunI = S.sunC.map((x, i) => x * SUN_I[i]);
+  const tints = [L, S.skyC.map((x) => x * skyGain()), [ms_.light, ms_.light, ms_.light], lava.light(t), ...bounce.map((w) => sunI.map((x) => x * w))];
+  // eyes get used to the light: the dimmer the room on average, the more they open, over a second or two
+  const avg = MEANS ? tints.reduce((a, c, i) => a + (c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2) * MEANS[LAYERS[i]], 0.004) : 0.12;
+  const want = Math.max(0.85, Math.min(2.5, Math.sqrt(0.12 / avg)));
+  eyes = eyes === null || FIXED_T !== null ? want : eyes + (want - eyes) * (1 - Math.exp(-dt / 0.7));
   R.draw({
-    vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: S.exposure, sky: 1 - 0.45 * S.day,   // the view outside, toned down by day so it keeps its colour
+    vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: 1.3 * eyes, sky: (1 - 0.45 * S.day) / Math.pow(eyes, 0.75),   // the view outside, toned down by day so it keeps its colour
     lamp: light.lamp, lampC: L, drawLava: lava.draw, sunDir: S.sunDir, sunI,
-    tints: [L, S.skyC.map((x) => x * skyGain()), [ms_.light, ms_.light, ms_.light], lava.light(t), ...bounce.map((w) => sunI.map((x) => x * w))],
+    tints,
     mon: ms_.light, monOn: ms_.on, monOpen: ms_.open, monBright: 1.0, arcadeOn: 1,
     outside: { uSunDir: S.sunDir, uDay: S.day, uGolden: S.golden, uCloud: S.cloud, uRain: S.rain, uSnow: S.snow, uSkyTint: S.skyC, uFeedZ: ROOM.z0 - 0.095, uSunCol: S.sunC, uCl0: 0, uCl1: 1, ...feeder.uniforms(), ...trains.uniforms(t) },
     outsideTextures: [R.T.fair, R.T.broken],
     glass: { uFrost: S.frost, uRain: S.rain, uDay: S.day },
-    fade: Math.min(1, t / 0.6), px: canvas.height * 0.012,
+    fade: Math.min(1, t / 0.6), px: canvas.height * 0.0045,
   });
   window.__k.drawMs = performance.now() - t0;
   if (FIXED_T === null) {

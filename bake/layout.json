@@ -21,5 +21,15 @@
   "direct light: 4096 x 4096, 16 samples, in 143 s",
   "13649 vertices x 512 samples in 36 s",
   "all done in 587 s"
- ]
+ ],
+ "means": {
+  "lamps": 0.1985,
+  "sky": 0.0076,
+  "mon": 0.0066,
+  "lava": 0.0021,
+  "sun0": 0.0045,
+  "sun1": 0.0051,
+  "sun2": 0.0021,
+  "sun3": 0.0037
+ }
 }
