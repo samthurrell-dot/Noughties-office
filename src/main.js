@@ -4,6 +4,8 @@
 // its props, light it from the baked layers mixed for the hour and the weather, then walk.
 //   ?snapshot=YYYY-MM-DD   visit an older snapshot        ?t=<seconds>  freeze time (stills)
 //   ?view=<id>             start looking at a thing       ?flat=1      no baked light (layout checks)
+//   ?fps=1  show how fast it runs
+//   ?plain=1|0  without dust, reflections and the sun patch (remembered)
 //   ?hour=<0..24>, ?weather=clear|cloud|rain|snow  (src/sky.js)   ?light=sharp  finer light
 import { buildRoom, MONITOR, LAMP, ARCADE_SCREEN, LAVA } from './room.js';
 import { buildGeometry, pickRay } from './geometry.js';
@@ -46,7 +48,7 @@ const R = createRenderer(canvas, geo);
 R.upload('decal', props.canvas, true);
 canvas.addEventListener('webglcontextlost', () => { console.error('context lost at', performance.now().toFixed(0));
   const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;padding:14px 18px;background:#1d1b19;color:#f3ead9;font:16px/1.4 sans-serif';
-  d.textContent = 'This computer\u2019s graphics stopped drawing the room. Wait two minutes, then reload the page.'; document.body.append(d); });
+  d.textContent = 'This computer\u2019s graphics stopped drawing the room. Wait two minutes, then reload the page: it will use a plainer version.'; try { localStorage.setItem('room.plain', '1'); } catch (e) { /* private */ } document.body.append(d); });
 const sound = createSound();
 // one drum machine for the page: the Studio OS window and the panel by the desk machine both show it
 const drums = createDrumMachine(sound);
@@ -282,10 +284,15 @@ document.getElementById('sound').addEventListener('click', (e) => {
 os.onSound((on) => { const b = document.getElementById('sound'); b.textContent = on ? 'Sound on' : 'Enable sound'; b.setAttribute('aria-pressed', on); drums.soundChanged(on); });
 
 // ---- the frame
-let SCALE = 1, ema = 1 / 60, goodFor = 0, lastNow = 0;
+let SCALE = 0.75, ema = 1 / 60, goodFor = 0, lastNow = 0;
 function resize() { const dpr = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); }
 addEventListener('resize', resize);
 resize();
+// if the graphics chip ever gives up, the next visits are plainer: no dust, reflections or sun patch (?plain=0 to undo)
+let PLAIN = false;
+try { if (q.has('plain')) localStorage.setItem('room.plain', q.get('plain')); PLAIN = localStorage.getItem('room.plain') === '1'; } catch (e) { PLAIN = q.get('plain') === '1'; }
+let FPS = null, fpsN = 0, fpsT = 0;   // ?fps=1 shows how fast it runs
+if (q.has('fps')) { FPS = document.createElement('div'); FPS.style.cssText = 'position:fixed;left:12px;top:12px;z-index:98;padding:6px 10px;background:#1d1b19;color:#f3ead9;font:15px/1.3 monospace'; document.body.append(FPS); }
 const HOLD = q.has('hold');   // draw nothing by itself, so each stage can be timed (window.__k.frame)
 const LAMP_K = +(q.get('lampgain') || 0.5);   // how strong the lamps are, next to the daylight
 let eyes = null, MEANS = null;   // the eyes' adjustment to the light; each layer's average (layout.json)
@@ -353,9 +360,10 @@ function frame(ms) {
     outside: { uSunDir: S.sunDir, uDay: S.day, uGolden: S.golden, uCloud: S.cloud, uRain: S.rain, uSnow: S.snow, uSkyTint: S.skyC, uFeedZ: ROOM.z0 - 0.095, uSunCol: S.sunC, uCl0: 0, uCl1: 1, ...feeder.uniforms(), ...trains.uniforms(t) },
     outsideTextures: [R.T.fair, R.T.broken],
     glass: { uFrost: S.frost, uRain: S.rain, uDay: S.day },
-    fade: Math.min(1, t / 0.6), px: canvas.height * 0.0045,
+    plain: PLAIN, fade: Math.min(1, t / 0.6), px: canvas.height * 0.0045,
   };
   window.__k.frame = F_;
+  if (FPS && (fpsN++, real - fpsT > 1)) { FPS.textContent = `${Math.round(fpsN / (real - fpsT))} frames a second, drawn at ${Math.round(SCALE * 100)}% size${PLAIN ? ', plain version' : ''}`; fpsN = 0; fpsT = real; }
   if (!HOLD) R.draw(F_);
   window.__k.drawMs = performance.now() - t0;
   if (FIXED_T === null) {

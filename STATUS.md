@@ -3,7 +3,8 @@
 Last updated: 17 Dec 2026
 
 ## Done
-- [x] **Round 14, merged into `main`** (branch `wip/light` is finished with and can be deleted): new light bake made outside the browser, live sun patch, reflections,
+- [x] **Round 14, NOT yet the main room**: it is on branch `wip/light2`, with a copy in `next/` on `main` for Sam to
+  try. New light bake made outside the browser, live sun patch, reflections,
   clouds, Stockport Viaduct and trains, `P` for a link to a view. Checks in `tools/checks`. See ROUNDS.md.
 - [x] Round 13 guitar playing: strokes down and up, three takes, palm mutes (default `ring`, Sam's pick
   with `light`), leads above D6 an octave lower. Clips in `listen.html`. See ROUNDS.md.
@@ -39,6 +40,14 @@ Last updated: 17 Dec 2026
 - [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
 
 ## In progress
+- **Round 14 needs one look on a real computer before it becomes the main room.** On Sam's PC (Intel UHD, in the
+  Claude app's browser) the first version lost its graphics 36 s in. Traced to the glass-and-dust stage; the glass
+  was unchanged, so almost certainly the dust reading the shadow map in its vertex shader. That read has moved to the
+  fragment shader, and if the graphics ever stop, the next visit is plainer (`?plain=0` undoes it). The fix has not run on
+  that chip: the crashes turned the app's graphics off until it restarts. To check: open `next/?fps=1` for a few minutes.
+  If good, merge `wip/light2` into `main` and delete `next/` and `blank.html`. If not, time each stage with `?hold=1`
+  and `R.onStep` (see `draw` in `src/render.js`). Measured there at 320x240: walls 3 ms, view outside 0.2 ms, six reflection
+  faces 15-20 ms (normally one at a time).
 - Studio guitar realism (see `docs/handover-studio-sound.md`): Sam judged every guitar clip still synthetic.
   Real amp models now work (round 13): `tools/studio/namrun.py` runs a guitar through a Neural Amp
   Modeler capture (needs `pip install torch neural-amp-modeler==0.10.0 "setuptools<81"`); studio option

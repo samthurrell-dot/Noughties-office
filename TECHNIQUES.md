@@ -314,6 +314,8 @@ clink, seed, a drawer, the monitor, the flight, the boot, the drum pad. Silent a
 pad's two sampled kits are the only recorded sounds.
 
 ## Mistakes fixed
+- The dust read the sun's shadow map in its vertex shader. Fine in software, but Sam's Intel chip lost its graphics.
+  Read shadow maps in fragment shaders only, and try a round on a real chip before it goes on `main`.
 - The chord called "A minor" on the drum pad was A major (C sharp); it is named A major now, and a
   real A minor took its place on the pads.
 - Headless Edge counts as a phone (coarse pointer), so two light bakes sat on `phone.html` for
