@@ -4,11 +4,12 @@
 // its props, light it from the baked layers mixed for the hour and the weather, then walk.
 //   ?snapshot=YYYY-MM-DD   visit an older snapshot        ?t=<seconds>  freeze time (stills)
 //   ?view=<id>             start looking at a thing       ?flat=1      no baked light (layout checks)
-//   ?hour=<0..24>, ?weather=clear|cloud|rain|snow  (src/sky.js)   ?light=sharp  finer light
+//   ?bake=<samples>        bake the light here (tools/save-bake.js keeps it)
+//   ?hour=<0..24>, ?weather=clear|cloud|rain|snow  (src/sky.js)
 import { buildRoom, MONITOR, LAMP, ARCADE_SCREEN, LAVA } from './room.js';
 import { buildGeometry, pickRay } from './geometry.js';
 import { createRenderer } from './render.js';
-import { LAYERS, FULL, layoutHash, sunWeights, SUN_I } from './light.js';
+import { bakeLightCPU, imageToDataURL, LAYERS, layoutHash, SKY_SCALE } from './bake.js';
 import { perspective, lookAt, multiply, invert } from '../engine/mat4.js';
 import { createOS } from './os/os.js';
 import { createSound } from './sound.js';
@@ -18,14 +19,12 @@ import { buildProps, setLand } from './props.js';
 import { createWalker } from './walk.js';
 import { createSky } from './sky.js';
 import { createFeeder } from './feeder.js';
-import { createTrains } from './trains.js';
 import { ROOM } from './room.js';
 import { createPanels, OBJECTS, viewFor, titleFor } from './panels.js';
 
 const q = new URLSearchParams(location.search);
 const FIXED_T = q.has('t') ? parseFloat(q.get('t')) : null;
-let LIGHT_SIZE = q.get('light') || 'normal';
-try { if (!q.has('light')) LIGHT_SIZE = localStorage.getItem('room.light') || 'normal'; } catch (e) { /* private mode */ }
+const BAKE = q.has('bake') ? parseInt(q.get('bake'), 10) || 16 : 0;
 const canvas = document.getElementById('c');
 const loadEl = document.getElementById('load');
 
@@ -53,7 +52,6 @@ const lava = createLava(R.gl);
 const walker = createWalker();
 const sky = createSky();
 const feeder = createFeeder(snap);
-const trains = createTrains({ onTrain: (tr, secs) => sound.rumble && sound.rumble(secs) });
 const allPrims = geo.prims.concat(geo.propPrims);
 window.__geo = { charts: geo.charts, used: geo.atlasUsedRows, prims: geo.prims.length, props: geo.propPrims.length, tris: geo.idx.length / 3, hash: layoutHash(geo) };
 
@@ -63,22 +61,22 @@ async function loadImage(url) {
   if (!r.ok) throw new Error('missing ' + url);
   return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 }
-let hasBake = false;
 async function prepareLight() {
   if (q.has('flat')) { const g = new ImageData(1, 1); g.data.set([90, 90, 90, 255]); for (const k of LAYERS) R.upload(k, k === 'lamps' ? g : new ImageData(1, 1)); return; }
-  const info = await (await fetch('bake/layout.json')).json();
-  const fits = info.hash.room === window.__geo.hash.room, propsFit = fits && info.hash.props === window.__geo.hash.props;
-  if (!fits) console.warn('The baked light was made for another layout: re-bake (see tools/bake).', info.hash, window.__geo.hash);
-  // sharper light (4096 across, four times the graphics memory) when asked for
-  const big = LIGHT_SIZE === 'sharp' && R.maxTexture >= 4096 ? '-4k' : '';
-  R.setRanges(info.ranges); MEANS = info.means;
-  const [verts, ...imgs] = await Promise.all([fetch('bake/verts.bin').then((r) => r.arrayBuffer()), ...LAYERS.map((k) => loadImage(`bake/${k}${FULL.includes(k) ? big : ''}.webp`))]);
+  if (BAKE) {
+    loadEl.textContent = 'Baking the light…';
+    const res = await bakeLightCPU(R.gl, geo, R.vao, { samples: BAKE, onProgress: (f) => { loadEl.textContent = `Baking the light… ${Math.round(f * 100)} %`; }, onStage: (t) => { loadEl.textContent = t + '…'; } });
+    for (const k of LAYERS) R.upload(k, res[k]);
+    window.__bake = { skyScale: SKY_SCALE, ms: res.ms, samples: res.samples, texels: res.texels, hash: res.hash, png: (k) => imageToDataURL(res[k]) };
+    return;
+  }
+  let info = null;
+  try { info = await (await fetch('bake/layout.json')).json(); } catch (e) { /* no bake yet */ }
+  skyBaked = info && info.skyScale ? info.skyScale : 1;
+  if (!info || info.hash !== window.__geo.hash) console.warn('The baked light was made for another layout: re-bake (see TECHNIQUES.md).', info && info.hash, window.__geo.hash);
+  const imgs = await Promise.all(LAYERS.map((k) => loadImage('bake/' + k + '.png').catch(() => new ImageData(1, 1))));
   LAYERS.forEach((k, i) => R.upload(k, imgs[i]));
-  R.uploadVertexLight(new Uint8Array(verts), propsFit ? geo.verts.length / 15 - geo.vertexStart : geo.propStart - geo.vertexStart);
-  hasBake = true;
 }
-// the clouds (tools/clouds): the sky is plain until they arrive
-for (const k of ['fair', 'broken']) loadImage(`sky/${k}.webp`).then((im) => R.upload(k, im, true)).catch(() => {});
 (async () => {
   try { R.upload('print', await createImageBitmap(await (await fetch('share/tree-print.jpg')).blob()), true); } catch (e) { /* the frame stays dark */ }
 })();
@@ -169,7 +167,7 @@ function toggleLamps() { light.lampTarget = light.lampTarget > 0.5 ? 0 : 1; soun
 
 // ---- the panels (one for each thing)
 const panels = createPanels({
-  snap, index: props.index, snapshots: index.snapshots, snapDate, sound, lava, sky, feeder, trains, visits,
+  snap, index: props.index, snapshots: index.snapshots, snapDate, sound, lava, sky, feeder, visits,
   onClose: () => walker.back(),
   enterOS, drums,
   toggleSound: () => document.getElementById('sound').click(),
@@ -237,15 +235,6 @@ canvas.addEventListener('pointerup', (e) => {
   else if (h && h.floor) { if (walker.looking) { panels.close(); } else walker.walkTo(h.p[0], h.p[2]); }
 });
 canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
-// P: copy where you are standing and which way you face, as a link that puts anyone back there. For
-// pointing out something that looks wrong: paste it into the message.
-const round = (x) => Math.round(x * 1000) / 1000;
-function spot() { const a = [...cam.eye, ...cam.at.map((x, i) => x - cam.eye[i])].map(round), now = skyState.date; return { at: a.join(','), fov: round(cam.fov), hour: round(now.getHours() + now.getMinutes() / 60), weather: skyState.snow ? 'snow' : skyState.rain ? 'rain' : skyState.cloud > 0.6 ? 'cloud' : 'clear', lamps: light.lampTarget > 0.5 ? 1 : 0 }; }
-function copySpot() {
-  const s = spot(), url = `${location.origin}${location.pathname}?at=${s.at}&fov=${s.fov}&hour=${s.hour}&weather=${s.weather}&lamps=${s.lamps}`;
-  const say = (text) => { tip.textContent = text; tip.style.transform = `translate(${innerWidth / 2 - 90}px, 24px)`; tip.hidden = false; setTimeout(() => { tip.hidden = true; }, 2200); };
-  navigator.clipboard.writeText(url).then(() => say('Copied a link to this exact view'), () => { say(url); });
-}
 const TOUR = ['monitor', 'ledger', 'paper', 'calendar', 'drums', 'window', 'ideas', 'work:13', 'shelf', 'frames', 'books', 'bar', 'pinboard', 'sheet', 'plaque', 'door', 'guestbook', 'arcade', 'lava', 'games', 'map', 'chips', 'art'];
 let tourAt = -1;
 addEventListener('keydown', (e) => {
@@ -263,7 +252,6 @@ addEventListener('keydown', (e) => {
   }
   if (e.key === 'm' || e.key === 'M' || e.key === 'l' || e.key === 'L') { panels.list(); return; }
   if (e.key === 'f' || e.key === 'F') { toggleLamps(); return; }
-  if (e.key === 'p' || e.key === 'P') { copySpot(); return; }
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
     if (walker.looking && !e.code.startsWith('Shift')) panels.close();
     walker.key(e.code, true); e.preventDefault();
@@ -284,12 +272,14 @@ let SCALE = 1, ema = 1 / 60, goodFor = 0, lastNow = 0;
 function resize() { const dpr = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); }
 addEventListener('resize', resize);
 resize();
-const LAMP_K = +(q.get('lampgain') || 0.5);   // how strong the lamps are, next to the daylight
-let eyes = null, MEANS = null;   // the eyes' adjustment to the light; each layer's average (layout.json)
 const T0 = performance.now() / 1000;
 const MON_AT = 1.1;
-// daylight, next to the lamps: how strong the neutral baked sky is made (?skygain= to try others)
-const skyGain = () => +(q.get('skygain') || 18);
+// the baked sky layer comes out about ten times weaker, next to the baked sun, than daylight is
+// (measured on the floor by the window and in the sun patch); scale it up here rather than re-bake
+// daylight wants about 8 times the neutral sky of the first bakes; newer bakes store it that much
+// stronger already (layout.json skyScale), so only the rest is made up here
+let skyBaked = SKY_SCALE;
+const skyGain = () => +(q.get('skygain') || 8) / skyBaked;
 let shownAt = null, monFlickerSeed = 0, ready = false, lastLap = -1, lastArc = -1, skyState = sky.state(), skyAt = -10;
 function monitorState(t) {
   const s = t - MON_AT;
@@ -334,23 +324,14 @@ function frame(ms) {
   if (Math.floor(t * 12) !== lastArc) { lastArc = Math.floor(t * 12); drawArcade(t); R.upload('arcade', arcCanvas, true); }
   if (t >= MON_AT && !monFlickerSeed) { monFlickerSeed = 1.7; sound.play('monitor'); }
   const t0 = performance.now();
-  const L = [light.lamp, light.lamp, light.lamp].map((x) => x * LAMP_K), bounce = sunWeights(S.south, S.el);
-  const sunI = S.sunC.map((x, i) => x * SUN_I[i]);
-  const tints = [L, S.skyC.map((x) => x * skyGain()), [ms_.light, ms_.light, ms_.light], lava.light(t), ...bounce.map((w) => sunI.map((x) => x * w))];
-  // eyes get used to the light: the dimmer the room on average, the more they open, over a second or two
-  // (a little more by day, when a room in daylight is expected to look bright)
-  const avg = MEANS ? tints.reduce((a, c, i) => a + (c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2) * MEANS[LAYERS[i]], 0.004) : 0.12;
-  const want = Math.max(0.85, Math.min(2.5, Math.sqrt((0.12 + 0.1 * S.day) / avg)));
-  eyes = eyes === null || FIXED_T !== null ? want : eyes + (want - eyes) * (1 - Math.exp(-dt / 0.7));
   R.draw({
-    vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: 1.3 * eyes, sky: (1 - 0.45 * S.day) / Math.pow(eyes, 0.75),   // the view outside, toned down by day so it keeps its colour
-    lamp: light.lamp, lampC: L, drawLava: lava.draw, sunDir: S.sunDir, sunI,
-    tints,
-    mon: ms_.light, monOn: ms_.on, monOpen: ms_.open, monBright: 1.0, arcadeOn: 1,
-    outside: { uSunDir: S.sunDir, uDay: S.day, uGolden: S.golden, uCloud: S.cloud, uRain: S.rain, uSnow: S.snow, uSkyTint: S.skyC, uFeedZ: ROOM.z0 - 0.095, uSunCol: S.sunC, uCl0: 0, uCl1: 1, ...feeder.uniforms(), ...trains.uniforms(t) },
-    outsideTextures: [R.T.fair, R.T.broken],
+    vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: S.exposure, sky: 1 - 0.45 * S.day,   // the view outside, toned down by day so it keeps its colour
+    lamp: light.lamp, lampC: [light.lamp, light.lamp, light.lamp], skyC: S.skyC.map((x) => x * skyGain()), sunC: S.sunC,
+    lavaC: lava.light(t), drawLava: lava.draw,
+    mon: ms_.light, monTint: [1, 1, 1], monOn: ms_.on, monOpen: ms_.open, monBright: 1.0, arcadeOn: 1,
+    outside: { uSunDir: S.sunDir, uDay: S.day, uGolden: S.golden, uCloud: S.cloud, uRain: S.rain, uSnow: S.snow, uSkyTint: S.skyC, uFeedZ: ROOM.z0 - 0.095, ...feeder.uniforms() },
     glass: { uFrost: S.frost, uRain: S.rain, uDay: S.day },
-    fade: Math.min(1, t / 0.6), px: canvas.height * 0.0045,
+    fade: Math.min(1, t / 0.6), px: canvas.height * 0.012,
   });
   window.__k.drawMs = performance.now() - t0;
   if (FIXED_T === null) {
@@ -360,13 +341,11 @@ function frame(ms) {
   }
   requestAnimationFrame(frame);
 }
-window.__k = { cam, geo, props, R, walker, lava, panels, sky, feeder, trains, light, os, drums, activate, get scale() { return SCALE; }, set scale(v) { SCALE = v; } };
+window.__k = { cam, geo, walker, lava, panels, sky, feeder, light, os, drums, activate, get scale() { return SCALE; }, set scale(v) { SCALE = v; } };
 prepareLight().then(() => {
   ready = true; loadEl.remove();
   document.getElementById('hint').hidden = false;
   const v = q.get('view');
-  if (q.has('lamps')) light.lamp = light.lampTarget = +q.get('lamps') ? 1 : 0;
-  if (q.has('at')) { const a = q.get('at').split(',').map(Number); walker.hold({ eye: a.slice(0, 3), at: a.slice(0, 3).map((x, i) => x + a[i + 3]), fov: +(q.get('fov') || 62) }); }
   if (v === 'os') { walker.goTo(viewFor('desk', false)); cam.fly = 1; cam.flyTarget = 1; os.show(true); }
   else if (v) activate(v);
 }).catch((e) => { loadEl.textContent = 'Could not light the room: ' + e.message; console.error(e); });

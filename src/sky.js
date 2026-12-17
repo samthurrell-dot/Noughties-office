@@ -61,16 +61,17 @@ export function createSky() {
     sky = mix3(sky, dusk, golden * 0.7);
     sky = mix3(sky, grey.map((x) => x * (0.15 + 0.85 * day)), cl * 0.75);
     sky = sky.map((x) => x * (1 - 0.35 * cl * day) * (st.rain ? 0.75 : 1) * 1.35);
-    // sunlight: weaker and redder the lower the sun, gone behind cloud (where it falls is worked out
-    // from its real place in the sky, with shadows, in render.js)
-    const sunK = smooth(-0.5, 5, el) * (0.55 + 0.45 * smooth(5, 30, el)) * Math.pow(1 - cl, 1.6) * (st.rain ? 0.2 : 1);
-    const sunCol = mix3([1.0, 0.5, 0.2], [1.0, 0.95, 0.88], smooth(1, 22, el)).map((x) => x * sunK);
+    // the sun's patch comes in only when the sun is up, low enough to reach in, and not hidden;
+    // the bake's sun comes from the south-west: fade it as the real sun swings away from that
+    const facing = Math.max(0, Math.cos((sun.az - 215) * rad));
+    const sunK = smooth(0, 4, el) * (1 - smooth(30, 45, el)) * Math.pow(1 - cl, 1.6) * (0.35 + 0.65 * facing) * (st.rain ? 0.2 : 1);
+    const sunCol = mix3([1.0, 0.55, 0.28], [1.0, 0.92, 0.82], smooth(4, 25, el)).map((x) => x * sunK);
     // the sun's direction in room space: the window (back wall, -z) faces south
     const az = (sun.az - 180) * rad, e = Math.max(el, -10) * rad;
     const dir = [Math.sin(az) * Math.cos(e), Math.sin(e), -Math.cos(az) * Math.cos(e)];
     const month = date.getMonth();
     return {
-      date, el, az: sun.az, south: ((sun.az - 180 + 540) % 360) - 180, day, golden, cloud: cl, rain: st.rain, snow: st.snow, label: st.label, temp: st.temp, fetched: st.fetched, forced: !!force,
+      date, el, az: sun.az, day, golden, cloud: cl, rain: st.rain, snow: st.snow, label: st.label, temp: st.temp, fetched: st.fetched, forced: !!force,
       skyC: sky, sunC: sunCol, sunDir: dir,
       // winter frost and snow on the glass in December to February; a hint of it on cold nights
       frost: (month === 11 || month <= 1 ? 0.55 : 0) * (st.temp == null ? 1 : st.temp < 3 ? 1 : 0.35) + 0.4 * st.snow,

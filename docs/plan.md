@@ -8,7 +8,7 @@ Written 7–13 Dec 2026 (Opus 5.5) from `docs/ideas.md`. Open questions in the n
 - **Model:** the room is built on Opus 5.5.
 
 ## How it works
-- **Baked shell, live props.** The furniture and walls are baked (path tracer, `tools/bake`, since round 14). Anything that comes from the snapshot (bottles, books, plants, game boxes, postcards, paint chips) is a prop drawn on top, lit by the baked light of the surface it stands on (`host` faces from `src/room.js`), with a soft contact shadow. A new snapshot never needs a new bake.
+- **Baked shell, live props.** The furniture and walls are baked (CPU path tracer, `src/bakeworker.js`). Anything that comes from the snapshot (bottles, books, plants, game boxes, postcards, paint chips) is a prop drawn on top, lit by the baked light of the surface it stands on (`host` faces from `src/room.js`), with a soft contact shadow. A new snapshot never needs a new bake.
 - **Four light layers** in the bake: lamps (floor lamp, pendant, three LED strips), sky through the window, low winter sun through the window, monitor. The page mixes them for UK time of day, the weather (Open-Meteo, no key) and the light switch by the door.
 - **Walking:** drag to look, WASD or arrows to walk, click a thing to step up to it and open its panel, click the floor to walk there, Tab to go from thing to thing, M for a list of everything. Footprints in `BLOCKS` stop you walking through furniture.
 - **Snapshot:** `data/snapshot-YYYY-MM-DD.json`, copied by hand from Notion; the plaque by the door names the date and lists other snapshots.

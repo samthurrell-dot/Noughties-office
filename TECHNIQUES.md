@@ -1,7 +1,7 @@
 # The noughties office: techniques
 
-Raw WebGL2, no libraries. The room is made in code, its light is baked once into eight light pictures
-(one per kind of light, and four for the sun) and mixed live, so the hour, the weather, the lights and the lava lamp's
+Raw WebGL2, no libraries. The room is made in code, its light is baked once into five PNG atlases
+(one per kind of light) and mixed live, so the hour, the weather, the lights and the lava lamp's
 colour change the room without baking again. Everything that comes from Sam's notes (books,
 bottles, games, plants, postcards...) is a prop added after the bake, lit by the baked surface it
 stands on, so a new snapshot never needs a new bake. Panels and Studio OS are plain DOM, so their
@@ -24,52 +24,28 @@ the point onto the host face whose normal is closest and returns that texel, plu
 surface the point is; that distance becomes a contact shadow (stored negative in the sway slot, so
 it can never sway). Props are not in the layout hash, so the bake stays valid.
 
-## tools/bake and src/light.js – baking the light (round 14)
-Done away from the browser by a small C++ path tracer, so it can be slow and exact. **It needs no
-graphics card and not Sam's PC**: the whole bake took about 35 minutes on a two-core cloud machine.
-- **Three steps:** `export.py` opens the page and saves the real triangles (books, bottles, leaves
-  and all), `bake.cpp` (Embree 4, `apt install libembree-dev`) traces them, `finish.py` cleans and packs:
-  `python3 tools/bake/export.py work/`, build and run as the top of `bake.cpp` says, then
-  `python3 tools/bake/finish.py work/ bake/`. Run it again only if `src/room.js` changes; the page
-  warns in the console when the room no longer matches the hash in `bake/layout.json`.
-- **Detail:** about 128 light pixels a metre on every surface (it was 20 to 46), in a 2048² atlas. Direct
-  light is traced at 4096². `?light=sharp` loads that size for the lamps, sky, monitor and lava (not
-  tried on a real graphics chip yet).
-- **Quality:** 128 bounced paths a light pixel, up to 9 bounces, 40 looks at each lamp. Passes: run with
-  another `--seed` in another folder and average with `add.py`, so a crash only costs one pass.
-- **Eight layers:** `lamps`, `sky`, `mon` (monitor, laptop, arcade), `lava`, and `sun0`-`sun3`. The last
-  four hold only the sun's *bounced* light for four places of the sun; `sunWeights()` mixes the nearest.
-- **The sun patch itself is live:** a 1536² shadow map covering just the window opening, with an edge
-  that softens the further it falls from the frame. So it moves with the real sun.
-- **Denoise:** Intel Open Image Denoise (`pip install pyoidn`), guided by normals and by a made-up colour
-  for each chart, so light never smears from one surface to another. Light pixels buried inside
-  furniture are thrown away and refilled from their neighbours.
-- **Files:** 8-bit square root with a range for each layer, lossless WebP (lossy left blocks on dim
-  walls). 5.9 MB for the normal set against 12 MB of PNGs before. `verts.bin` holds the light for
-  each corner of the small things (leaves, cables, props), read in the shader by vertex number.
-- **Eyes:** the picture opens up in a dim room and closes in a bright one over about a second, from the
-  average of each layer (`means`), and a little more open by day. `?lampgain=` and `?skygain=` to try others.
-
-## Reflections, glow and dust (round 14)
-The room is drawn into a 128² six-sided picture from its middle, one side a frame, and shiny things
-look it up with the walls' real distance allowed for. Glow goes down six sizes and back up with a soft
-filter, so lamps no longer have square edges. Dust is lit only where the sunbeam is.
-
-## The view: clouds and the viaduct (round 14)
-- `tools/clouds/make.py` runs Cloud Lab (Lovis Odin, MIT licence, see `sky/CREDITS.md`) once and saves
-  clouds as three things apart (lit by the sun, lit by the sky, how solid), coloured live for the hour.
-- Stockport Viaduct is drawn from its real sizes: 22 main arches of 19.2 m, 33.8 m high, with its
-  reflection in the (made-up) lake. Trains cross on a made-up timetable about as busy as the real
-  line; `docs/trains.md` says how to use live times. `?train=1` shows one now.
-
-## Simulated guitar string (`tools/studio/stringsim.c`, round 14)
-A loop of delay for the string, with losses, stiffness, where it is picked and where the pickup sits,
-then the same Marshall amp model as round 13. In tune to under a tenth of a cent. Clips Z1-Z4 in `listen.html`.
-
-## Checks (`tools/checks`)
-`use.py` uses the room as a visitor would (walks, opens all 22 things, lamps, computer, light options).
-`steps.py` takes two pictures a tenth of a millimetre apart in 40 places; a difference is a flicker.
-Both need a local server on 8614 and Playwright.
+## src/bake.js and src/bakeworker.js – baking the light on the CPU
+Why the CPU: the same path tracer on the graphics chip lost the WebGL context on this Intel chip.
+Web Workers (one per core) trace every texel against the room's primitives, with a BVH.
+- **Five layers**, each kept as direct and bounced light: `lamps` (pendant, floor lamp, LED strips:
+  one picked per sample by power), `sky` (a neutral sky through the window opening, sampled as an
+  area), `sun` (a sun from the south-west, with a little spread), `mon` (the monitor), `lava` (the
+  lava lamp's glass, white). The page mixes them: `lamps × on/off + sky × hour tint + sun × hour
+  tint + mon × flicker + lava × its colour`. So the lava lamp's light on the walls changes colour
+  with no new bake: the layer is white, tinted live.
+- **Denoise:** an edge-aware à-trous filter per layer, guided by each texel's position and normal (a
+  neighbour's weight falls with its distance off the texel's plane). Direct light uses steps 1, 2,
+  4; bounced light 1 to 32. Then dilation, then an 8-bit square-root encoding (range 6) into PNGs.
+- **Running it:** `python tools/receive.py bake 8615` in one shell, then
+  `python tools/cdp.py "http://127.0.0.1:8614/?bake=16&weather=clear&t=3" --size 960x540 --timeout 9000 --wait "window.__bake ? 1 : 0" --step "eval:$(cat tools/save-bake.js)"`.
+  It writes `bake/<layer>.png` and `bake/layout.json` (the layout hash it was made for; the page warns
+  in the console when the room has changed since). It uses every core: the PC is slow meanwhile.
+  The 16-sample bake of 13 Dec took 45 minutes with the browser busy, and 9½ minutes (563 s) with the PC to itself.
+- **Daylight level:** the first full bake's sky layer came out about ten times too weak next to the
+  sun (measured: 0.018 on the floor by the window against 1.1 in the sun patch), and dim layers lose
+  detail in 8 bits. The page now scales it up 8× (`?skygain=` to try others), and new bakes store
+  the sky 8× stronger (`SKY_SCALE`, saved as `skyScale` in layout.json) so the page divides it back.
+  By day the view outside is toned down (×0.55) so it keeps its colour next to the room.
 
 ## src/props.js – the snapshot, made solid
 Built from `data/snapshot-<date>.json`: books on the shelves (named ones with printed spines among
@@ -306,7 +282,7 @@ crash, bass note, lead note, chord, picked notes, the section) and the scene rea
 
 ## phone.html
 On a phone (coarse pointer, small screen) `index.html` sends you to `phone.html`: a still of the room
-and the list of what is in it from the same snapshot. `?desktop=1` skips that.
+and the list of what is in it from the same snapshot. `?desktop=1` and `?bake=` skip that.
 
 ## Sound
 WebAudio only, after "Enable sound", and only tied to events: footsteps, the switch, pages, a glass

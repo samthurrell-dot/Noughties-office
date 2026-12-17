@@ -1,0 +1,6 @@
+{
+ "about": "Each snapshot is the room as it was on that date, copied by hand from Sam's Notion (newest first). See docs/snapshots.md for how to add one.",
+ "snapshots": [
+  { "date": "2026-12-07", "note": "The first: the room as built from the studio." }
+ ]
+}

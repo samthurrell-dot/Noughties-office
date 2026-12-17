@@ -21,8 +21,7 @@ export function createWalker() {
   let pose = null;       // a fixed pose while looking at a thing (eye, at, fov)
   let target = null;     // a floor point to walk to
   let bob = 0, stepDist = 0, onStep = () => {};
-  let idle = 0, attract = true, held = false;
-  const letGo = () => { if (held) { held = false; pose = null; } };
+  let idle = 0, attract = true;
 
   function free(x, z) {
     if (x < ROOM.x0 + RAD || x > ROOM.x1 - RAD || z < ROOM.z0 + RAD || z > ROOM.z1 - RAD) return false;
@@ -53,23 +52,23 @@ export function createWalker() {
   }
 
   return {
-    get looking() { return (!!pose && !held) || (glide && glide.to !== 'walk'); },
+    get looking() { return !!pose || (glide && glide.to !== 'walk'); },
     get moving() { return !!glide; },
     me, free,
     onStep(f) { onStep = f; },
     key(code, down) {
       if (down) keys.add(code); else keys.delete(code);
-      if (down) { attract = false; idle = 0; letGo(); }
+      if (down) { attract = false; idle = 0; }
     },
     look(dx, dy) {
-      attract = false; idle = 0; letGo();
+      attract = false; idle = 0;
       if (pose) return;
       me.yaw += dx * 0.0042; me.pitch = clamp(me.pitch - dy * 0.0036, -1.2, 1.2);
     },
     // glide to look at a thing: eye and at in the room; then() when there
     goTo(view, then) {
       attract = false; target = null;
-      const from = current(); held = false; const to = { eye: view.eye, at: view.at, fov: view.fov || 50 };
+      const from = current(), to = { eye: view.eye, at: view.at, fov: view.fov || 50 };
       glide = { from, to, t: 0, dur: Math.min(1.4, 0.55 + Math.hypot(view.eye[0] - from.eye[0], view.eye[2] - from.eye[2]) * 0.22), then: () => { pose = to; then && then(); } };
       pose = null;
     },
@@ -88,9 +87,7 @@ export function createWalker() {
       pose = null;
       glide = { from, to: 'walk', t: 0, dur: 0.6, then: () => {} };
     },
-    // stand exactly here, looking exactly there (a copied link, or a check); the first key or drag lets go
-    hold(p) { attract = false; glide = null; target = null; const [yaw, pitch] = yawPitchOf([p.at[0] - p.eye[0], p.at[1] - p.eye[1], p.at[2] - p.eye[2]]); me.yaw = yaw; me.pitch = pitch; if (free(p.eye[0], p.eye[2])) me.pos = [p.eye[0], p.eye[2]]; pose = p; held = true; },
-    walkTo(x, z) { attract = false; letGo(); if (pose) return; target = [x, z]; },
+    walkTo(x, z) { attract = false; if (pose) return; target = [x, z]; },
     face(x, y, z) { const [yaw, pitch] = yawPitchOf([x - me.pos[0], y - EYE, z - me.pos[1]]); me.yaw = yaw; me.pitch = pitch; },
     update(dt) {
       if (glide) {

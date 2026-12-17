@@ -1,10 +1,8 @@
 # Status
 
-Last updated: 17 Dec 2026
+Last updated: 14 Dec 2026
 
 ## Done
-- [x] **Round 14, merged into `main`** (branch `wip/light` is finished with and can be deleted): new light bake made outside the browser, live sun patch, reflections,
-  clouds, Stockport Viaduct and trains, `P` for a link to a view. Checks in `tools/checks`. See ROUNDS.md.
 - [x] Round 13 guitar playing: strokes down and up, three takes, palm mutes (default `ring`, Sam's pick
   with `light`), leads above D6 an octave lower. Clips in `listen.html`. See ROUNDS.md.
 - [x] Copied build 05 ("The studio") from Fable-test (`main` here is that copy and runs).
@@ -63,10 +61,10 @@ Last updated: 17 Dec 2026
   sound wrong; a way to stop a held note (a rest that silences); more songs in other genres.
 - Drum pad: Sam to listen to "Neon Rain (real band)" (`share/neon-rain-real-band.mp3`) and say what
   to change; check live playback on his PC (the real band loads about 20 MB the first time); patterns longer than a bar; light the desk machine's pads in time.
-- Time the load again on Sam's PC (it was about 30 s; the light files are half the size now).
-- Sam to judge string clips Z1-Z4 in `listen.html`: is the simulated string better than the sampled one?
-- Live trains, if wanted: Sam's own free key, put in Netlify (docs/trains.md). Never in the repo.
-- Round the big plant's bare stems off, or give them leaves.
+- Loading takes about 30 s on this PC (five 2048² light PNGs, the props canvas): look at smaller or
+  combined images, or show the room before every layer is in.
 - Frame every close view at a few window sizes; check Tab tour and M list end to end.
+- Snow/rain/night stills; tune the daylight exposure against the bake.
+- A new still for `share/og.jpg` and the phone page.
 - Map pins: Paris and Orlando visited (done). Wallhold, Undergrowth, Chivereen and Rufus have no
   public page yet (see docs/plan.md); add a link to the snapshot when one is published.

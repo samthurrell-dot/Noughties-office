@@ -1,11 +1,9 @@
 // src/geometry.js
 // Turns the room's parts (src/room.js) into three things:
 //   - one big static mesh: pos3 nrm3 uv2 lm2 col3 mat1 wave1 per vertex (15 floats)
-//   - a light atlas layout: every chart (a face, a lathe surface) gets its own rectangle, at least
-//     a common number of texels per metre, as high as still fits (fitCharts)
-//   - the vertices lit one by one (leaves, cables, and nearly every prop), which come last in the
-//     buffer and find their light in a small table by their number (bake/verts.bin)
-//   - a primitive per part, for clicks and walking, and for the baker to know what is inside what
+//   - a light atlas layout: every chart (a face, a lathe surface) gets its own rectangle sized by
+//     its area in texels; vertex-lit parts get one texel per vertex in a strip at the end
+//   - the primitive list the baker traces: type, centre, size, rotation, albedo, alpha, glow
 // Screens (the monitor's and the laptop's) come back separately, with a 0..1 uv for their picture.
 import { lathe, roundedBox } from '../engine/mesh.js';
 
@@ -40,15 +38,7 @@ function frameAlong(a, b) {
 }
 
 // ---- charts: a mesh piece with uv2 in 0..1 and a size in metres
-function chart(mesh, wm, hm, density) { return { mesh, wm, hm, density, w: 0, h: 0 }; }
-// Size every chart: never coarser than `floor` texels per metre, with `floor` as high as fits the
-// atlas. So the walls and the floor get whatever room the small things leave.
-function fitCharts(charts, size) {
-  const at = (d) => { for (const c of charts) { const q = Math.max(c.density, d); c.w = Math.max(4, Math.ceil(c.wm * q)); c.h = Math.max(4, Math.ceil(c.hm * q)); } return packCharts(charts, size, 0); };
-  let lo = 0, hi = 400;
-  for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; try { at(m); lo = m; } catch (e) { hi = m; } }
-  return { used: at(lo), floor: lo };
-}
+function chart(mesh, wm, hm, density) { return { mesh, w: Math.max(4, Math.ceil(wm * density)), h: Math.max(4, Math.ceil(hm * density)) }; }
 function quad(o, ux, uy, n, flip = false) {
   // corners o, o+ux, o+uy, o+ux+uy; uv and uv2 run 0..1 across
   const m = { pos: [], nrm: [], uv: [], uv2: [], idx: [] };
@@ -312,9 +302,9 @@ export function buildGeometry(room, atlasSize = 2048, propsFn = null) {
     // primitives for the baker
     if (p.prim !== false) {
       const base = { col: p.col, alpha: p.alpha ?? 1, glow: p.glow || 0, pick: p.pick || null };
-      if (p.kind === 'box') prims.push({ ...base, exact: true, round: p.round || 0, type: 0, c: p.c, s: [p.s[0] / 2, p.s[1] / 2, p.s[2] / 2], R: partRot(p) });
+      if (p.kind === 'box') prims.push({ ...base, type: 0, c: p.c, s: [p.s[0] / 2, p.s[1] / 2, p.s[2] / 2], R: partRot(p) });
       else if (p.kind === 'sph') prims.push({ ...base, type: 1, c: p.c, s: [p.r, p.r, p.r], R: ID });
-      else if (p.kind === 'cyl') prims.push({ ...base, exact: true, type: 2, c: p.c, s: [p.r, p.h / 2, p.r], R: partRot(p) });
+      else if (p.kind === 'cyl') prims.push({ ...base, type: 2, c: p.c, s: [p.r, p.h / 2, p.r], R: partRot(p) });
       else if (p.kind === 'tube') prims.push({ ...base, type: 3, c: p.c, s: [p.r, p.h / 2, p.r], R: partRot(p) });
       else if (p.kind === 'rod') { const L = v.len(v.sub(p.b, p.a)); prims.push({ ...base, type: 2, c: v.mul(v.add(p.a, p.b), 0.5), s: [p.r, L / 2, p.r], R: frameAlong(p.a, p.b) }); }
       else if (p.kind === 'bowl') prims.push({ ...base, type: 2, c: [p.c[0], p.c[1] + p.h * 0.45, p.c[2]], s: [p.r * 0.85, p.h * 0.45, p.r * 0.85], R: ID });
@@ -323,13 +313,15 @@ export function buildGeometry(room, atlasSize = 2048, propsFn = null) {
       else if (p.kind === 'lathe') prims.push({ ...base, type: 2, c: [p.c[0], p.c[1] + p.primH / 2, p.c[2]], s: [p.primR, p.primH / 2, p.primR], R: ID });
     }
   }
+  // vertex-lit texels go in the last rows of the atlas
   let vcount = 0; for (const vp of vparts) vcount += vp.mesh.pos.length / 3;
-  const { used, floor } = fitCharts(charts, atlasSize);
+  const vrows = Math.ceil(vcount / atlasSize) + 1;
+  const used = packCharts(charts, atlasSize, vrows);
   // host faces, now each has its place in the atlas
   const hosts = {};
   for (const c of charts) if (c.face) (hosts[c.face.host] ||= []).push({ ...c.face, x: c.x, y: c.y, w: c.w, h: c.h });
   // assemble one vertex buffer
-  const verts = [], idx = [], chartOf = [];
+  const verts = [], idx = [];
   const push = (m, uv2At, meta, waveAt) => {
     const base = verts.length / FLOATS;
     for (let k = 0; k < m.pos.length / 3; k++) {
@@ -339,41 +331,33 @@ export function buildGeometry(room, atlasSize = 2048, propsFn = null) {
     }
     for (const i of m.idx) idx.push(i + base);
   };
-  charts.forEach((c, i) => { c.id = i; });
   for (const c of charts) {
-    for (let k = 0; k < c.mesh.pos.length / 3; k++) chartOf.push(c.id);
     push(c.mesh, (k) => [(c.x + c.mesh.uv2[k * 2] * c.w) / atlasSize, (c.y + c.mesh.uv2[k * 2 + 1] * c.h) / atlasSize], c.meta, () => 0);
   }
   const chartIndexCount = idx.length;
+  let vi = 0; const vy0 = atlasSize - vrows;
   const vertexStart = verts.length / FLOATS, plantRanges = [];
   for (const vp of vparts) {
     const startIdx = idx.length;
-    push(vp.mesh, () => [0, 0], vp.meta, (k) => (vp.mesh.wave ? vp.mesh.wave[k] : 0));
+    push(vp.mesh, () => { const t = vi++; return [((t % atlasSize) + 0.5) / atlasSize, (vy0 + Math.floor(t / atlasSize) + 0.5) / atlasSize]; }, vp.meta, (k) => (vp.mesh.wave ? vp.mesh.wave[k] : 0));
     if (vp.plant) plantRanges.push([startIdx, idx.length - startIdx]);
   }
   const propStart = verts.length, propIdx = idx.length;
   const hostAt = (name, p, n) => hostUV(hosts, atlasSize, name, p, n);
-  const hostLit = [];   // vertex ranges of big flat pictures, which keep the light of the wall behind
   const props = propsFn ? propsFn(hostAt) : { parts: [], prims: [] };
   for (const pp of props.parts) {
     const m = pp.mesh, lm = [], ao = [];
-    // a big flat picture (the map) has only four corners to light: it keeps its wall's baked light
-    if (pp.mat === 33) {
-      const ext = [0, 1, 2].map((a) => { let lo = 1e9, hi = -1e9; for (let k = a; k < m.pos.length; k += 3) { lo = Math.min(lo, m.pos[k]); hi = Math.max(hi, m.pos[k]); } return hi - lo; });
-      if (Math.max(...ext) > 0.4) { hostLit.push([verts.length / FLOATS, m.pos.length / 3]); pp.hostLit = true; }
-    }
     for (let k = 0; k < m.pos.length; k += 3) {
       const q = [m.pos[k], m.pos[k + 1], m.pos[k + 2]];
       const h = hostAt(pp.host, q, pp.hostN || [0, 1, 0]) || [0, 0, 1];
-      lm.push(h); ao.push(-Math.max(0.001, Math.min(1, 1 - h[2] / 0.07)) * (pp.ao ?? 1) - (pp.hostLit ? 10 : 0));
+      lm.push(h); ao.push(-Math.max(0.001, Math.min(1, 1 - h[2] / 0.07)) * (pp.ao ?? 1));
     }
     push(m, (k) => lm[k], { col: pp.col, mat: pp.mat }, (k) => ao[k]);
   }
   return {
     verts: new Float32Array(verts), idx: new Uint32Array(idx), vertexStart, vertexCount: vcount, chartIndexCount,
     propStart: propStart / FLOATS, propIdx, propPrims: props.prims,
-    atlasSize, atlasUsedRows: used, texelsPerMetre: floor, charts: charts.length, chartOf, hostLit,
-    chartRects: charts.map((c) => [c.x, c.y, c.w, c.h]), prims, screens, plantRanges, hosts,
+    atlasSize, atlasUsedRows: used, vertexRows: vrows, charts: charts.length, prims, screens, plantRanges, hosts,
     hostUV: (name, p, n) => hostUV(hosts, atlasSize, name, p, n),
   };
 }

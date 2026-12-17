@@ -24,5 +24,4 @@ This repo is Sam's walkable room: a desktop 3D room where each object opens one 
 - Large binary files (videos, bakes over about 20 MB) do not go in git. Note where they are instead.
 - `TECHNIQUES.md` – what each engine does, why, key parameters, cost, mistakes fixed.
 - `prompt.txt` – the prompt the original studio build was made from, and which model ran it.
-- `tools/cdp.py` drives headless Edge for screenshots; `tools/receive.py` saves pictures posted from the page.
-- `tools/bake/` makes the light (see TECHNIQUES.md). After changing `src/room.js`, bake again. Before merging, run `tools/checks/use.py` and `steps.py`.
+- `tools/cdp.py` drives headless Edge for screenshots and the light bake; `tools/receive.py` saves pictures posted from the page.

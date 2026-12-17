@@ -1,8 +1,11 @@
 // src/shaders.js
-// GLSL for the room. The light that bounces about is baked beforehand (tools/bake, src/light.js)
-// and mixed here for the hour, the weather and the light switch. What is worked out live: the sun's
-// own patch, with soft-edged shadows; reflections, from a small picture of the room kept fresh all
-// round its middle; the screens, the view outside, sway, dust, glass and bloom.
+// GLSL for the room. The light itself is baked on the CPU (src/bakeworker.js) into four layers
+// (lamps, sky, sun, monitor); here the BAKE_VS / GBUF_FS pair only writes each atlas texel's
+// position and normal for it. The LIVE pass draws the room with the four layers mixed for the
+// hour, the weather and the light switch, plus what has to move: the screens, the view outside,
+// sway, dust, glass, bloom.
+
+export const RANGE = 6.0;   // baked light is stored as sqrt(value / RANGE) in 8 bits
 
 const COMMON = /* glsl */ `
 const float PI = 3.14159265;
@@ -26,6 +29,26 @@ vec3 duskSky(vec3 d) {
 }
 `;
 
+// ---------------------------------------------------------------- the bake
+export const BAKE_VS = /* glsl */ `#version 300 es
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNrm;
+layout(location = 3) in vec2 aLm;
+out vec3 vPos; out vec3 vNrm;
+void main() {
+  vPos = aPos; vNrm = aNrm;
+  gl_Position = vec4(aLm * 2.0 - 1.0, 0.0, 1.0);
+  gl_PointSize = 1.0;
+}`;
+
+// position and normal of every atlas texel (for the denoise)
+export const GBUF_FS = /* glsl */ `#version 300 es
+precision highp float;
+in vec3 vPos; in vec3 vNrm;
+layout(location = 0) out vec4 oPos;
+layout(location = 1) out vec4 oNrm;
+void main() { oPos = vec4(vPos, 1.0); oNrm = vec4(normalize(vNrm), 1.0); }`;
+
 // ---------------------------------------------------------------- the live room
 export const ROOM_VS = /* glsl */ `#version 300 es
 layout(location = 0) in vec3 aPos;
@@ -36,19 +59,21 @@ layout(location = 4) in vec3 aCol;
 layout(location = 5) in float aMat;
 layout(location = 6) in float aWave;
 uniform mat4 uVP;
-uniform float uTime;
-uniform highp sampler2D uVTex;      // the light of vertices lit one by one: 512 wide, uVH rows a layer
-uniform int uVStart, uVCount, uVH;
-uniform vec3 uTint[8];
+uniform float uTime, uVStrip;
+uniform sampler2D uLamps, uSkyL, uSunL, uMonTex, uLavaL;
+uniform vec3 uLampC, uSkyC, uSunC, uMonL, uLavaC;
 out vec3 vPos; out vec3 vNrm; out vec2 vUv; out vec2 vLm; out vec3 vCol; flat out int vMat;
 out vec3 vVE; out float vVL; out float vAO;
+vec3 dec(vec4 t) { return t.rgb * t.rgb * ${RANGE.toFixed(1)}; }
 void main() {
-  int vi = gl_VertexID - uVStart;
-  vVL = 0.0; vVE = vec3(0.0); vAO = 0.0;
-  if (vi >= 0 && vi < uVCount && aWave > -5.0) {
-    vVL = 1.0;
-    for (int l = 0; l < 8; l++) { vec3 t = texelFetch(uVTex, ivec2(vi % 512, vi / 512 + l * uVH), 0).rgb; vVE += t * t * uTint[l]; }
-  } else if (aWave < 0.0) vAO = aWave < -5.0 ? -aWave - 10.0 : -aWave;   // a prop that borrows the light of what it stands on
+  // vertex-lit parts own one atlas texel per vertex: read it here, not per pixel
+  vVL = aLm.y > uVStrip ? 1.0 : 0.0;
+  if (vVL > 0.5) {
+    vVE = dec(textureLod(uLamps, aLm, 0.0)) * uLampC + dec(textureLod(uSkyL, aLm, 0.0)) * uSkyC
+        + dec(textureLod(uSunL, aLm, 0.0)) * uSunC + dec(textureLod(uMonTex, aLm, 0.0)) * uMonL
+        + dec(textureLod(uLavaL, aLm, 0.0)) * uLavaC;
+  } else vVE = vec3(0);
+  vAO = aWave < 0.0 ? -aWave : 0.0;   // props: how close to where they stand
   vec3 p = aPos;
   if (aWave > 0.0) {
     // leaves breathe in the warm air off the radiator: slow, out of step with each other
@@ -63,36 +88,12 @@ export const ROOM_FS = /* glsl */ `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vNrm; in vec2 vUv; in vec2 vLm; in vec3 vCol; flat in int vMat;
 in vec3 vVE; in float vVL; in float vAO;
-uniform sampler2D uL0, uL1, uL2, uL3, uS0, uS1, uS2, uS3, uPrint, uDecal;
-uniform highp sampler2DShadow uShadow;
-uniform samplerCube uEnv;
-uniform vec3 uTint[8];
-uniform mat4 uSunM;
-uniform vec4 uSunBox;               // the shadow map's width and height in metres, the window's z, is the sun in
-uniform vec3 uSunD, uSunI, uEye, uBulbPos, uPendPos, uProbe, uBox0, uBox1;
-uniform float uExposure, uTime, uLamp, uRefl;
+uniform sampler2D uLamps, uSkyL, uSunL, uMonTex, uPrint, uLavaL, uDecal;
+uniform float uExposure, uTime, uLamp;
+uniform vec3 uLampC, uSkyC, uSunC, uMonL, uLavaC, uEye, uBulbPos, uMonC;
 out vec4 o;
 ${COMMON}
-vec3 sq(vec4 t) { return t.rgb * t.rgb; }
-// how much of the sun's disc can be seen from here: 12 looks into the shadow map, spread wider the
-// further the sunlight has come since the window (the sun is half a degree across)
-float sunSeen(vec3 p, vec3 n) {
-  if (uSunBox.w < 0.5) return 0.0;
-  vec3 q = p + n * 0.006 + uSunD * 0.004;
-  vec3 c = (uSunM * vec4(q, 1.0)).xyz;
-  if (c.x < 0.0 || c.y < 0.0 || c.x > 1.0 || c.y > 1.0) return 0.0;
-  float far = max(0.0, (uSunBox.z - q.z) / min(-0.05, uSunD.z));
-  vec2 rad = vec2(0.0047 * far + 0.0012) / uSunBox.xy;
-  float a0 = hash12(gl_FragCoord.xy) * 6.283, s = 0.0;
-  for (int i = 0; i < 12; i++) { float a = a0 + float(i) * 2.39996, k = sqrt((float(i) + 0.5) / 12.0); s += texture(uShadow, vec3(c.xy + vec2(cos(a), sin(a)) * k * rad, c.z)); }
-  return s / 12.0;
-}
-// the room as seen in a shiny surface: the picture taken from its middle, with the sight line
-// carried on to the walls so things line up from wherever you stand
-vec3 room(vec3 p, vec3 R, float lod) {
-  vec3 iv = 1.0 / (R + vec3(1e-5)), t = max((uBox0 - p) * iv, (uBox1 - p) * iv);
-  return textureLod(uEnv, p + R * max(0.0, min(t.x, min(t.y, t.z))) - uProbe, lod).rgb;
-}
+vec3 decode(vec4 t) { return t.rgb * t.rgb * ${RANGE.toFixed(1)}; }
 void main() {
   vec3 n = normalize(vNrm);
   vec3 V = normalize(uEye - vPos);
@@ -100,7 +101,6 @@ void main() {
   vec3 alb = vCol;
   float gloss = 0.0, specK = 0.0;
   vec3 emit = vec3(0);
-  float metal = 0.0;
   vec2 w = vPos.xz;
   if (vMat == 2) {
     // oak floor: planks 14 cm wide running into the room, staggered ends, grain, a waxed sheen
@@ -108,16 +108,13 @@ void main() {
     float zz = vPos.z + hash12(vec2(row, 3.0)) * 3.0, seg = floor(zz / 1.2);
     float id = hash12(vec2(row, seg));
     alb *= 0.78 + 0.4 * id;
-    // grain: long fine streaks along each board, and the broad flame of the cut
-    float streak = fbm(vec2(vPos.x * 150.0 + id * 40.0, zz * 2.2)), flame = fbm(vec2(fract(px) * 2.4 + id * 17.0, zz * 0.9 + id * 5.0));
-    alb *= (0.78 + 0.34 * streak) * (0.88 + 0.2 * smoothstep(0.35, 0.65, abs(fract(flame * 5.0) - 0.5) * 2.0) * 0.6 + 0.06);
-    gloss -= 0.1 * streak;
+    alb *= 0.86 + 0.22 * fbm(vec2(px * 3.0, zz * 0.6) + id * 10.0);
+    alb *= 0.92 + 0.1 * sin(vPos.z * 40.0 + fbm(vec2(px, zz * 2.0)) * 9.0);
     float seam = min(fract(px), 1.0 - fract(px)) * 0.14, end = abs(fract(zz / 1.2) - 0.5) * 1.2;
     alb *= mix(0.45, 1.0, smoothstep(0.0, 0.0025, seam)) * mix(0.5, 1.0, smoothstep(0.59, 0.597, 0.6 - end + 0.6));
-    gloss += 0.64 + 0.12 * id; specK = 0.06;
-    n = normalize(n + vec3(id - 0.5, 0.0, hash12(vec2(seg, row)) - 0.5) * 0.012);   // no two boards lie quite level
+    gloss = 0.35; specK = 0.06;
   } else if (vMat == 0 || vMat == 1 || vMat == 3) {
-    alb *= 0.975 + 0.04 * fbm(w * 9.0 + vPos.y * 7.0);
+    alb *= 0.95 + 0.08 * fbm(w * 9.0 + vPos.y * 7.0);
   } else if (vMat == 4 || vMat == 12) {
     // walnut and oak: grain along x
     float g = fbm(vec2(vPos.x * 3.0, (vPos.y + vPos.z) * 60.0));
@@ -137,12 +134,7 @@ void main() {
     // linen shade: light comes through it
     alb *= 0.9 + 0.1 * vnoise(vUv * vec2(400.0, 80.0));
     float inside = step(0.0, dot(normalize(vPos.xz - uBulbPos.xz), -V.xz));
-    vec3 bc = distance(vPos, uPendPos) < distance(vPos, uBulbPos) ? uPendPos : uBulbPos;
-    inside = step(0.0, dot(vPos.xz - bc.xz, -V.xz));
-    // brightest level with the bulb, falling away towards the rims, as a real shade does
-    float h = vPos.y - bc.y, near = pow(0.04 / (0.04 + h * h * 1.6), 1.5);
-    float slub = 0.93 + 0.07 * vnoise(vec2(atan(vPos.x - bc.x, vPos.z - bc.z) * 60.0, vPos.y * 500.0));
-    emit = mix(vec3(1.0, 0.62, 0.31) * 0.95, vec3(1.0, 0.74, 0.46) * 2.3, inside) * near * slub * uLamp;
+    emit = vec3(1.0, 0.68, 0.38) * uLamp * mix(1.4, 2.6, inside);
   } else if (vMat == 10) {
     // leaves: cut the shape out of the quad, a darker midrib
     vec2 q = vUv - vec2(0.5, 0.0);
@@ -151,14 +143,14 @@ void main() {
     alb *= 0.85 + 0.3 * vnoise(vUv * 9.0 + vCol.rg * 9.0);
     alb *= mix(0.7, 1.0, smoothstep(0.0, 0.04, abs(q.x)));
     gloss = 0.4; specK = 0.04;
-  } else if (vMat == 15) { metal = 0.6; gloss = 0.85; specK = 0.25; alb *= 0.9 + 0.2 * vnoise(vUv * 30.0); }
+  } else if (vMat == 15) { gloss = 0.85; specK = 0.25; alb *= 0.9 + 0.2 * vnoise(vUv * 30.0); }
   else if (vMat == 17) {
     // celadon with gold seams
     float s = abs(fbm(vec2(atan(vPos.z - (-2.07), vPos.x - (-1.58)) * 2.0, vPos.y * 30.0)) - 0.5);
     float gold = 1.0 - smoothstep(0.015, 0.03, s);
     alb = mix(alb, vec3(0.9, 0.62, 0.2), gold);
     gloss = 0.8; specK = mix(0.1, 0.6, gold);
-  } else if (vMat == 18 || vMat == 5) { metal = vMat == 18 ? 0.9 : 0.0; gloss = vMat == 18 ? 0.75 : 0.45; specK = vMat == 18 ? 0.35 : 0.08; }
+  } else if (vMat == 18 || vMat == 5) { gloss = vMat == 18 ? 0.75 : 0.45; specK = vMat == 18 ? 0.35 : 0.08; }
   else if (vMat == 19) { emit = vec3(0.04, 0.05, 0.03) * (0.5 + 0.5 * step(0.5, fract(vUv.x * 5.0))); }
   else if (vMat == 23) {
     alb = texture(uPrint, vec2(vUv.x, 1.0 - vUv.y)).rgb;
@@ -170,7 +162,7 @@ void main() {
     // cork: fine crumbs of light and dark
     vec2 q = vPos.xy * 260.0 + vPos.zz * 260.0;
     alb *= 0.72 + 0.45 * hash12(floor(q)) * (0.7 + 0.3 * vnoise(q * 0.08));
-  } else if (vMat == 28) { metal = 0.95; gloss = 0.8; specK = 0.45; alb *= 0.9 + 0.15 * vnoise(vUv * 40.0); }
+  } else if (vMat == 28) { gloss = 0.8; specK = 0.45; alb *= 0.9 + 0.15 * vnoise(vUv * 40.0); }
   else if (vMat == 29) {
     // a cotton dust sheet: a soft weave and a few creases
     alb *= 0.93 + 0.07 * vnoise(vPos.xz * 140.0 + vPos.y * 90.0);
@@ -191,59 +183,33 @@ void main() {
   // which way they face (tops catch more) and darken them near their foot
   float propK = 1.0;
   if (vMat >= 32) {
-    if (vVL < 0.5) propK = mix(0.62, 1.05, n.y * 0.5 + 0.5) * (1.0 - 0.45 * vAO);
+    propK = mix(0.62, 1.05, n.y * 0.5 + 0.5) * (1.0 - 0.45 * vAO);
     if (vMat == 32) { gloss = 0.92; specK = 0.55; alb *= 0.85; }
     else if (vMat == 33) {
       if (vUv.x >= 0.0) alb = pow(texture(uDecal, vUv).rgb, vec3(2.2)) * vCol;
       gloss = 0.3; specK = 0.025;
     } else if (vMat == 35) { alb *= 0.75 + 0.4 * vnoise(vPos.xz * 300.0 + vPos.y * 200.0); }
   }
-  // the light that lands here: the baked layers, mixed, then the sun itself
-  vec3 E = vVE;
-  if (vVL < 0.5) {
-    E = sq(texture(uL0, vLm)) * uTint[0] + sq(texture(uL1, vLm)) * uTint[1] + sq(texture(uL2, vLm)) * uTint[2] + sq(texture(uL3, vLm)) * uTint[3];
-    if (uTint[4].r + uTint[5].r + uTint[6].r + uTint[7].r > 0.0)
-      E += sq(texture(uS0, vLm)) * uTint[4] + sq(texture(uS1, vLm)) * uTint[5] + sq(texture(uS2, vLm)) * uTint[6] + sq(texture(uS3, vLm)) * uTint[7];
-  }
+  vec3 E = vVL > 0.5 ? vVE : decode(texture(uLamps, vLm)) * uLampC + decode(texture(uSkyL, vLm)) * uSkyC
+                            + decode(texture(uSunL, vLm)) * uSunC + decode(texture(uMonTex, vLm)) * uMonL
+                            + decode(texture(uLavaL, vLm)) * uLavaC;
   E *= propK;
-  if (vMat == 22) E *= 0.6;     // the window's own frame sits right in the daylight: keep its shape
-  float hot = max(E.r, max(E.g, E.b));   // right by a lamp or the window, ease off before it burns out
-  if (hot > 0.9) E *= (0.9 + (hot - 0.9) / (1.0 + (hot - 0.9) * 1.1)) / hot;
-  float ns = dot(n, uSunD), leaf = vMat == 10 || vMat == 35 ? 1.0 : 0.0;
-  if (leaf > 0.5 && ns < 0.0) ns = -ns * 0.6;       // sun through a leaf
-  if (ns > 0.0) E += uSunI * ns * sunSeen(vPos, n);
-  vec3 col = alb * E * (1.0 - metal * 0.85);
+  vec3 col = alb * E;
   // glass lets a little light through and glows at its edges
   if (vMat == 32) col += vCol * E * 0.35 * pow(1.0 - abs(dot(n, V)), 2.0);
-  // reflections of the room, blurred by how rough the surface is
-  if (specK > 0.0 && uRefl > 0.0) {
-    float rough = clamp(1.0 - gloss, 0.05, 1.0), nv = max(dot(n, V), 0.0);
-    vec3 F0 = mix(vec3(0.04), vMat == 18 ? vec3(0.56, 0.57, 0.6) : alb * 1.35, metal);
-    vec3 Fr = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - nv, 5.0);
-    vec3 env = room(vPos, reflect(-V, n), rough * 5.5);
-    // a dark corner does not see the bright room: dim the reflection by how little light gets here
-    float here = dot(E, vec3(0.3, 0.5, 0.2)), there = dot(textureLod(uEnv, n, 6.0).rgb, vec3(0.3, 0.5, 0.2));
-    col += env * Fr * clamp(here / (there * 1.6 + 1e-3), 0.08, 1.0) * uRefl;
+  // glossy highlights from the lamp and the monitor, scaled by how much light reaches here
+  if (specK > 0.0) {
+    float shininess = mix(8.0, 180.0, gloss);
+    vec3 Lb = normalize(uBulbPos - vPos), Hb = normalize(Lb + V);
+    vec3 Lm = normalize(uMonC - vPos), Hm = normalize(Lm + V);
+    float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+    float lum = dot(E, vec3(0.3, 0.5, 0.2));
+    vec3 s = vec3(1.0, 0.7, 0.42) * uLamp * pow(max(dot(n, Hb), 0.0), shininess) * 2.0
+           + uMonL * pow(max(dot(n, Hm), 0.0), shininess) * 1.6;
+    col += s * specK * (0.4 + fres * 4.0) * clamp(lum * 3.0, 0.15, 1.5);
   }
   col += emit;
   o = vec4(col * uExposure, 1.0);
-}`;
-
-// the sun's view of the room, through the window: only how far away things are
-export const SHADOW_VS = /* glsl */ `#version 300 es
-layout(location = 0) in vec3 aPos;
-layout(location = 2) in vec2 aUv;
-layout(location = 5) in float aMat;
-uniform mat4 uVP;
-out vec2 vUv; flat out int vMat;
-void main() { vUv = aUv; vMat = int(aMat + 0.5); gl_Position = uVP * vec4(aPos, 1.0); }`;
-export const SHADOW_FS = /* glsl */ `#version 300 es
-precision highp float;
-in vec2 vUv; flat in int vMat;
-void main() {
-  if (vMat == 10 && vUv.x != 0.5 && abs(vUv.x - 0.5) > 0.5 * sin(clamp(vUv.y, 0.0, 1.0) * 3.14159) * (1.0 - 0.25 * vUv.y)) discard;
-  // glass stops about a third of the light: a fine pattern of holes, blurred by the soft shadow
-  if (vMat == 32 && fract(dot(floor(gl_FragCoord.xy), vec2(0.3333, 0.6667))) > 0.3) discard;
 }`;
 
 // the monitor's and the laptop's pictures: a canvas texture behind glass; turning on like a tube
@@ -259,9 +225,8 @@ export const SCREEN_FS = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 vUv; in vec3 vPos; in vec3 vNrm;
 uniform sampler2D uTex;
-uniform samplerCube uEnv;
-uniform float uOn, uOpen, uExposure, uTime, uBright, uRefl;
-uniform vec3 uEye, uProbe, uBox0, uBox1;
+uniform float uOn, uOpen, uExposure, uTime, uBright;
+uniform vec3 uEye;
 out vec4 o;
 ${COMMON}
 void main() {
@@ -276,13 +241,12 @@ void main() {
   // dark glass: a faint reflection of the room (the lamp's warm glow from the left)
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
   vec3 R = reflect(-V, n);
-  vec3 iv = 1.0 / (R + vec3(1e-5)), tt = max((uBox0 - vPos) * iv, (uBox1 - vPos) * iv);
-  vec3 refl = textureLod(uEnv, vPos + R * min(tt.x, min(tt.y, tt.z)) - uProbe, 1.5).rgb * uRefl;
-  c += refl * fres * 0.8;
+  vec3 refl = vec3(0.02, 0.018, 0.016) + vec3(0.25, 0.15, 0.07) * pow(max(dot(R, normalize(vec3(-0.85, 0.15, 0.5))), 0.0), 6.0);
+  c += refl * (0.3 + fres * 2.0);
   o = vec4(c * uExposure, 1.0);
 }`;
 
-// the view out of the window: the sky, hills, Stockport's viaduct and its trains, water in front
+// the view out of the window: dusk over a lake with hills, drawn on a far plane
 export const OUTSIDE_VS = /* glsl */ `#version 300 es
 layout(location = 0) in vec3 aPos;
 uniform mat4 uVP;
@@ -316,68 +280,9 @@ vec3 skyAt(vec3 d) {
   c += (vec3(1.4, 1.1, 0.8) * pow(sd, 24.0) * 0.18 + vec3(1.6, 1.35, 1.0) * smoothstep(0.99975, 0.9999, sd)) * (1.0 - uCloud) * smoothstep(-0.02, 0.02, uSunDir.y);
   return c;
 }
-// clouds, from three pictures made beforehand with Cloud Lab (tools/clouds). Each keeps what the sun
-// lights, what the sky lights and how solid the cloud is apart, so one picture serves every hour.
-uniform sampler2D uCl0, uCl1;
-uniform vec3 uSunCol;
-vec3 withClouds(vec3 sky, vec3 d) {
-  if (d.z > -0.05) return sky;
-  vec2 p = vec2(d.x, max(d.y, 0.0)) / -d.z;
-  vec2 q = vec2(p.x / 2.86 + 0.5, p.y / 0.714);
-  vec3 a = texture(uCl0, vec2(q.x * 0.8 + uTime * 0.00035, q.y)).rgb, b = texture(uCl1, vec2(q.x * 0.8 - uTime * 0.0002 + 0.2, q.y)).rgb;
-  a *= a; b *= b;
-  float fair = smoothstep(0.04, 0.3, uCloud), thick = smoothstep(0.35, 0.8, uCloud);
-  // facing the sun its light comes through the edges; with it behind the hills the clouds go red, then grey
-  float toSun = max(dot(normalize(d), normalize(uSunDir)), 0.0);
-  vec3 sunL = uSunCol * (2.2 + 2.5 * pow(toSun, 6.0)) * (1.0 - 0.75 * smoothstep(0.75, 1.0, uCloud)), skyL = (uSkyTint + vec3(0.012, 0.014, 0.022)) * (1.6 + 2.6 * smoothstep(0.3, 0.95, uCloud));
-  vec3 ca = sky * (1.0 - a.b * fair) + (a.r * sunL + a.g * skyL) * fair;
-  vec3 cb = sky * (1.0 - b.b) + b.r * sunL + b.g * skyL;
-  // a fully overcast sky closes over, and cloud near the horizon is lost in haze
-  cb = mix(cb, skyL * (0.34 + 0.16 * p.y) + sunL * 0.03, max(0.8 * smoothstep(0.7, 1.0, uCloud), smoothstep(0.2, 0.06, p.y)));
-  return mix(ca, cb, thick);
-}
-// Stockport Viaduct, as it crosses the view: 27 brick arches carrying the line to Manchester.
-// p is metres along it and metres up from the water; rgb and how much is there
-uniform vec4 uTrainA, uTrainB;       // head (m along), length, which way it faces (0: none), livery
-const float VZ = 380.0;
-vec3 livery(float k) { return k < 0.5 ? vec3(0.07, 0.09, 0.3) : k < 1.5 ? vec3(0.05, 0.2, 0.17) : k < 2.5 ? vec3(0.32, 0.05, 0.12) : vec3(0.25, 0.35, 0.42); }
-vec4 train(vec2 p, vec4 T, vec3 light) {
-  if (T.z == 0.0) return vec4(0);
-  float x = (T.x - p.x) * T.z, y = p.y - 34.6;   // x: metres back from its nose
-  if (x < 0.0 || x > T.y || y < 0.0 || y > 3.8 - 2.2 * smoothstep(2.5, 0.0, min(x, T.y - x))) return vec4(0);
-  float car = 23.5, c = mod(x, car);
-  vec3 col = livery(T.w) * light * 1.6;
-  if (y > 3.1) col = vec3(0.35) * light;
-  if (y < 0.7) col = vec3(0.03) * light;
-  if (c < 0.5) col *= 0.2;
-  if (y > 1.5 && y < 2.6 && c > 1.6 && c < car - 1.2 && mod(c, 2.1) < 1.6) col = mix(vec3(0.09, 0.11, 0.13) * light, vec3(1.5, 1.15, 0.7), 1.0 - 0.75 * uDay);
-  if (x < 1.2 && y < 1.6) col += vec3(2.0, 1.9, 1.6) * (1.0 - 0.6 * uDay);
-  return vec4(col, 1.0);
-}
-// how far inside an arch's opening a point is (less than nothing: brick)
-float arch(vec2 p) {
-  const float span = 19.2, r = 8.1, spring = 22.5;
-  float x = (fract(p.x / span) - 0.5) * span;
-  return p.y < spring ? r - abs(x) - (spring - p.y) * 0.018 : sqrt(max(0.0, r * r - x * x)) - (p.y - spring);
-}
-vec4 viaduct(vec2 p, vec3 light) {
-  vec4 t = train(p, uTrainA, light); if (t.a > 0.0) return t;
-  t = train(p, uTrainB, light); if (t.a > 0.0) return t;
-  if (p.y > 34.6 || p.y < -0.5) return vec4(0);
-  float w = p.x;
-  if (arch(p) > 0.0 && p.y > 0.0) {
-    // through the arch: the viaduct is 17 m thick, so off to the side you see the far pier's inner face
-    vec2 far = p * (VZ + 17.0) / VZ - vec2(uEye.x, 0.0) * 17.0 / VZ;
-    if (arch(far) > 0.0) return vec4(0);
-    return vec4(vec3(0.19, 0.1, 0.075) * light * (0.55 + 0.45 * clamp(p.y / 30.0, 0.0, 1.0)), 1.0);
-  }
-  float course = 0.9 + 0.1 * step(0.5, fract(p.y * 1.6)), stain = 0.68 + 0.5 * vnoise(vec2(w * 0.17, p.y * 0.09)) + 0.14 * vnoise(vec2(w * 0.9, p.y * 0.5));
-  vec3 brick = vec3(0.36, 0.17, 0.11) * course * stain;
-  if (arch(p) > -0.9 && p.y > 22.5) brick *= 0.78;                 // the ring of bricks round each arch
-  if (p.y > 33.1) brick = vec3(0.34, 0.29, 0.25) * stain;        // the stone along the top
-  if (p.y > 32.9 && p.y < 33.1) brick *= 0.4;
-  float sunny = max(0.0, -uSunDir.z * 0.15 + 0.12);             // its near side faces away from the sun
-  return vec4(brick * (light + uSunCol * sunny), 1.0);
+float clouds(float ax, float el) {
+  float n = fbm(vec2(ax * 3.0 + uTime * 0.006, el * 9.0 - uTime * 0.002)) * 0.65 + fbm(vec2(ax * 9.0 - uTime * 0.01, el * 30.0)) * 0.35;
+  return smoothstep(1.02 - uCloud * 0.75, 1.18 - uCloud * 0.6, n + 0.25) * smoothstep(0.02, 0.12, el);
 }
 // a bird, seen side on: body, head, tail, a cap, a breast of colour, a beak, an eye
 vec4 bird(vec2 p, vec4 B, vec4 back, vec4 breast, vec4 cap, vec4 extra) {
@@ -418,9 +323,10 @@ void main() {
   float ax = atan(d.x, -d.z), el = d.y / length(d.xz);
   vec3 light = vec3(0.04, 0.045, 0.07) + uSkyTint * 0.9;   // what lights things outside
   vec3 c = skyAt(vec3(d.x, max(el, 0.0), d.z));
-  vec3 clear = c;
-  c = withClouds(c, vec3(d.x, max(d.y, 0.0), d.z));
-  float cl = clamp(length(c - clear) * 4.0, 0.0, 1.0);
+  // clouds, lit from the side the sun is on
+  float cl = clouds(ax, el);
+  vec3 cloudC = mix(vec3(0.05, 0.055, 0.08), vec3(0.62, 0.63, 0.66), uDay) * (1.0 - 0.45 * uCloud) + vec3(0.9, 0.4, 0.2) * uGolden * 0.6;
+  c = mix(c, cloudC, cl * 0.9);
   // stars on clear nights
   vec2 sg = floor(vec2(ax, el) * 300.0);
   float st = step(0.9975, hash12(sg)) * smoothstep(0.2, 0.5, el) * (0.6 + 0.4 * sin(uTime * 2.0 + hash12(sg + 3.0) * 30.0));
@@ -432,21 +338,6 @@ void main() {
   vec3 near = mix(vec3(0.16, 0.24, 0.14), vec3(0.8, 0.83, 0.88), uSnow) * light * 0.75;
   if (el < h1) c = mix(far, skyAt(vec3(d.x, 0.04, d.z)), 0.4 + 0.3 * uCloud);
   if (el < h2) c = near * (0.85 + 0.3 * fbm(vec2(ax * 60.0, el * 200.0)));
-  vec2 vp = vec2(d.x, d.y) / max(0.05, -d.z) * VZ + vec2(0.0, 1.5);   // where this sight line meets the viaduct
-  vec3 haze = skyAt(vec3(d.x, 0.04, d.z));
-  // a mill and its chimney, further off
-  vec2 mp = vp * 1.35 - vec2(150.0, 0.0);
-  float mill = max(max(abs(mp.x) - 24.0, mp.y - 27.0), -mp.y), stack = max(abs(mp.x - 38.0) - mix(2.6, 1.7, clamp(mp.y / 58.0, 0.0, 1.0)), mp.y - 58.0);
-  if (min(mill, stack) < 0.0 && mp.y > 0.0) {
-    vec3 b = vec3(0.26, 0.15, 0.11) * light * (0.8 + 0.3 * vnoise(mp * 0.4));
-    vec2 wg = vec2(mp.x / 3.2, mp.y / 4.4), wf = fract(wg);
-    if (mill < -0.5 && abs(wf.x - 0.5) < 0.27 && abs(wf.y - 0.5) < 0.3) b = mix(vec3(0.12, 0.14, 0.16) * light, vec3(1.3, 0.85, 0.4) * step(0.72, hash12(floor(wg) + 7.0)), 1.0 - uDay);
-    c = mix(b, haze, 0.28 + 0.3 * uCloud);
-  }
-  // four looks at each pixel, so its edges are smooth
-  vec2 ex = dFdx(vp), ey = dFdy(vp); vec4 vd = vec4(0);
-  if (vp.y < 42.0 && vp.y > -2.0) for (int i = 0; i < 4; i++) { vec2 j = vec2(float(i & 1), float(i >> 1)) * 0.5 - 0.25; vec4 k = viaduct(vp + ex * (j.x + j.y * 0.4) + ey * (j.y - j.x * 0.4), light); vd += vec4(k.rgb * k.a, k.a) * 0.25; }
-  if (vd.a > 0.0) c = mix(c, mix(vd.rgb / vd.a, haze, 0.1 + 0.2 * uCloud + 0.2 * uRain), vd.a);
   // lights in a few houses on the far shore, once it gets dark
   if (el < h2 && el > water) {
     vec2 g = vec2(ax * 160.0, 0.0);
@@ -460,13 +351,11 @@ void main() {
     float depth = water - el;
     vec2 rp = vec2(ax * 40.0, 1.0 / max(depth, 0.002) * 0.4);
     float rip = fbm(rp + vec2(uTime * 0.05, uTime * 0.12)) - 0.5;
-    float mel = -el + water * 2.0 + rip * depth * (0.28 + uRain * 0.8);
+    float mel = -el + water * 2.0 + rip * depth * (0.6 + uRain * 1.5);
     vec3 refl = skyAt(vec3(d.x, mel, d.z));
-    refl = withClouds(refl, vec3(d.x, mel * length(d.xz), d.z));
+    refl = mix(refl, cloudC, clouds(ax, mel) * 0.9);
     if (mel < h1) refl = far * 0.8;
     if (mel < h2) refl = near * 0.6;
-    vec4 vr = viaduct(vec2(vp.x + rip * depth * 260.0, mel * length(d.xz) / max(0.05, -d.z) * VZ + 1.5), light);
-    if (vr.a > 0.0) refl = vr.rgb * 0.75;
     c = refl * 0.7 + vec3(0.01, 0.015, 0.03) * light;
     c += vec3(1.2, 0.5, 0.2) * 0.3 * smoothstep(0.6, 1.0, rip + 0.5) * exp(-depth * 30.0) * pow(toSunXZ(d, uSunDir), 8.0) * uGolden;
   }
@@ -553,10 +442,8 @@ void main() {
 export const DUST_VS = /* glsl */ `#version 300 es
 layout(location = 0) in vec4 aSeed;
 uniform mat4 uVP;
-uniform float uTime, uPx, uMon, uLamp;
-uniform vec3 uBulbPos, uMonC, uSunI;
-uniform mat4 uSunM; uniform vec4 uSunBox;
-uniform highp sampler2DShadow uShadow;
+uniform float uTime, uPx, uMon;
+uniform vec3 uBulbPos, uMonC;
 out vec3 vCol;
 void main() {
   vec3 p = vec3(-2.3, 0.1, -2.1) + aSeed.xyz * vec3(4.6, 2.5, 4.6);
@@ -567,11 +454,10 @@ void main() {
   float win = smoothstep(0.8, 1.8, p.x) * smoothstep(-0.6, -2.1, p.z) * 0.3;
   vec3 dm = p - uMonC;
   float mon = uMon * 0.5 * smoothstep(0.0, -0.3, -dm.z) / (1.0 + dot(dm, dm) * 8.0);
-  vCol = (vec3(1.0, 0.7, 0.45) * lamp * uLamp + vec3(0.6, 0.7, 1.0) * mon) * 0.35;
-  if (uSunBox.w > 0.5) { vec3 c = (uSunM * vec4(p, 1.0)).xyz; if (c.x > 0.0 && c.y > 0.0 && c.x < 1.0 && c.y < 1.0) vCol += uSunI * 0.55 * textureLod(uShadow, c, 0.0); }
+  vCol = vec3(1.0, 0.7, 0.45) * lamp + vec3(0.55, 0.45, 0.6) * win + vec3(0.6, 0.7, 1.0) * mon;
   vec4 cp = uVP * vec4(p, 1.0);
   gl_Position = cp;
-  gl_PointSize = clamp(uPx * (0.9 + aSeed.w) / cp.w, 1.0, 4.0);
+  gl_PointSize = clamp(uPx * (0.9 + aSeed.w) / cp.w, 1.0, 5.0);
 }`;
 export const DUST_FS = /* glsl */ `#version 300 es
 precision highp float;
@@ -613,24 +499,10 @@ void main() {
   c += (texture(uSrc, vUV + uTexel * vec2(-1, -1)).rgb + texture(uSrc, vUV + uTexel * vec2(1, -1)).rgb + texture(uSrc, vUV + uTexel * vec2(-1, 1)).rgb + texture(uSrc, vUV + uTexel * vec2(1, 1)).rgb) * 0.1875;
   o = vec4(c, 1.0);
 }`;
-// grow a small blurred picture back up, smoothed with a 3 x 3 tent so no squares show
-export const UP_FS = /* glsl */ `#version 300 es
-precision highp float;
-in vec2 vUV;
-uniform sampler2D uSrc;
-uniform vec2 uTexel;
-uniform float uK;
-out vec4 o;
-void main() {
-  vec3 c = texture(uSrc, vUV).rgb * 0.25; vec2 t = uTexel;
-  c += (texture(uSrc, vUV + vec2(t.x, 0.0)).rgb + texture(uSrc, vUV - vec2(t.x, 0.0)).rgb + texture(uSrc, vUV + vec2(0.0, t.y)).rgb + texture(uSrc, vUV - vec2(0.0, t.y)).rgb) * 0.125;
-  c += (texture(uSrc, vUV + t).rgb + texture(uSrc, vUV - t).rgb + texture(uSrc, vUV + vec2(t.x, -t.y)).rgb + texture(uSrc, vUV + vec2(-t.x, t.y)).rgb) * 0.0625;
-  o = vec4(c * uK, 1.0);
-}`;
 export const FINAL_FS = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 vUV;
-uniform sampler2D uSrc, uB1;
+uniform sampler2D uSrc, uB1, uB2, uB3;
 uniform float uTime, uFade;
 uniform vec2 uRes;
 out vec4 o;
@@ -640,7 +512,7 @@ void main() {
   vec2 c = vUV - 0.5;
   vec2 off = c * dot(c, c) * 0.004;
   vec3 col = vec3(texture(uSrc, vUV + off).r, texture(uSrc, vUV).g, texture(uSrc, vUV - off).b);
-  col += texture(uB1, vUV).rgb * 0.16;
+  col += texture(uB1, vUV).rgb * 0.22 + texture(uB2, vUV).rgb * 0.28 + texture(uB3, vUV).rgb * 0.38;
   col *= 1.0 - dot(c, c) * 0.7;
   col = aces(col);
   col = pow(col, vec3(1.0 / 2.2));
