@@ -234,7 +234,7 @@ Asked for: much better light, and as much as possible from the 17 builds in the 
   exact view; new floor grain. The old browser baker is gone (it is in git history).
 - **Where each idea came from:** tiny-step check (Afterlight), link to a spot, clouds (Cloud Lab), real
   building from its records, live-data window, simulated string. See `docs/trains.md` and TECHNIQUES.
-- **Checked:** pictures by day, morning, night, overcast, broken cloud, rain and snow; `use.py` all pass (22 things,
+- **Checked:** pictures by day, morning, night, cloud, rain and snow; `use.py` all pass (22 things,
   walking, lamps, computer); `steps.py` 40 places, no jumps; no page errors, no missing files.
 - **Not confirmed:** speed and look on Sam's own graphics chip; `?light=sharp` on a real chip; live train times
   (no key yet; sample data only); the four string clips and the faint train rumble are unheard.
