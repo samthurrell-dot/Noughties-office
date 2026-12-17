@@ -108,14 +108,16 @@ void main() {
     float zz = vPos.z + hash12(vec2(row, 3.0)) * 3.0, seg = floor(zz / 1.2);
     float id = hash12(vec2(row, seg));
     alb *= 0.78 + 0.4 * id;
-    alb *= 0.86 + 0.22 * fbm(vec2(px * 3.0, zz * 0.6) + id * 10.0);
-    alb *= 0.92 + 0.1 * sin(vPos.z * 40.0 + fbm(vec2(px, zz * 2.0)) * 9.0);
+    // grain: long fine streaks along each board, and the broad flame of the cut
+    float streak = fbm(vec2(vPos.x * 150.0 + id * 40.0, zz * 2.2)), flame = fbm(vec2(fract(px) * 2.4 + id * 17.0, zz * 0.9 + id * 5.0));
+    alb *= (0.78 + 0.34 * streak) * (0.88 + 0.2 * smoothstep(0.35, 0.65, abs(fract(flame * 5.0) - 0.5) * 2.0) * 0.6 + 0.06);
+    gloss -= 0.1 * streak;
     float seam = min(fract(px), 1.0 - fract(px)) * 0.14, end = abs(fract(zz / 1.2) - 0.5) * 1.2;
     alb *= mix(0.45, 1.0, smoothstep(0.0, 0.0025, seam)) * mix(0.5, 1.0, smoothstep(0.59, 0.597, 0.6 - end + 0.6));
-    gloss = 0.62 + 0.12 * id; specK = 0.06;
+    gloss += 0.64 + 0.12 * id; specK = 0.06;
     n = normalize(n + vec3(id - 0.5, 0.0, hash12(vec2(seg, row)) - 0.5) * 0.012);   // no two boards lie quite level
   } else if (vMat == 0 || vMat == 1 || vMat == 3) {
-    alb *= 0.95 + 0.08 * fbm(w * 9.0 + vPos.y * 7.0);
+    alb *= 0.975 + 0.04 * fbm(w * 9.0 + vPos.y * 7.0);
   } else if (vMat == 4 || vMat == 12) {
     // walnut and oak: grain along x
     float g = fbm(vec2(vPos.x * 3.0, (vPos.y + vPos.z) * 60.0));
@@ -204,6 +206,9 @@ void main() {
       E += sq(texture(uS0, vLm)) * uTint[4] + sq(texture(uS1, vLm)) * uTint[5] + sq(texture(uS2, vLm)) * uTint[6] + sq(texture(uS3, vLm)) * uTint[7];
   }
   E *= propK;
+  if (vMat == 22) E *= 0.6;     // the window's own frame sits right in the daylight: keep its shape
+  float hot = max(E.r, max(E.g, E.b));   // right by a lamp or the window, ease off before it burns out
+  if (hot > 0.9) E *= (0.9 + (hot - 0.9) / (1.0 + (hot - 0.9) * 1.1)) / hot;
   float ns = dot(n, uSunD), leaf = vMat == 10 || vMat == 35 ? 1.0 : 0.0;
   if (leaf > 0.5 && ns < 0.0) ns = -ns * 0.6;       // sun through a leaf
   if (ns > 0.0) E += uSunI * ns * sunSeen(vPos, n);
@@ -324,9 +329,11 @@ vec3 withClouds(vec3 sky, vec3 d) {
   float fair = smoothstep(0.04, 0.3, uCloud), thick = smoothstep(0.35, 0.8, uCloud);
   // facing the sun its light comes through the edges; with it behind the hills the clouds go red, then grey
   float toSun = max(dot(normalize(d), normalize(uSunDir)), 0.0);
-  vec3 sunL = uSunCol * (2.2 + 2.5 * pow(toSun, 6.0)) * (1.0 - 0.75 * smoothstep(0.75, 1.0, uCloud)), skyL = (uSkyTint + vec3(0.012, 0.014, 0.022)) * 0.95;
+  vec3 sunL = uSunCol * (2.2 + 2.5 * pow(toSun, 6.0)) * (1.0 - 0.75 * smoothstep(0.75, 1.0, uCloud)), skyL = (uSkyTint + vec3(0.012, 0.014, 0.022)) * (1.6 + 2.6 * smoothstep(0.3, 0.95, uCloud));
   vec3 ca = sky * (1.0 - a.b * fair) + (a.r * sunL + a.g * skyL) * fair;
   vec3 cb = sky * (1.0 - b.b) + b.r * sunL + b.g * skyL;
+  // a fully overcast sky closes over, and cloud near the horizon is lost in haze
+  cb = mix(cb, skyL * (0.34 + 0.16 * p.y) + sunL * 0.03, max(0.8 * smoothstep(0.7, 1.0, uCloud), smoothstep(0.2, 0.06, p.y)));
   return mix(ca, cb, thick);
 }
 // Stockport Viaduct, as it crosses the view: 27 brick arches carrying the line to Manchester.
@@ -347,21 +354,26 @@ vec4 train(vec2 p, vec4 T, vec3 light) {
   if (x < 1.2 && y < 1.6) col += vec3(2.0, 1.9, 1.6) * (1.0 - 0.6 * uDay);
   return vec4(col, 1.0);
 }
+// how far inside an arch's opening a point is (less than nothing: brick)
+float arch(vec2 p) {
+  const float span = 19.2, r = 8.1, spring = 22.5;
+  float x = (fract(p.x / span) - 0.5) * span;
+  return p.y < spring ? r - abs(x) - (spring - p.y) * 0.018 : sqrt(max(0.0, r * r - x * x)) - (p.y - spring);
+}
 vec4 viaduct(vec2 p, vec3 light) {
   vec4 t = train(p, uTrainA, light); if (t.a > 0.0) return t;
   t = train(p, uTrainB, light); if (t.a > 0.0) return t;
   if (p.y > 34.6 || p.y < -0.5) return vec4(0);
-  const float span = 19.2, r = 8.1, spring = 22.5;
-  float n = floor(p.x / span), x = (fract(p.x / span) - 0.5) * span, w = p.x;
-  float op = p.y < spring ? r - abs(x) - (spring - p.y) * 0.018 : sqrt(max(0.0, r * r - x * x)) - (p.y - spring);
-  if (op > 0.0 && p.y > 0.0) {
-    // the inside of the arch, seen a little from the side: the far edge in shadow
-    if (op < 0.7) return vec4(vec3(0.09, 0.05, 0.04) * light, 1.0);
-    return vec4(0);
+  float w = p.x;
+  if (arch(p) > 0.0 && p.y > 0.0) {
+    // through the arch: the viaduct is 17 m thick, so off to the side you see the far pier's inner face
+    vec2 far = p * (VZ + 17.0) / VZ - vec2(uEye.x, 0.0) * 17.0 / VZ;
+    if (arch(far) > 0.0) return vec4(0);
+    return vec4(vec3(0.19, 0.1, 0.075) * light * (0.55 + 0.45 * clamp(p.y / 30.0, 0.0, 1.0)), 1.0);
   }
-  float course = 0.9 + 0.1 * step(0.5, fract(p.y * 1.6)), stain = 0.65 + 0.5 * fbm(vec2(w * 0.12, p.y * 0.07)) + 0.12 * hash12(floor(vec2(w * 2.0, p.y * 4.0)));
+  float course = 0.9 + 0.1 * step(0.5, fract(p.y * 1.6)), stain = 0.68 + 0.5 * vnoise(vec2(w * 0.17, p.y * 0.09)) + 0.14 * vnoise(vec2(w * 0.9, p.y * 0.5));
   vec3 brick = vec3(0.36, 0.17, 0.11) * course * stain;
-  if (op > -0.9 && p.y > spring) brick *= 0.72;                 // the ring of bricks round each arch
+  if (arch(p) > -0.9 && p.y > 22.5) brick *= 0.78;                 // the ring of bricks round each arch
   if (p.y > 33.1) brick = vec3(0.34, 0.29, 0.25) * stain;        // the stone along the top
   if (p.y > 32.9 && p.y < 33.1) brick *= 0.4;
   float sunny = max(0.0, -uSunDir.z * 0.15 + 0.12);             // its near side faces away from the sun
@@ -431,8 +443,10 @@ void main() {
     if (mill < -0.5 && abs(wf.x - 0.5) < 0.27 && abs(wf.y - 0.5) < 0.3) b = mix(vec3(0.12, 0.14, 0.16) * light, vec3(1.3, 0.85, 0.4) * step(0.72, hash12(floor(wg) + 7.0)), 1.0 - uDay);
     c = mix(b, haze, 0.28 + 0.3 * uCloud);
   }
-  vec4 vd = viaduct(vp, light);
-  if (vd.a > 0.0) c = mix(vd.rgb, haze, 0.1 + 0.2 * uCloud + 0.2 * uRain);
+  // four looks at each pixel, so its edges are smooth
+  vec2 ex = dFdx(vp), ey = dFdy(vp); vec4 vd = vec4(0);
+  if (vp.y < 42.0 && vp.y > -2.0) for (int i = 0; i < 4; i++) { vec2 j = vec2(float(i & 1), float(i >> 1)) * 0.5 - 0.25; vec4 k = viaduct(vp + ex * (j.x + j.y * 0.4) + ey * (j.y - j.x * 0.4), light); vd += vec4(k.rgb * k.a, k.a) * 0.25; }
+  if (vd.a > 0.0) c = mix(c, mix(vd.rgb / vd.a, haze, 0.1 + 0.2 * uCloud + 0.2 * uRain), vd.a);
   // lights in a few houses on the far shore, once it gets dark
   if (el < h2 && el > water) {
     vec2 g = vec2(ax * 160.0, 0.0);
@@ -446,7 +460,7 @@ void main() {
     float depth = water - el;
     vec2 rp = vec2(ax * 40.0, 1.0 / max(depth, 0.002) * 0.4);
     float rip = fbm(rp + vec2(uTime * 0.05, uTime * 0.12)) - 0.5;
-    float mel = -el + water * 2.0 + rip * depth * (0.6 + uRain * 1.5);
+    float mel = -el + water * 2.0 + rip * depth * (0.28 + uRain * 0.8);
     vec3 refl = skyAt(vec3(d.x, mel, d.z));
     refl = withClouds(refl, vec3(d.x, mel * length(d.xz), d.z));
     if (mel < h1) refl = far * 0.8;

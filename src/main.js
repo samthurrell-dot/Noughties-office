@@ -290,7 +290,7 @@ let eyes = null, MEANS = null;   // the eyes' adjustment to the light; each laye
 const T0 = performance.now() / 1000;
 const MON_AT = 1.1;
 // daylight, next to the lamps: how strong the neutral baked sky is made (?skygain= to try others)
-const skyGain = () => +(q.get('skygain') || 8);
+const skyGain = () => +(q.get('skygain') || 18);
 let shownAt = null, monFlickerSeed = 0, ready = false, lastLap = -1, lastArc = -1, skyState = sky.state(), skyAt = -10;
 function monitorState(t) {
   const s = t - MON_AT;
