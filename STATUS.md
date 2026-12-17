@@ -40,6 +40,8 @@ Last updated: 17 Dec 2026
 - [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
 
 ## In progress
+- 17 Dec: Sam reports about 50 frames a second on his tablet. The laptop that crashed is a different machine and is still
+  to be checked (an ordinary browser will do; the Claude app's own browser there still has its graphics off).
 - **Round 14 needs one look on a real computer before it becomes the main room.** On Sam's PC (Intel UHD, in the
   Claude app's browser) the first version lost its graphics 36 s in. Traced to the glass-and-dust stage; the glass
   was unchanged, so almost certainly the dust reading the shadow map in its vertex shader. That read has moved to the
