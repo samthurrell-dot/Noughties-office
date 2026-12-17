@@ -1,8 +1,25 @@
 {
- "hash": "f9ba65b3",
- "skyScale": 8,
- "samples": 16,
- "seconds": 563,
- "texels": 1760472,
- "date": "2026-12-13"
+ "hash": {
+  "room": "a8b53fa5",
+  "props": "ad920b93"
+ },
+ "ranges": {
+  "lamps": 4.377094745635986,
+  "sky": 0.3220926821231842,
+  "mon": 0.25997599959373474,
+  "lava": 0.18290919065475464,
+  "sun0": 0.07423599064350128,
+  "sun1": 0.16320401430130005,
+  "sun2": 0.07364651560783386,
+  "sun3": 0.10451971739530563
+ },
+ "texelsPerMetre": 128,
+ "sharp": true,
+ "date": "2026-12-16",
+ "made": [
+  "bounced light: 3466731 light pixels x 32 paths in 408 s",
+  "direct light: 4096 x 4096, 16 samples, in 143 s",
+  "13649 vertices x 512 samples in 36 s",
+  "all done in 587 s"
+ ]
 }

@@ -7,7 +7,6 @@
 // starts as a cold lump and takes about half a minute to warm up and start moving.
 import { createProgram, setUniforms } from '../engine/glkit.js';
 import { LAVA, LAVA_PROFILE } from './room.js';
-import { RANGE } from './shaders.js';
 
 export const LAVA_COLOURS = [
   { name: 'Classic', wax: '#ff5a1c', liquid: '#ffc85a', light: '#ff8a3a' },
@@ -183,4 +182,3 @@ export function createLava(gl) {
     warmNow() { warm = 60; st.heat = 1; },
   };
 }
-void RANGE;

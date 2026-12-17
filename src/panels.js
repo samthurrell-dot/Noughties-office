@@ -104,7 +104,7 @@ function hueOf(hex) {
   return { h: (h * 60 + 360) % 360, s: mx ? d / mx : 0, l: (mx + mn) / 2 };
 }
 
-export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sky, feeder, visits, onClose, enterOS, drums, toggleSound }) {
+export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sky, feeder, trains, visits, onClose, enterOS, drums, toggleSound }) {
   const el = document.getElementById('panel'), listEl = document.getElementById('list');
   let openId = null, pickCb = () => {}, cleanup = null;
   function show(cls, html, after) {
@@ -189,9 +189,11 @@ export function createPanels({ snap, index, snapshots, snapDate, sound, lava, sk
     },
     window() {
       const S = sky.state(), { h, m } = ukTime(S.date);
-      const B = snap.birds;
+      const B = snap.birds, next = trains.next(), hm = (ms) => { const u = ukTime(new Date(ms)); return `${String(u.h).padStart(2, '0')}:${String(u.m).padStart(2, '0')}`; };
       return ['window', `<h2>Out of the window</h2><p class="big">${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} in Stockport · ${esc(S.label)}${S.temp != null ? ', ' + Math.round(S.temp) + '°C' : ''}</p>
         <p class="small">${S.forced ? 'The weather is set in the address.' : S.fetched ? 'The weather is live, from Open-Meteo.' : 'The weather service did not answer, so the sky stays clear.'} The light in the room follows the sun.</p>
+        <h3>The viaduct</h3><p>${next.length ? 'Next over: ' + next.map((x) => `<b>${hm(x.at)}</b> ${esc(x.operator)} ${x.dir > 0 ? 'to Manchester' : 'from Manchester'}`).join(' · ') : 'No trains due for a while.'}</p>
+        <p class="small">${trains.live ? 'Live from National Rail: times are when each train should cross.' : 'A made-up timetable, about as busy as the real line.'} 27 arches and around eleven million bricks, finished in 1840.</p>
         <h3>The bird feeder</h3><p>${S.day < 0.35 ? 'The birds are roosting: come back in daylight.' : feeder.visitors().length ? 'At the feeder now: <b>' + feeder.visitors().map(esc).join(', ') + '</b>.' : 'Nobody at the feeder just now.'} ${feeder.seed > 0.02 ? 'There is seed out.' : 'The feeder is empty.'}</p>
         <p class="small">Visitors come from the birds most often recorded within about 10 km, 2023 to 2026, the commoner ones more often.</p>
         <button class="act" id="seed">${feeder.seed > 0.02 ? 'Top up the seed' : 'Put seed out'}</button>

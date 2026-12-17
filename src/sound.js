@@ -91,6 +91,16 @@ export function createSound(opts = {}) {
     seed: (t) => { for (let k = 0; k < 14; k++) noise(t + k * 0.018 + Math.random() * 0.01, 0.015, { f: 4000 + Math.random() * 3000, q: 3, peak: 0.03 }); },
     drawer: (t) => { noise(t, 0.28, { type: 'lowpass', f: 700, q: 1.2, peak: 0.08, a: 0.04 }); tone(t + 0.26, 140, 0.1, { peak: 0.08, f2: 90 }); },
   };
+  // a train going over the viaduct, through a shut window: a low rumble that swells and fades, with
+  // the beat of wheels over the joints
+  function rumble(secs) {
+    if (!on || !ctx) return;
+    const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 130; lp.Q.value = 0.9;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + secs * 0.5); g.gain.linearRampToValueAtTime(0.0001, t + secs);
+    s.connect(lp).connect(g).connect(master); s.start(t); s.stop(t + secs + 0.1);
+    for (let k = 4; k < secs - 4; k += 1.38) for (const d of [0, 0.15]) { const v = 0.05 * Math.sin((Math.PI * k) / secs); tone(t + k + d, 70, 0.09, { f2: 48, peak: v, a: 0.01, out: master }); }
+  }
   // a strip for one hit: its own level, place left to right and how much goes to the reverb
   function strip(gain = 1, pan = 0, verb = 0, gated = false) {
     const g = ctx.createGain(); g.gain.value = gain;
@@ -143,6 +153,7 @@ export function createSound(opts = {}) {
   }
   if (opts.ctx) init();
   return {
+    rumble,
     get on() { return on; },
     // for the studio pass (src/os/studio.js), which builds its own instruments: the audio context, a
     // channel into the mix (level, pan, reverb send), a loaded recording, and where its sound starts
