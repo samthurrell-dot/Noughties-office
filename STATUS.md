@@ -3,7 +3,7 @@
 Last updated: 17 Dec 2026
 
 ## Done
-- [x] **Round 14, merged into `main`**: new light bake made outside the browser, live sun patch, reflections,
+- [x] **Round 14, merged into `main`** (branch `wip/light` is finished with and can be deleted): new light bake made outside the browser, live sun patch, reflections,
   clouds, Stockport Viaduct and trains, `P` for a link to a view. Checks in `tools/checks`. See ROUNDS.md.
 - [x] Round 13 guitar playing: strokes down and up, three takes, palm mutes (default `ring`, Sam's pick
   with `light`), leads above D6 an octave lower. Clips in `listen.html`. See ROUNDS.md.
