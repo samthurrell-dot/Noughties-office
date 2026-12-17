@@ -4,8 +4,7 @@
 // its props, light it from the baked layers mixed for the hour and the weather, then walk.
 //   ?snapshot=YYYY-MM-DD   visit an older snapshot        ?t=<seconds>  freeze time (stills)
 //   ?view=<id>             start looking at a thing       ?flat=1      no baked light (layout checks)
-//   ?bake=<samples>        bake the light here (tools/save-bake.js keeps it)
-//   ?hour=<0..24>, ?weather=clear|cloud|rain|snow  (src/sky.js)
+//   ?hour=<0..24>, ?weather=clear|cloud|rain|snow  (src/sky.js)   ?light=sharp  finer light
 import { buildRoom, MONITOR, LAMP, ARCADE_SCREEN, LAVA } from './room.js';
 import { buildGeometry, pickRay } from './geometry.js';
 import { createRenderer } from './render.js';
