@@ -284,6 +284,7 @@ let SCALE = 1, ema = 1 / 60, goodFor = 0, lastNow = 0;
 function resize() { const dpr = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); }
 addEventListener('resize', resize);
 resize();
+const HOLD = q.has('hold');   // draw nothing by itself, so each stage can be timed (window.__k.frame)
 const LAMP_K = +(q.get('lampgain') || 0.5);   // how strong the lamps are, next to the daylight
 let eyes = null, MEANS = null;   // the eyes' adjustment to the light; each layer's average (layout.json)
 const T0 = performance.now() / 1000;
@@ -342,7 +343,7 @@ function frame(ms) {
   const avg = MEANS ? tints.reduce((a, c, i) => a + (c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2) * MEANS[LAYERS[i]], 0.004) : 0.12;
   const want = Math.max(0.85, Math.min(2.5, Math.sqrt((0.12 + 0.1 * S.day) / avg)));
   eyes = eyes === null || FIXED_T !== null ? want : eyes + (want - eyes) * (1 - Math.exp(-dt / 0.7));
-  R.draw({
+  const F_ = {
     vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: 1.3 * eyes, sky: (1 - 0.45 * S.day) / Math.pow(eyes, 0.75),   // the view outside, toned down by day so it keeps its colour
     lamp: light.lamp, lampC: L, drawLava: lava.draw, sunDir: S.sunDir, sunI,
     tints,
@@ -351,7 +352,9 @@ function frame(ms) {
     outsideTextures: [R.T.fair, R.T.broken],
     glass: { uFrost: S.frost, uRain: S.rain, uDay: S.day },
     fade: Math.min(1, t / 0.6), px: canvas.height * 0.0045,
-  });
+  };
+  window.__k.frame = F_;
+  if (!HOLD) R.draw(F_);
   window.__k.drawMs = performance.now() - t0;
   if (FIXED_T === null) {
     if (dt < 0.06) ema = ema * 0.94 + dt * 0.06;
