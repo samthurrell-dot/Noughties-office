@@ -231,13 +231,13 @@ export function createRenderer(canvas, geo) {
     const Wc = canvas.width, Hc = canvas.height;
     const w = Math.max(2, Math.round(Wc * f.scale)), h = Math.max(2, Math.round(Hc * f.scale));
     ensure(w, h);
-    setSun(f.sunDir, f.sunI);
+    setSun(f.sunDir, f.plain ? [0, 0, 0] : f.sunI);
     if (step('sun shadow')) return;
-    drawEnv(f);
+    if (!f.plain) drawEnv(f);
     if (step('reflections')) return;
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.drawFbo);
     gl.viewport(0, 0, w, h);
-    drawThings(f, 1);
+    drawThings(f, f.plain ? 0 : 1);
     if (step('room')) return;
     // glass and dust, blended
     gl.enable(gl.BLEND);
@@ -247,10 +247,12 @@ export function createRenderer(canvas, geo) {
     setUniforms(gl, P.glass, { uVP: f.vp, uEye: f.eye, uExposure: f.exposure, uLamp: f.lamp, uTime: f.time, ...(f.glass || {}) });
     gl.bindVertexArray(glass.vao); gl.drawElements(gl.TRIANGLES, glass.count, gl.UNSIGNED_SHORT, 0);
     gl.blendFunc(gl.ONE, gl.ONE);
+    if (!f.plain) {
     gl.useProgram(P.dust.program);
     gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
     setUniforms(gl, P.dust, { uSunM: sun.M, uSunBox: sun.box, uSunI: sun.I, uShadow: 11, uLamp: f.lamp, uVP: f.vp, uTime: f.time, uPx: f.px, uMon: f.mon, uBulbPos: LAMP.c, uMonC: MONITOR.c, uExposure: f.exposure });
     gl.bindVertexArray(dustVAO); gl.drawArrays(gl.POINTS, 0, f.dust ?? DUST);
+    }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     if (step('glass and dust')) return;
     scene.resolve();

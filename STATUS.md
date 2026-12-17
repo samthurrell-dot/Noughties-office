@@ -1,8 +1,11 @@
 # Status
 
-Last updated: 14 Dec 2026
+Last updated: 17 Dec 2026
 
 ## Done
+- [x] **Round 14, NOT yet the main room**: it is on branch `wip/light2`, with a copy in `next/` on `main` for Sam to
+  try. New light bake made outside the browser, live sun patch, reflections,
+  clouds, Stockport Viaduct and trains, `P` for a link to a view. Checks in `tools/checks`. See ROUNDS.md.
 - [x] Round 13 guitar playing: strokes down and up, three takes, palm mutes (default `ring`, Sam's pick
   with `light`), leads above D6 an octave lower. Clips in `listen.html`. See ROUNDS.md.
 - [x] Copied build 05 ("The studio") from Fable-test (`main` here is that copy and runs).
@@ -37,6 +40,14 @@ Last updated: 14 Dec 2026
 - [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
 
 ## In progress
+- **Round 14 needs one look on a real computer before it becomes the main room.** On Sam's PC (Intel UHD, in the
+  Claude app's browser) the first version lost its graphics 36 s in. Traced to the glass-and-dust stage; the glass
+  was unchanged, so almost certainly the dust reading the shadow map in its vertex shader. That read has moved to the
+  fragment shader, and if the graphics ever stop, the next visit is plainer (`?plain=0` undoes it). The fix has not run on
+  that chip: the crashes turned the app's graphics off until it restarts. To check: open `next/?fps=1` for a few minutes.
+  If good, merge `wip/light2` into `main` and delete `next/` and `blank.html`. If not, time each stage with `?hold=1`
+  and `R.onStep` (see `draw` in `src/render.js`). Measured there at 320x240: walls 3 ms, view outside 0.2 ms, six reflection
+  faces 15-20 ms (normally one at a time).
 - Studio guitar realism (see `docs/handover-studio-sound.md`): Sam judged every guitar clip still synthetic.
   Real amp models now work (round 13): `tools/studio/namrun.py` runs a guitar through a Neural Amp
   Modeler capture (needs `pip install torch neural-amp-modeler==0.10.0 "setuptools<81"`); studio option
@@ -61,10 +72,10 @@ Last updated: 14 Dec 2026
   sound wrong; a way to stop a held note (a rest that silences); more songs in other genres.
 - Drum pad: Sam to listen to "Neon Rain (real band)" (`share/neon-rain-real-band.mp3`) and say what
   to change; check live playback on his PC (the real band loads about 20 MB the first time); patterns longer than a bar; light the desk machine's pads in time.
-- Loading takes about 30 s on this PC (five 2048² light PNGs, the props canvas): look at smaller or
-  combined images, or show the room before every layer is in.
+- Time the load again on Sam's PC (it was about 30 s; the light files are half the size now).
+- Sam to judge string clips Z1-Z4 in `listen.html`: is the simulated string better than the sampled one?
+- Live trains, if wanted: Sam's own free key, put in Netlify (docs/trains.md). Never in the repo.
+- Round the big plant's bare stems off, or give them leaves.
 - Frame every close view at a few window sizes; check Tab tour and M list end to end.
-- Snow/rain/night stills; tune the daylight exposure against the bake.
-- A new still for `share/og.jpg` and the phone page.
 - Map pins: Paris and Orlando visited (done). Wallhold, Undergrowth, Chivereen and Rufus have no
   public page yet (see docs/plan.md); add a link to the snapshot when one is published.

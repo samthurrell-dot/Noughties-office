@@ -585,7 +585,7 @@ void main() {
   vec2 q = gl_PointCoord - 0.5;
   float a = exp(-dot(q, q) * 14.0);
   vec3 col = vCol;
-  if (vSun.w > 0.5) col += uSunI * 0.55 * textureLod(uShadow, vSun.xyz, 0.0);
+  if (vSun.w > 0.5) col += uSunI * 0.55 * texture(uShadow, vSun.xyz);
   o = vec4(col * a * 0.35 * uExposure, 0.0);
 }`;
 
