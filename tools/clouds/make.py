@@ -47,7 +47,7 @@ with sync_playwright() as p:
         return np.concatenate([base[..., :1] * T + sun, base[..., 1:2] * T + sky, base[..., 2:3] * T], 2)
     def save(name, c):
         a = np.stack([np.sqrt(np.clip(c[..., 0], 0, 1)), np.sqrt(np.clip(c[..., 1], 0, 1)), np.sqrt(np.clip(1 - c[..., 2], 0, 1))], 2)
-        a = cv2.resize(a, (1536, 768 // 1), interpolation=cv2.INTER_AREA)
+        a = cv2.resize(a, (2048, 512), interpolation=cv2.INTER_AREA)
         cv2.imwrite(str(out / name), np.round(a * 255).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 88]); print(name, (out / name).stat().st_size // 1024, 'KB', flush=True)
     clear = lambda: np.concatenate([np.zeros((H // 2, W, 2), np.float32), np.ones((H // 2, W, 1), np.float32)], 2)
     which = sys.argv[3:] or ['fair', 'broken']

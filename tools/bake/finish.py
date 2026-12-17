@@ -52,7 +52,7 @@ dire = np.memmap(W / 'dir.f32', np.float32, 'r').reshape(4, D, D, 3)
 dch = charts if S == 1 else chart_map(S); dtint = pal[dch]; dn = nrm if S == 1 else np.ascontiguousarray(nrm.repeat(S, 0).repeat(S, 1))
 # vertices first: they need no smoothing, and share each layer's scale
 V = np.fromfile(W / 'verts.f32', np.float32).reshape(8, -1, 3)
-ranges, vb = {}, []
+ranges, means, vb = {}, {}, []
 def encode(img, name, size):
     r = ranges[name]; e = np.sqrt(np.clip(img / r, 0, 1)) * 255
     e = e + rng.random(e.shape[:2] + (1,)) - 0.5        # a grain finer than one step, so no bands
@@ -68,6 +68,7 @@ for l, name in enumerate(LAYERS):
         full = fill(d + bb, dch >= 0, 6)
     else: full = fill(b, charts >= 0, 6)
     ranges[name] = float(max(np.percentile(full[(dch if l < 4 else charts) >= 0], 99.95), np.percentile(V[l], 99.9)) * 1.02)
+    means[name] = round(float((full[(dch if l < 4 else charts) >= 0] @ np.array([.3, .5, .2], np.float32)).mean()), 5)
     if l < 4:
         if S > 1:
             write(OUT / f'{name}-4k.webp', encode(full, name, D), 90)
@@ -80,5 +81,5 @@ for l, name in enumerate(LAYERS):
     print(name, 'range %.3f' % ranges[name], sizes.get(f'{name}.webp', 0) // 1024, 'KB', flush=True)
 (OUT / 'verts.bin').write_bytes(np.stack(vb).tobytes())
 log = (W / 'log.txt').read_text().strip().split('\n') if (W / 'log.txt').exists() else []
-(OUT / 'layout.json').write_text(json.dumps({'hash': meta['hash'], 'ranges': ranges, 'texelsPerMetre': round(meta['floor']), 'sharp': S > 1, 'date': datetime.date.today().isoformat(), 'made': [x for x in log if ' in ' in x and '%' not in x]}, indent=1))
+(OUT / 'layout.json').write_text(json.dumps({'hash': meta['hash'], 'ranges': ranges, 'means': means, 'texelsPerMetre': round(meta['floor']), 'sharp': S > 1, 'date': datetime.date.today().isoformat(), 'made': [x for x in log if ' in ' in x and '%' not in x]}, indent=1))
 print('total', sum(sizes.values()) // 1024, 'KB')
