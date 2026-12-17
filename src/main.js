@@ -339,8 +339,9 @@ function frame(ms) {
   const sunI = S.sunC.map((x, i) => x * SUN_I[i]);
   const tints = [L, S.skyC.map((x) => x * skyGain()), [ms_.light, ms_.light, ms_.light], lava.light(t), ...bounce.map((w) => sunI.map((x) => x * w))];
   // eyes get used to the light: the dimmer the room on average, the more they open, over a second or two
+  // (a little more by day, when a room in daylight is expected to look bright)
   const avg = MEANS ? tints.reduce((a, c, i) => a + (c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2) * MEANS[LAYERS[i]], 0.004) : 0.12;
-  const want = Math.max(0.85, Math.min(2.5, Math.sqrt(0.12 / avg)));
+  const want = Math.max(0.85, Math.min(2.5, Math.sqrt((0.12 + 0.1 * S.day) / avg)));
   eyes = eyes === null || FIXED_T !== null ? want : eyes + (want - eyes) * (1 - Math.exp(-dt / 0.7));
   R.draw({
     vp, eye: c.eye, time: t, scale: FIXED_T !== null ? 1 : SCALE, exposure: 1.3 * eyes, sky: (1 - 0.45 * S.day) / Math.pow(eyes, 0.75),   // the view outside, toned down by day so it keeps its colour
