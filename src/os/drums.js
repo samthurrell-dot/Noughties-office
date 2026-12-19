@@ -9,7 +9,9 @@
 // instruments (bass, piano, strings, guitar, brass, sax) recorded as samples in sounds/ (sounds/CREDITS.md). Everything is kept in localStorage, so a groove is still there next visit.
 
 import { createSound } from '../sound.js';
-import { SONG_BOOK, LABELS, buildLabels } from './songs.js';
+import { SONG_BOOK as BOOK, LABELS, buildLabels } from './songs.js';
+import { PACK_SONGS } from './packs.js';
+const SONG_BOOK = [...BOOK, ...PACK_SONGS];   // the library, then the band packages' songs
 import { createStudio } from './studio.js';
 import { AMP_CHOICES } from './amps.js';
 
@@ -30,10 +32,11 @@ const CH = Object.fromEntries(CHORDS);
 
 // the real drum kit (AVL Black Pearl): most sounds recorded at five strengths, soft (1) to hard (5)
 const AVL = [['kick', 'Kick'], ['snare', 'Snare'], ['sidestick', 'Sidestick'], ['clap', 'Hand clap'], ['hat', 'Hi-hat closed'], ['hat-half', 'Hi-hat half open'], ['hat-pedal', 'Hi-hat pedal'],
-  ['tom-hi', 'Tom high'], ['tom-mid', 'Tom mid'], ['tom-floor', 'Floor tom'], ['crash', 'Crash'], ['ride', 'Ride'], ['ride-bell', 'Ride bell'], ['tamb', 'Tambourine'], ['cowbell', 'Cowbell']];
+  ['tom-hi', 'Tom high'], ['tom-mid', 'Tom mid'], ['tom-floor', 'Floor tom'], ['crash', 'Crash'], ['ride', 'Ride'], ['ride-bell', 'Ride bell'], ['tamb', 'Tambourine'], ['cowbell', 'Cowbell'],
+  ['kick-metal', 'Kick, metal click'], ['snare-tight', 'Snare, tight'], ['crash-bright', 'Crash, bright']];   // from the same pack, for the twin-lead metal package
 // the recordings are not all equally loud: these bring each drum to a level that sits in a mix
-const TRIM = { kick: 0.55, 'tom-hi': 0.75, 'tom-mid': 0.75, 'tom-floor': 0.75, crash: 0.8, hat: 1.5, 'hat-half': 1.2, sidestick: 1.6 };
-const LAYERED = new Set(['kick', 'snare', 'hat', 'hat-half', 'tom-hi', 'tom-mid', 'tom-floor', 'crash', 'ride']);
+const TRIM = { kick: 0.55, 'tom-hi': 0.75, 'tom-mid': 0.75, 'tom-floor': 0.75, crash: 0.8, 'crash-bright': 0.75, 'snare-tight': 1.1, 'kick-metal': 0.52, hat: 1.5, 'hat-half': 1.2, sidestick: 1.6 };
+const LAYERED = new Set(['kick', 'snare', 'hat', 'hat-half', 'tom-hi', 'tom-mid', 'tom-floor', 'crash', 'ride', 'kick-metal', 'snare-tight', 'crash-bright']);
 // snare, toms and clap go to the gated plate, the big-then-gone 1980s drum sound
 const GATED = /^avl\/(snare|tom|clap|sidestick)/;
 // real instruments: the notes recorded for each (the rest are the nearest one, retuned)
@@ -239,7 +242,7 @@ function fixSlot(p) {
 export const RIG_CHOICES = {
   bassStyle: { finger: 'Fingers', pick: 'Pick', muted: 'Muted', growl: 'Growl (driven)', upright: 'Upright (double bass)' },
   bassTuning: { standard: 'Standard (E A D G)', dropD: 'Drop D', five: 'Five-string (low B)' },
-  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)' },
+  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)', twinlead: 'Twin-lead metal' },
   guitarTuning: { standard: 'Standard (E)', dropD: 'Drop D', dropC: 'Drop C' },
 };
 const RIG_DEFAULT = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' };

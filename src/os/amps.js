@@ -5,7 +5,7 @@
 // studio.js (preview: A, the amp setting; clean: play every part through the clean channel), used for
 // previews and when real amps are off. fx: what follows the amp, as in tools/studio/render_nam.py.
 //
-// To add an amp: put its .nam file in tools/studio/nam/ and add a line to AMP_CHOICES. To give a new
+// To add an amp: put its .nam file in tools/studio/nam/ and add a line to AMP_CHOICES (pre: a pedal capture run first). To give a new
 // song amp (RIG_CHOICES.guitarAmp in drums.js) its real amps, add a line to SONG_AMPS.
 
 export const NAM_DIR = 'tools/studio/nam/';
@@ -14,6 +14,8 @@ export const CAPTURES = {
   b6262: 'Phillipe P Bug6262-Crunch-NoDrive-Cab-ESR0,004.nam',   // Bugera 6262 crunch: Sam's close second
   jvmClean: 'Phillipe P JVM-CL-GR-NoDrive-Cab-ESR0,007.nam',     // Marshall JVM clean channel
   b333Clean: 'Phillipe P Bug333-Clean-Cab-ESR0,007.nam',         // Bugera 333 clean channel
+  b6262Lead: 'Phillipe P Bugera6262-Lead-NoDrive-Cab-ESR0,009.nam',  // Bugera 6262 lead channel
+  od808: 'Phillipe P Maxon-OD808-Feather-ESR0,001.nam',          // a Maxon OD808 overdrive pedal, no amp: goes before one (pre)
 };
 // after-amp effects, as WebAudio nodes are made in mixdown.js
 const COMP = { comp: [-24, 4, 0.004, 0.12, 2] };   // threshold dB, ratio, attack s, release s, make-up dB
@@ -30,17 +32,19 @@ export const AMP_CHOICES = {
   clean: { name: 'Clean: Marshall JVM', cap: 'jvmClean', preview: { A: 'british', clean: true } },
   squash: { name: 'Squashed clean: JVM + compressor', cap: 'jvmClean', fx: 'squash', preview: { A: 'clean', clean: true } },
   funk: { name: 'Funk clean: Bugera 333', cap: 'b333Clean', fx: 'funk', preview: { A: 'funk', clean: true } },
+  metal: { name: 'Metal rhythm: OD808 pedal into Bugera 6262 lead', pre: 'od808', cap: 'b6262Lead', preview: { A: 'twinlead' } },   // Sam's pick, 15 Dec
   jazz: { name: 'Warm jazz: JVM clean, dark', cap: 'jvmClean', fx: 'jazz', preview: { A: 'jazz', clean: true } },
   none: { name: 'No amp model (the older studio amp)' },
 };
 
-// the song's own amp (its rig's guitarAmp) as real amps: [for drive parts (D:, R:), for clean parts]
+// the song's own amp (its rig's guitarAmp) as real amps: [for drive parts (D:, R:), for clean parts, for leads (R:) if not the drive amp]
 export const SONG_AMPS = {
   highgain: ['hg', 'clean'],
   british: ['crunch', 'clean'],
   clean: ['crunch', 'squash'],
   funk: ['crunch', 'funk'],
   jazz: ['crunch', 'jazz'],
+  twinlead: ['metal', 'clean', 'hg'],   // the twin-lead metal package: rhythm through the pedal and 6262 lead, leads Marshall
 };
 export const DRIVE_KINDS = ['D:', 'R:'], CLEAN_KINDS = ['G:', 'g:', 'N:', 'C:'];
 export const GUITAR_KINDS = [...DRIVE_KINDS, ...CLEAN_KINDS];
@@ -49,5 +53,5 @@ export const GUITAR_KINDS = [...DRIVE_KINDS, ...CLEAN_KINDS];
 export function ampFor(choice, kind, rigAmp) {
   if (choice && choice !== 'song') return choice;
   const s = SONG_AMPS[rigAmp] || SONG_AMPS.british;
-  return DRIVE_KINDS.includes(kind) ? s[0] : s[1];
+  return kind === 'R:' && s[2] ? s[2] : DRIVE_KINDS.includes(kind) ? s[0] : s[1];
 }

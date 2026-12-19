@@ -134,9 +134,9 @@ export async function createStudio(S, options = {}, seed = 7) {
       funk: { hp: 160, pre: 1.4, k1: 1.8, k2: 0, lo: -3, mid: [1400, 4], hi: [3000, 2], post: 0.6, comp: true },
       jazz: { hp: 70, pre: 1.1, k1: 1.3, k2: 0, lo: 2, mid: [600, 1], hi: [2200, -6], post: 1.0, lp: 2600 },
       british: { hp: 70, pre: 1.2, k1: 1.4, k2: 0, lo: 1, mid: [500, 0], hi: [2200, 1], post: 0.9 },
-      highgain: { hp: 80, pre: 1.2, k1: 1.5, k2: 0, lo: 0, mid: [500, 0], hi: [2400, 2], post: 0.9 } }[A];
+      highgain: { hp: 80, pre: 1.2, k1: 1.5, k2: 0, lo: 0, mid: [500, 0], hi: [2400, 2], post: 0.9 } }[A === 'twinlead' ? 'highgain' : A];
     const set0 = { clean: cleanSet,
-      crunch: A === 'highgain' ? { hp: 140, pre: 2.6, k1: 14, k2: 3, lo: 3, mid: [450, -5], hi: [2200, 2], post: 0.4 }
+      crunch: A === 'highgain' || A === 'twinlead' ? { hp: 140, pre: 2.6, k1: 14, k2: 3, lo: 3, mid: [450, -5], hi: [2200, 2], post: 0.4 }
         : A === 'british' ? { hp: 110, pre: 2.0, k1: 7, k2: 2, lo: 1, mid: [700, 2], hi: [1900, 2], post: 0.36 }
         : { hp: 130, pre: 2.2, k1: 9, k2: 2.5, lo: 2, mid: [450, -4], hi: [2000, 2], post: 0.34 },
       lead: { hp: 220, pre: 2.6, k1: 16, k2: 3, lo: 0, mid: [800, 3], hi: [1800, 3], post: 0.21 } }[style] || {};

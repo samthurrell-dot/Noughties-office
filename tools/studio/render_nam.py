@@ -18,7 +18,12 @@ JVM_OD2 = 'Phillipe P JVM-OD2-RD-NoDrive-Cab-ESR0,006.nam'      # Marshall JVM, 
 B6262 = 'Phillipe P Bug6262-Crunch-NoDrive-Cab-ESR0,004.nam'    # Bugera 6262 crunch: less gain, Sam's close second
 JVM_CL = 'Phillipe P JVM-CL-GR-NoDrive-Cab-ESR0,007.nam'        # Marshall JVM clean channel
 B333_CL = 'Phillipe P Bug333-Clean-Cab-ESR0,007.nam'           # Bugera 333 clean channel
-# guitarAmp -> (drive capture for D:/R:, clean capture for G:/g:/N:/C:, ffmpeg filter after the clean amp)
+# lead channels, for the twin-lead metal package (15 Dec 2026, not yet heard by Sam)
+B1990_LD = 'Phillipe P Bug1990-Lead-NoDrive-Cab-ESR0,011.nam'   # Bugera 1990 lead channel (a 5150-style amp)
+B6262_LD = 'Phillipe P Bugera6262-Lead-NoDrive-Cab-ESR0,009.nam'  # Bugera 6262 lead channel
+OD808 = 'Phillipe P Maxon-OD808-Feather-ESR0,001.nam'            # a Maxon OD808 overdrive pedal (no amp), to go in front of an amp
+# guitarAmp -> (drive capture for D:, clean capture for G:/g:/N:/C:, ffmpeg filter after the clean amp[, lead capture for R:])
+# a capture can be a tuple: a pedal then an amp, run one after the other
 COMP = 'acompressor=threshold=-24dB:ratio=4:attack=4:release=120:makeup=2'
 AMPS = {
   'highgain': (JVM_OD2, JVM_CL, None),
@@ -26,6 +31,7 @@ AMPS = {
   'clean': (B6262, JVM_CL, COMP),                                   # a squashed clean, as math rock players use
   'funk': (B6262, B333_CL, 'highpass=f=150,' + COMP + ',equalizer=f=1400:t=q:w=1:g=3'),
   'jazz': (B6262, JVM_CL, 'lowshelf=f=140:g=2,lowpass=f=2600'),     # a dark, round jazz tone
+  'twinlead': ((OD808, B6262_LD), JVM_CL, None, JVM_OD2),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
 }
 DRIVE, CLEAN = ['D:', 'R:'], ['G:', 'g:', 'N:', 'C:']
 SKIP = ['Neon Rain (80s synthwave)']   # the synth version has no studio MP3
@@ -35,32 +41,45 @@ TMP = '/tmp/render_nam'; os.makedirs(TMP, exist_ok=True)
 
 async def render_song(page, song):
     rig = await page.evaluate("(song) => { const { m } = window.__pad; m.loadSong(song); return { ...m.state.rig }; }", song)
-    jobs = [('rest', DRIVE + CLEAN, True, True), ('rhy', ['D:'], False, True), ('lead', ['R:'], False, True), ('clean', CLEAN, False, True),
-            ('rhyDI', ['D:'], False, {'guitarDI': True}), ('leadDI', ['R:'], False, {'guitarDI': True}), ('cleanDI', CLEAN, False, {'guitarDI': True})]
+    # leads split by side: a twin-lead song has a player on each side, and each goes through the amp on
+    # its own (two notes into one high-gain amp would distort into each other)
+    jobs = [('rest', DRIVE + CLEAN, True, True, 0), ('rhy', ['D:'], False, True, 0), ('clean', CLEAN, False, True, 0),
+            ('leadL', ['R:'], False, True, -1), ('leadR', ['R:'], False, True, 1),
+            ('rhyDI', ['D:'], False, {'guitarDI': True}, 0), ('cleanDI', CLEAN, False, {'guitarDI': True}, 0),
+            ('leadLDI', ['R:'], False, {'guitarDI': True}, -1), ('leadRDI', ['R:'], False, {'guitarDI': True}, 1)]
+    return rig, await render_jobs(page, song, jobs)
+
+async def render_jobs(page, song, jobs, section=None):
+    # each job: name, kinds, drop, studio options, side (0 any, -1 panned left or centre, 1 panned right);
+    # section: a list of [section name, which time it comes (0 = first)]: play only those, once each
     out = {}
-    for name, kinds, drop, opts in jobs:
+    for name, kinds, drop, opts, side in jobs:
         # drop: play everything except these kinds; otherwise play only these kinds
-        r = await page.evaluate("""async ([song, kinds, drop, opts]) => { const { m } = window.__pad; const mod = await import('./src/os/drums.js');
+        r = await page.evaluate("""async ([song, kinds, drop, opts, side, sec]) => { const { m } = window.__pad; const mod = await import('./src/os/drums.js');
           m.loadSong(song);
+          if (sec) m.state.song = sec.map(([nm, i]) => ({ ...m.state.song.filter((y) => y.name === nm)[i || 0], n: 1 }));
           let any = false;
-          for (const P of m.state.slots) for (const t of P.tracks) { const hit = kinds.some((k) => t.id.startsWith(k)); t.mute = drop ? hit : !hit; if (!t.mute) any = true; }
+          for (const P of m.state.slots) for (const t of P.tracks) { let hit = kinds.some((k) => t.id.startsWith(k)); if (hit && side) hit = side < 0 ? t.pan <= 0 : t.pan > 0; t.mute = drop ? hit : !hit; if (!t.mute) any = true; }
           if (!any) return null;
           const buf = await m.render({ studio: opts });
           const bl = mod.toWav(buf); const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
-          return btoa(s); }""", [song, kinds, drop, opts])
+          return btoa(s); }""", [song, kinds, drop, opts, side, section])
         if r is None: continue
         f = f'{TMP}/{name}.wav'; open(f, 'wb').write(base64.b64decode(r))
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f, '-af', f'aresample={SR}:resampler=soxr', '-c:a', 'pcm_f32le', f + '48.wav'], check=True)
         out[name] = sf.read(f + '48.wav', dtype='float32')[0]
-    return rig, out
+    return out
 
 def rms(x): return float(np.sqrt((x ** 2).mean()) + 1e-12)
 
 def amp(cap, x):
+    # the first capture gets the direct signal at a guitar's level; a pedal's output goes into the next as it is
     gdb = DI_PEAK_DB - 20 * np.log10(np.abs(x).max() + 1e-12)
-    sf.write(f'{TMP}/in.wav', x, SR)
-    subprocess.run([sys.executable, os.path.join(HERE, 'namrun.py'), os.path.join(NAM, cap), f'{TMP}/in.wav', f'{TMP}/out.wav', f'{gdb:.2f}'], check=True, capture_output=True)
-    return sf.read(f'{TMP}/out.wav', dtype='float32')[0]
+    for c in (cap if isinstance(cap, tuple) else (cap,)):
+        sf.write(f'{TMP}/in.wav', x, SR)
+        subprocess.run([sys.executable, os.path.join(HERE, 'namrun.py'), os.path.join(NAM, c), f'{TMP}/in.wav', f'{TMP}/out.wav', f'{gdb:.2f}'], check=True, capture_output=True)
+        x = sf.read(f'{TMP}/out.wav', dtype='float32')[0]; gdb = 0
+    return x
 
 def fx(x, af):
     if not af: return x
@@ -82,6 +101,12 @@ def placed(mono, like):
     side = np.sqrt((like ** 2).mean(0)); side = side / (np.sqrt((side ** 2).sum()) + 1e-12)
     return np.stack([mono * side[0], mono * side[1]], 1)
 
+def lead_through(cap, di, like):
+    # one player: the direct take summed to one channel, through the amp, an echo, placed and set to the
+    # level the WebAudio lead has, then a little room
+    m = di.sum(1); g = amp(cap, np.stack([m, m], 1))[:len(di), 0]
+    g = fx(g, 'aecho=1:1:330|660:0.22|0.07'); g = placed(g, like); g *= rms(like) / rms(g); return room(g, 0.2)
+
 def main():
     async def go():
         async with async_playwright() as p:
@@ -91,16 +116,16 @@ def main():
             names = sys.argv[1:] or [n for n in await pg.evaluate("import('./src/os/drums.js').then(m => m.SONG_LIST.map(s => s.name))") if n not in SKIP]
             for song in names:
                 rig, R = await render_song(pg, song)
-                drive, clean, cfx = AMPS.get(rig.get('guitarAmp'), AMPS['british'])
+                drive, clean, cfx, *ld = AMPS.get(rig.get('guitarAmp'), AMPS['british']); ldcap = ld[0] if ld else drive
                 n = min(len(v) for v in R.values()); mix = R['rest'][:n].copy(); used = []
                 if 'rhy' in R and rms(R['rhy']) > 1e-4:
-                    g = amp(drive, R['rhyDI'][:n])[:n]; g *= rms(R['rhy'][:n]) / rms(g); mix += room(g, 0.12); used.append('rhythm: ' + drive)
-                if 'lead' in R and rms(R['lead']) > 1e-4:
-                    m = R['leadDI'][:n].sum(1); g = amp(drive, np.stack([m, m], 1))[:n, 0]
-                    g = fx(g, 'aecho=1:1:330|660:0.22|0.07'); g = placed(g, R['lead'][:n]); g *= rms(R['lead'][:n]) / rms(g); mix += room(g, 0.2); used.append('lead: ' + drive)
+                    g = amp(drive, R['rhyDI'][:n])[:n]; g *= rms(R['rhy'][:n]) / rms(g); mix += room(g, 0.12); used.append('rhythm: ' + str(drive))
+                for side in ('leadL', 'leadR'):
+                    if side in R and rms(R[side]) > 1e-4:
+                        mix += lead_through(ldcap, R[side + 'DI'][:n], R[side][:n]); used.append(side + ': ' + str(ldcap))
                 if 'clean' in R and rms(R['clean']) > 1e-4:
                     # clean amps barely distort, so the clean parts share one amp, each side on its own
-                    g = fx(amp(clean, R['cleanDI'][:n])[:n], cfx); g *= rms(R['clean'][:n]) / rms(g); mix += room(g, 0.3); used.append('clean: ' + clean)
+                    g = fx(amp(clean, R['cleanDI'][:n])[:n], cfx); g *= rms(R['clean'][:n]) / rms(g); mix += room(g, 0.3); used.append('clean: ' + str(clean))
                 sf.write(f'{TMP}/mix.wav', mix, SR)
                 fn = song.lower().replace('(', '').replace(')', '').strip().replace(' ', '-')
                 # the loudness and ceiling of the earlier studio MP3s (about -11 LUFS, peaks near -1.3 dB)
@@ -110,4 +135,4 @@ def main():
             if errs: print('PAGE ERRORS', errs)
     asyncio.run(go())
 
-main()
+if __name__ == '__main__': main()

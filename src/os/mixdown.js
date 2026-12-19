@@ -185,7 +185,10 @@ export async function exportMaster(m, { realAmps = true, bars, studio = true, on
         const ins = mono ? [Float32Array.from(di[0], (v, i) => v + di[1][i])] : di;
         const gdb = DI_PEAK_DB + (g.set.drive || 0) - 20 * Math.log10(peak(ins) + 1e-12), k = Math.pow(10, gdb / 20);
         const nam = await capText(file), ps = ins.map(() => 0);
-        let outs = await Promise.all(ins.map((x, c) => P.go({ url: file, nam, x: Float32Array.from(x, (v) => v * k),
+        let src = ins.map((x) => Float32Array.from(x, (v) => v * k));
+        // a pedal in front (pre): its output goes into the amp as it comes out, as render_nam.py does
+        if (A.pre) { const pf = CAPTURES[A.pre], pn = await capText(pf); src = await Promise.all(src.map((x) => P.go({ url: pf, nam: pn, x, onP: () => {} }))); }
+        let outs = await Promise.all(src.map((x, c) => P.go({ url: file, nam, x,
           onP: (p) => { ps[c] = p; prog.set(g.key, 0.2 + 0.75 * ps.reduce((a, b) => a + b, 0) / ps.length); tell('Guitars through the amp models'); } })));
         if (mono) {
           // one player: the echo, then placed left to right as the WebAudio part was
