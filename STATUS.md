@@ -48,6 +48,8 @@ Last updated: 19 Dec 2026
   (`docs/drumpad-for-models.md`). Unheard by Sam.
 
 ## In progress
+- Round 17 (design only): benchmark for AI models on the drum pad, Studio and Live versions, in
+  `docs/benchmark.md` (branch `claude/project-thread-p2bkkr`). Nothing built yet; three open questions for Sam.
 - Round 14, twin-lead metal package (branch `claude/project-thread-ffq22r`): song "Harbour of Ashes"
   (`src/os/packs.js`), amp choice `twinlead`, clips in `share/audition/twin-lead/` and `twin-lead-4/`. Sam picked rhythm amp D
   (OD808 into 6262 lead); round 14d (an intro that hints at the hook, then builds); Sam: "the song sounds good" (19 Dec). See ROUNDS.md.
