@@ -35,6 +35,8 @@
   .song { background: var(--panel); border: 1px solid #34313c; border-radius: 12px; padding: 13px 14px 12px; display: flex; flex-direction: column; gap: 6px; border-left: 5px solid var(--g, var(--accent)); }
   .song.now { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
   .song h3 { margin: 0; font-size: 16.5px; }
+  .song h3 .new { font: 700 11px system-ui, sans-serif; background: #7fc98a; color: #1c1a17; border-radius: 999px; padding: 2px 8px; vertical-align: 3px; margin-left: 4px; }
+  .song.fresh { background: #2a2731; }
   .song .meta { font-size: 12.5px; color: var(--soft); }
   .song p { margin: 0; font-size: 13.5px; line-height: 1.45; color: #d6d1df; }
   .song .sigs { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -273,17 +275,20 @@ const mp3 = (n) => (n.startsWith('Neon Rain') ? (n.includes('real') ? 'share/neo
 const PIXEL = { 'Last Train Home': 'last-train-home', 'Tapping on Glass': 'tapping-on-glass' };
 const studioMp3 = (n) => 'share/songs/studio/' + n.toLowerCase().replace(/[()]/g, '').replace(/[^a-z0-9]+/g, '-') + '.mp3';
 const clock = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const genres = ['All', ...new Set(SONG_LIST.map((s) => s.genre))];
+// the newest songs (December 2026) go first, marked New; Harbour of Ashes is the newest
+const NEW = ['Harbour of Ashes', 'Rusty Gate', 'Paper Boats', 'Sunday Kitchen', 'Harbour Lights', 'Long Way Round'];
+const ORDER = [...NEW.filter((n) => SONG_LIST.some((s) => s.name === n)).map((n) => SONG_LIST.find((s) => s.name === n)), ...SONG_LIST.filter((s) => !NEW.includes(s.name))];
+const genres = ['All', 'New', ...new Set(ORDER.map((s) => s.genre))];
 let genre = 'All', current = null;
 try { current = localStorage.getItem('drumpad-page-song'); } catch (e) { /* private browsing */ }
 if (current && m.state.title !== current.replace(/ \((.*)\)/, ' - $1').replace(' - 80s synthwave', '')) current = null;
 $('genres').innerHTML = genres.map((g) => `<button class="genre${g === genre ? ' on' : ''}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
 $('genres').addEventListener('click', (e) => { const b = e.target.closest('.genre'); if (!b) return; genre = b.dataset.g; $('genres').querySelectorAll('.genre').forEach((x) => x.classList.toggle('on', x === b)); drawSongs(); });
 function drawSongs() {
-  $('songs').innerHTML = SONG_LIST.filter((s) => genre === 'All' || s.genre === genre).map((s) => {
+  $('songs').innerHTML = ORDER.filter((s) => genre === 'All' || s.genre === genre || (genre === 'New' && NEW.includes(s.name))).map((s) => {
     const f = facts[s.name], now = s.name === current, playing = now && m.playing;
-    return `<article class="song${now ? ' now' : ''}" style="--g:${GENRE_COLOUR[s.genre] || '#e9a54c'}">
-      <h3>${esc(s.name)}</h3>
+    return `<article class="song${now ? ' now' : ''}${NEW.includes(s.name) ? ' fresh' : ''}" style="--g:${GENRE_COLOUR[s.genre] || '#e9a54c'}">
+      <h3>${esc(s.name)}${NEW.includes(s.name) ? ' <span class="new">New</span>' : ''}</h3>
       <div class="meta">${esc(s.genre)} · ${f.tempo} bpm · ${clock(f.secs)}</div>
       <p>${esc(s.about)}</p>
       <div class="sigs">${f.sigs.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
