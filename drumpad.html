@@ -185,6 +185,27 @@
     .mxrow { grid-template-columns: minmax(0, 1fr) 36px 36px 30%; }
     .mxrow output { display: none; }
   }
+  /* tabs: one part of the page at a time */
+  .tabs { position: sticky; top: 0; z-index: 15; display: flex; gap: 4px; padding: 8px 14px; background: rgba(28,26,33,.96); backdrop-filter: blur(8px); border-bottom: 1px solid #34313c; max-width: 980px; margin: 0 auto; }
+  .tabs button { flex: 1; border: 1px solid var(--line); background: var(--raise); color: var(--ink); border-radius: 999px; padding: 8px 6px; min-height: 40px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  .tabs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .tab { display: none; padding-top: 6px; } body[data-tab=songs] .tab[data-tab=songs], body[data-tab=mix] .tab[data-tab=mix], body[data-tab=play] .tab[data-tab=pad], body[data-tab=build] .tab[data-tab=pad] { display: block; }
+  .tabhelp { font-size: 13.5px; color: var(--soft); margin: 10px 0 12px; line-height: 1.5; } .tabhelp b { color: var(--ink); }
+  body[data-tab=play] .tabhelp[data-for=build], body[data-tab=build] .tabhelp[data-for=play] { display: none; }
+  body[data-tab=play] #pad .seq, body[data-tab=play] #pad .hint, body[data-tab=play] #pad .credit { display: none; }
+  body[data-tab=build] #pad .padbar, body[data-tab=build] #pad .pads { display: none; }
+  body[data-tab=play] #pad .pad { height: 92px; } body[data-tab=play] #pad .pad b { font-size: 14px; white-space: normal; }
+  #pad .rig::before { content: 'Studio sound for this song'; flex-basis: 100%; font-weight: 600; opacity: .9; }
+  #pad .rig .riglabel { display: none; }
+  /* live or studio, on the player */
+  .recbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; font-size: 13px; color: var(--soft); }
+  body:not([data-tab=play]) .recbar { display: none; }
+  .recb { border: 1px solid #d2644e; background: var(--raise); color: #f08a74; border-radius: 999px; padding: 9px 16px; min-height: 42px; font: 700 14px system-ui, sans-serif; cursor: pointer; }
+  .recb.on { background: #d2644e; color: #fff; animation: recpulse 1s ease-in-out infinite; }
+  @keyframes recpulse { 50% { box-shadow: 0 0 0 6px rgba(210,100,78,.25); } }
+  .lvst { flex: none; display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .lvst button { border: 0; background: var(--raise); color: var(--soft); padding: 8px 11px; font: 600 12.5px system-ui, sans-serif; cursor: pointer; min-height: 36px; }
+  .lvst button.on { background: var(--accent); color: #1c1a17; }
   footer { color: var(--soft); font-size: 12.5px; margin: 26px 0 10px; line-height: 1.5; }
   @media (hover: hover) { .tname:hover { background: #3e3a47; } .sec:hover { background: #423e4b; } .tx:hover { color: #fff; background: #4a2c2c; } }
   @media (max-width: 560px) {
@@ -204,23 +225,35 @@
     <h1>Drum pad<small>from <a href="index.html">the noughties office</a></small></h1>
     <button class="soundbtn" id="sound" aria-pressed="false">Turn sound on</button>
   </div>
-  <p class="intro">Pick a song to hear it, or open it in the pad below to see how it is made and change it. Some have a <a href="pixel.html">pixel animation</a>. Listening tests for the studio sound: <a href="sax-test.html">sax</a>, <a href="listen.html">bass and guitar</a>. The instruments are recordings, so a song takes a few seconds to load the first time.</p>
+  <p class="intro">Songs to hear, mix, play along with and build. Some have a <a href="pixel.html">pixel animation</a>. Listening tests for the studio sound: <a href="sax-test.html">sax</a>, <a href="listen.html">bass and guitar</a>. The instruments are recordings, so a song takes a few seconds to load the first time.</p>
 </header>
 
+<nav class="tabs" id="tabs" role="tablist" aria-label="Parts of the drum pad">
+  <button role="tab" data-t="songs">Songs</button><button role="tab" data-t="mix">Mix</button><button role="tab" data-t="play">Play live</button><button role="tab" data-t="build">Build</button>
+</nav>
 <main class="wrap">
-  <h2>Songs</h2>
+  <section class="tab" data-tab="songs">
+  <p class="tabhelp"><b>Songs:</b> press Play to hear one. "Open in the pad" lets you mix it, play along or change how it is built. The switch on the player picks <b>Live</b> (played as you hear it, changes heard at once) or <b>Studio</b> (recorded first with fuller instruments and amps, a short wait, then played).</p>
   <div class="genres" id="genres" role="group" aria-label="Show songs of one kind"></div>
   <div class="songs" id="songs"></div>
   <p class="note">"Open in the pad" replaces the patterns you have now (there is an Undo for 30 seconds). Everything you change is kept in this browser, and is shared with the drum machine in the room.</p>
+  </section>
 
-  <h2 id="mixtitle">Mixer</h2>
+  <section class="tab" data-tab="mix">
+  <p class="tabhelp"><b>Mix:</b> each row is one part of the song. M mutes it, S plays it alone, the slider sets its level. Tap a part's name to put it on another instrument, move it left or right, or (for guitars) change the amp. "Export master" makes an MP3 with the real amp models.</p>
   <div id="mixer"></div>
+  </section>
 
-  <h2 id="padtitle">The pad</h2>
+  <section class="tab" data-tab="pad" id="padtab">
+  <p class="tabhelp" data-for="play"><b>Play live:</b> tap the pads (or keys 1-4, Q-R, A-F, Z-V on a keyboard). "This song's own sounds" puts the open song's drums, notes and chords on the pads. <b>Record</b> plays the pattern round and round and writes what you tap into it, snapped to the nearest step; it shows in Build.</p>
+  <div class="recbar" data-for="play"><button class="recb" id="rec" aria-pressed="false">● Record</button><span id="recinfo">Recording goes into pattern A</span><button class="mxbtn" id="recundo" hidden>Undo recording</button></div>
+  <p class="tabhelp" data-for="build"><b>Build:</b> a song is made of patterns (A to P, one bar or two each) played in sections (Intro, Verse...). Tap a section to change it; pick a pattern to edit its steps below: tap a step for on, again for loud, again for off. The studio settings set how bass and guitar are played in the Studio version.</p>
   <div id="pad"></div>
+  </section>
 
   <footer>Songs written for the drum pad, December 2026. Drums: AVL Drumkits (Glen MacArthur, CC-BY-SA 3.0); LinnDrum and CR-78 samples (public domain); bass, guitar, piano, strings,
-    brass and sax from tonejs-instruments (CC-BY 3.0); plate reverb by Greg Hopkins. Organ, electric piano and synths are made in code. Full credits in <a href="sounds/CREDITS.md">sounds/CREDITS.md</a>.</footer>
+    brass and sax from tonejs-instruments (CC-BY 3.0); plate reverb by Greg Hopkins. Organ, electric piano and synths are made in code. Full credits in <a href="sounds/CREDITS.md">sounds/CREDITS.md</a>.
+    For programs and AI models: the page answers to <code>window.drumpad</code> commands, to build and play songs without clicking (<a href="docs/drumpad-for-models.md">guide</a>).</footer>
 </main>
 
 <div id="player" role="region" aria-label="Player">
@@ -228,14 +261,16 @@
     <button class="pp" id="pp" aria-label="Play">▶</button>
     <div class="t"><b id="ptitle">Nothing playing</b><small id="psub">Pick a song above, or press play for the pattern in the pad</small><div class="bar"><i id="pbar"></i></div></div>
     <span class="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <button class="jump" id="jump">Show in the pad</button>
+    <div class="lvst" role="group" aria-label="Sound"><button data-v="live" class="on">Live</button><button data-v="studio">Studio</button></div>
+    <audio id="studioAudio" preload="none" hidden></audio>
   </div>
 </div>
 
 <script type="module">
 import { createSound } from './src/sound.js';
-import { createDrumMachine, mountDrums, SONG_LIST, SONGS, LETTERS, lenOf } from './src/os/drums.js';
+import { createDrumMachine, mountDrums, SONG_LIST, SONGS, LETTERS, lenOf, toWav } from './src/os/drums.js';
 import { mountMixer } from './src/os/mixer.js';
+import { createPadApi } from './src/os/padapi.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = (id) => document.getElementById(id);
@@ -286,7 +321,7 @@ $('genres').innerHTML = genres.map((g) => `<button class="genre${g === genre ? '
 $('genres').addEventListener('click', (e) => { const b = e.target.closest('.genre'); if (!b) return; genre = b.dataset.g; $('genres').querySelectorAll('.genre').forEach((x) => x.classList.toggle('on', x === b)); drawSongs(); });
 function drawSongs() {
   $('songs').innerHTML = ORDER.filter((s) => genre === 'All' || s.genre === genre || (genre === 'New' && NEW.includes(s.name))).map((s) => {
-    const f = facts[s.name], now = s.name === current, playing = now && m.playing;
+    const f = facts[s.name], now = s.name === current, playing = now && (m.playing || !$('studioAudio').paused);
     return `<article class="song${now ? ' now' : ''}${NEW.includes(s.name) ? ' fresh' : ''}" style="--g:${GENRE_COLOUR[s.genre] || '#e9a54c'}">
       <h3>${esc(s.name)}${NEW.includes(s.name) ? ' <span class="new">New</span>' : ''}</h3>
       <div class="meta">${esc(s.genre)} · ${f.tempo} bpm · ${clock(f.secs)}</div>
@@ -306,17 +341,60 @@ $('songs').addEventListener('click', (e) => {
   const name = b.dataset.s;
   if (b.classList.contains('play')) {
     ensureSound();
-    if (name === current && m.playing) m.stop();
-    else if (name === current && m.state.mode === 'song') m.start(0);
-    else { load(name); m.start(0); }
-  } else { load(name); $('padtitle').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (name === current && isPlaying()) stopAll();
+    else { if (name !== current || m.state.mode !== 'song') load(name); playNow(); }
+  } else { load(name); setTab('mix'); }
   drawSongs(); drawPlayer();
 });
 
 // ---- the player along the bottom
+// ---- live or studio: the live sound plays as it goes; the studio version is recorded first (the
+// guitars through the amp, real sax and brass players, the mix applied), then played back. A recording
+// is kept until the song, the mix or the patterns change.
+let voice = 'live', studio = { key: '', url: null, busy: false };
+try { if (localStorage.getItem('drumpad-voice') === 'studio') voice = 'studio'; } catch (e) { /* ignore */ }
+const audio = $('studioAudio');
+const studioKey = () => JSON.stringify([m.state.mode, m.state.slot, m.state.tempo, m.state.swing, m.state.slots, m.state.song, m.state.rig, m.state.mix]);
+const isPlaying = () => m.playing || !audio.paused || studio.busy;
+function stopAll() { m.stop(); audio.pause(); drawSongs(); drawPlayer(); }
+async function playNow() {
+  ensureSound();
+  if (voice === 'live') { audio.pause(); m.start(0); drawSongs(); drawPlayer(); return; }
+  m.stop();
+  const key = studioKey();
+  if (studio.key !== key || !studio.url) {
+    if (studio.busy) return;
+    studio.busy = true; drawPlayer();
+    try {
+      const buf = await m.render({ studio: true });
+      if (studio.url) URL.revokeObjectURL(studio.url);
+      studio = { key, url: URL.createObjectURL(toWav(buf)), busy: false };
+      audio.src = studio.url;
+    } catch (e) { studio.busy = false; $('psub').textContent = 'The studio version did not record: ' + (e.message || e); return; }
+  }
+  audio.currentTime = 0; audio.play().catch(() => {}); drawSongs(); drawPlayer();
+}
+function setVoice(v) {
+  voice = v; try { localStorage.setItem('drumpad-voice', v); } catch (e) { /* ignore */ }
+  document.querySelectorAll('.lvst button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  if (isPlaying() && !studio.busy) playNow(); else drawPlayer();
+}
+document.querySelectorAll('.lvst button').forEach((b) => b.addEventListener('click', () => setVoice(b.dataset.v)));
+setVoice(voice);
+audio.addEventListener('timeupdate', () => { if (voice === 'studio') $('pbar').style.width = Math.round(100 * audio.currentTime / (audio.duration || 1)) + '%'; });
+audio.addEventListener('pause', () => { drawPlayer(); drawSongs(); });
+audio.addEventListener('play', drawPlayer);
+
 function drawPlayer() {
   const st = m.state, p = m.pos, song = st.mode === 'song';
-  $('pp').textContent = m.playing ? '■' : '▶'; $('pp').classList.toggle('on', m.playing); $('pp').setAttribute('aria-label', m.playing ? 'Stop' : 'Play');
+  const on = isPlaying();
+  $('pp').textContent = on ? '■' : '▶'; $('pp').classList.toggle('on', on); $('pp').setAttribute('aria-label', on ? 'Stop' : 'Play');
+  if (voice === 'studio') {
+    $('ptitle').textContent = song ? (current || st.title || 'Your song') : `Pattern ${LETTERS[st.slot]}`;
+    $('psub').textContent = studio.busy ? 'Recording the studio version… (a few seconds, longer for a whole song on a phone)' : !audio.paused ? `Studio version · ${clock(audio.currentTime)} / ${clock(audio.duration || 0)}` : `Studio version · press play${studio.key === studioKey() && studio.url ? '' : ' to record it'}`;
+    if (studio.busy || audio.paused) $('pbar').style.width = studio.busy ? '0%' : $('pbar').style.width;
+    return;
+  }
   $('ptitle').textContent = song ? (current || st.title || 'Your song') : `Pattern ${LETTERS[st.slot]}${st.slots[st.slot].name ? ' · ' + st.slots[st.slot].name : ''}`;
   if (p) {
     const x = st.song[p.i], P = st.slots[m.ps];
@@ -329,11 +407,57 @@ function drawPlayer() {
     $('pbar').style.width = '0%';
   }
 }
-$('pp').addEventListener('click', () => { ensureSound(); m.toggle(); drawSongs(); drawPlayer(); });
-$('jump').addEventListener('click', () => $('padtitle').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+$('pp').addEventListener('click', () => { if (isPlaying()) stopAll(); else playNow(); });
+setInterval(() => { if (voice === 'studio' && !audio.paused) drawPlayer(); }, 1000);
+
+// ---- recording from the pads: while the machine plays, each pad tap is written into the pattern
+// that is playing, on the nearest step (the step lit now, or the next if the tap is in its second half)
+const PADKEYS = '1234QWERASDFZXCV';
+let rec = false, undoRec = null, lastStep = { k: -1, slot: -1, at: 0 };
+m.listen({ step: (k, slot) => { if (k >= 0) lastStep = { k, slot, at: performance.now() }; } });
+function drawRec() {
+  $('rec').classList.toggle('on', rec); $('rec').setAttribute('aria-pressed', rec); $('rec').textContent = rec ? '■ Stop recording' : '● Record';
+  const slot = m.playing ? m.ps : m.state.slot;
+  $('recinfo').textContent = rec ? `Recording into pattern ${LETTERS[slot]}${m.state.slots[slot].name ? ' (' + m.state.slots[slot].name + ')' : ''}: tap along` : `Recording goes into pattern ${LETTERS[m.state.slot]}${m.state.slots[m.state.slot].name ? ' (' + m.state.slots[m.state.slot].name + ')' : ''}`;
+  $('recundo').hidden = !undoRec || rec;
+}
+$('rec').addEventListener('click', () => {
+  rec = !rec;
+  if (rec) {
+    ensureSound(); setVoice('live');
+    undoRec = { slots: JSON.parse(JSON.stringify(m.state.slots)) };
+    if (m.state.mode === 'song') m.setMode('pattern');   // loop the one pattern, so a take lines up
+    if (!m.playing) m.start(0);
+  } else m.stop();
+  drawRec(); drawPlayer();
+});
+$('recundo').addEventListener('click', () => { if (!undoRec) return; m.state.slots.forEach((P, i) => { P.tracks = undoRec.slots[i].tracks; }); undoRec = null; m.changed('rec'); view.redraw?.(); drawRec(); });
+function recordHit(id) {
+  if (!rec || !m.playing || lastStep.k < 0 || !id) return;
+  const P = m.state.slots[lastStep.slot], n = lenOf(P.sig), sl = 60000 / m.state.tempo / (/swing/.test(P.sig) ? 3 : 4);
+  const k = (performance.now() - lastStep.at > sl / 2 ? lastStep.k + 1 : lastStep.k) % n;
+  let t = P.tracks.find((x) => x.id === id);
+  if (!t) { if (P.tracks.length >= 64) return; t = { id, vol: 0.8, pan: 0, pitch: 0, verb: 0, mute: false, solo: false, steps: Array(n).fill(0) }; P.tracks.push(t); }
+  t.steps[k] = 1; m.changed('rec');
+}
+$('pad').addEventListener('pointerdown', (e) => { const b = e.target.closest('.pad'); if (b) recordHit(b.dataset.id); }, true);
+addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const i = PADKEYS.indexOf(e.key.toUpperCase()); if (i >= 0) recordHit(document.querySelectorAll('#pad .pad')[i]?.dataset.id); });
+m.listen({ change: drawRec, play: (on) => { if (!on && rec) { rec = false; } drawRec(); } });
+drawRec();
+
+// ---- the tabs (drumpad.html#mix opens on the mixer)
+function setTab(t) {
+  if (!['songs', 'mix', 'play', 'build'].includes(t)) t = 'songs';
+  document.body.dataset.tab = t;
+  document.querySelectorAll('#tabs button').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-selected', b.dataset.t === t); });
+  if (!/song=/.test(location.hash)) history.replaceState(null, '', '#' + t);
+  scrollTo({ top: 0 });
+}
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b) setTab(b.dataset.t); });
+setTab((location.hash.match(/^#(songs|mix|play|build)/) || [])[1] || 'songs');
 const dots = document.querySelectorAll('#player .beat i');
 m.listen({
-  play: () => { drawPlayer(); drawSongs(); },
+  play: (on) => { if (on) audio.pause(); drawPlayer(); drawSongs(); },
   bar: drawPlayer, change: drawPlayer,
   step: (k) => { const n = lenOf(m.playPat().sig); dots.forEach((d, i) => d.classList.toggle('on', k >= 0 && Math.floor((k / n) * 4) === i)); },
 });
@@ -342,6 +466,13 @@ drawSongs(); drawPlayer();
 const want = decodeURIComponent((location.hash.match(/song=([^&]+)/) || [])[1] || '');
 if (want && SONGS[want]) { load(want); drawSongs(); drawPlayer(); }
 window.__pad = { m, sound, view, mixer };
+// commands for programs and AI models: see docs/drumpad-for-models.md, or drumpad.help() in the console
+window.drumpad = createPadApi(m, {
+  redraw: () => { mixer.draw(); drawSongs(); drawPlayer(); drawRec(); },
+  play: ({ studio }) => { setVoice(studio ? 'studio' : 'live'); return playNow(); },
+  stop: stopAll, sound: ensureSound,
+  opened: (name) => { current = name; try { localStorage.setItem('drumpad-page-song', name); } catch (e) { /* ignore */ } drawSongs(); drawPlayer(); },
+});
 </script>
 </body>
 </html>

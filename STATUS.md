@@ -43,6 +43,10 @@ Last updated: 19 Dec 2026
   drive and tone for guitars), mixes kept per song and by name, and "Export master" with the real amp
   models running in the page (`src/os/nam.js`, `mixdown.js`, `amps.js`, `mixer.js`). Unheard by Sam.
 
+- [x] Round 16: `drumpad.html` in tabs (Songs, Mix, Play live, Build), Live / Studio switch on the player,
+  pads with the song's own sounds and Record, and `window.drumpad` commands for AI models
+  (`docs/drumpad-for-models.md`). Unheard by Sam.
+
 ## In progress
 - Round 14, twin-lead metal package (branch `claude/project-thread-ffq22r`): song "Harbour of Ashes"
   (`src/os/packs.js`), amp choice `twinlead`, clips in `share/audition/twin-lead/` and `twin-lead-4/`. Sam picked rhythm amp D

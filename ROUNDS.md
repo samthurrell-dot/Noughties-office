@@ -352,3 +352,20 @@ complex jazz are proven, write songs that are easier on the ears.
   new rig `blues`: left lead Bugera 6262 crunch (bright), right lead Marshall JVM OD2 with a rounder neck
   tone. Both are also in the mixer's export (`amps.js`: `acoustic`, `hgNeck`; `ampFor` takes the group,
   so the right-hand lead `R:R` can have its own amp). Export checked in headless Chrome for both songs.
+
+## Round 16: the drum pad page made easier to follow and to play (19 Dec 2026)
+Sam, on a phone: the page was one long scroll with no word on what each part does; could the studio
+version play in the pad; make live playing and song building more intuitive; let AI models build and play.
+- **Changed (`drumpad.html`):** four tabs (Songs, Mix, Play live, Build), each with a line on what it is
+  for; newest songs first. The player has a **Live / Studio** switch: Studio records the song with the
+  mix (studio pass, WebAudio amps) and plays it back; kept until the song or mix changes.
+  **Play live**: big pads, a kit "This song's own sounds" (the song's drums, then its most used notes and
+  chords), and **Record**: loops the pattern and writes each tap on the nearest step, with Undo.
+  **Commands for models**: `window.drumpad` (`src/os/padapi.js`, guide `docs/drumpad-for-models.md`):
+  open, describe (the song as text), newSong, pattern, track, sections, tempo, mix, play, export.
+- **Checked** (headless Chromium, phone size): every tab; Studio play of Harbour Lights recorded in 15 s
+  here, plays, replays from memory, switching back to Live works; a recorded take lands in the pattern
+  and Undo takes it out; a song built only with commands describes and plays; mixer flow unchanged. No page errors.
+- **Weakest:** the Build tab is still the old sequencer layout (dense on a phone); Studio has no
+  progress while it records; the room's drum machine panel has none of this (page only).
+
