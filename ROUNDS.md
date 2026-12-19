@@ -268,3 +268,20 @@ solos and breakdowns with the bass up front. Style only; every part is new.
   pre-chorus builds into the verse. The full twin-lead hook now first arrives in the first chorus. Verse 1
   and 2 folded into one "Verse" (the D-C-B ending and tom fill) to free the pattern slot. Song about 2 min.
   Clips in `share/audition/twin-lead-4/` (older 2 and 3 removed; copies stay in project files). Not yet heard.
+
+## Round 14: light, and ideas from the Astra builds (16-17 Dec 2026)
+Asked for: much better light, and as much as possible from the 17 builds in the Superposition video.
+- **Changed:** a new baker outside the browser (real triangles, 9 bounces, about 128 light pixels a
+  metre, 128 paths); a live sun patch that moves with the sun; live reflections; eyes that adjust; softer
+  glow; dust in the sunbeam; real cloud shapes; Stockport Viaduct with trains; `P` copies a link to the
+  exact view; new floor grain. The old browser baker is gone (it is in git history).
+- **Where each idea came from:** tiny-step check (Afterlight), link to a spot, clouds (Cloud Lab), real
+  building from its records, live-data window, simulated string. See `docs/trains.md` and TECHNIQUES.
+- **Checked:** pictures by day, morning, night, cloud, rain and snow; `use.py` all pass (22 things,
+  walking, lamps, computer); `steps.py` 40 places, no jumps; no page errors, no missing files.
+- **Found on Sam's own chip:** it lost its graphics 36 s in, from the dust (see STATUS.md). Fixed, but the fix has not
+  run on that chip yet, so this round waits in `next/`.
+- **Not confirmed:** the fix, the speed and the look on Sam's own graphics chip; `?light=sharp` on a real chip; live train times
+  (no key yet; sample data only); the four string clips and the faint train rumble are unheard.
+- **Weakest:** the big plant's bare stems look like sticks; far corners are dim by day with the lamps off;
+  arches shimmer a little at small sizes.
