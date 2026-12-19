@@ -333,3 +333,10 @@ complex jazz are proven, write songs that are easier on the ears.
 - **Weakest (guesses until Sam listens):** the songs are short (under 2 minutes for three of them,
   because 16 patterns is the limit); the tune instruments (synth lead in Paper Boats, single guitar
   notes in Harbour Lights) may sound synthetic; rests do not stop a held note, so tunes ring on.
+- Sam on the new songs (19 Dec): Paper Boats sounds good, but the synth lead is like old Guitar Pro, so make
+  it instrumental with another lead; Sunday Kitchen works, but some supporting "sax" layers do not sit
+  cleanly, and the faint guitar strum could be a bigger part. Changed: Paper Boats tune on piano (verse,
+  pre-chorus, bridge) and lead guitar doubled by soft strings an octave up (chorus). Sunday Kitchen: the
+  brass (trumpets and trombones, the likely "sax layers") cut to short plain triads in the chorus and
+  intro, out of the bridge and solo; organ a little lower; a strummed soul rhythm guitar on the left
+  throughout, chops louder on the right. Re-rendered, unheard.

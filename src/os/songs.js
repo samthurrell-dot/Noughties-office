@@ -604,7 +604,11 @@ const up12 = (s) => s.replace(/([A-G][#b]?)(-?\d)/g, (_, n, o) => n + (+o + 1));
 // pre-chorus that climbs, a big chorus (drive guitars, strings, crash) on C-G-D-Em, a half-time
 // bridge in E minor, a short guitar solo, the last chorus and the hook to finish.
 function paperBoats() {
-  const voice = (s, o = {}) => M('M:', s, { vol: 0.8, verb: 0.35, ...o });
+  // no synth lead (Sam: it sounds like old Guitar Pro): the tune is on piano in the verse, and on lead
+  // guitar doubled softly by strings an octave up in the chorus
+  const notes = (s) => s.replace(/([A-G][#b]?\d)/g, '=$1');
+  const keys = (s) => M('K:', notes(s), { vol: 0.78, pan: 0.05, verb: 0.35 });
+  const tuneG = (s) => [M('R:', s, { vol: 0.72, pan: -0.1, verb: 0.3 }), M('V:', notes(s), { vol: 0.26, pan: 0.2, verb: 0.5 })];
   const hook = (s) => M('N:', s, { vol: 0.72, pan: 0.3, verb: 0.35 });
   const pick = (s) => M('g:', s, { vol: 0.6, pan: -0.3, verb: 0.3 }, { low: 50 });
   const strum = (s, o = {}) => M('G:', s, { vol: 0.5, pan: -0.4, verb: 0.15, ...o }, { low: 47 });
@@ -622,26 +626,26 @@ function paperBoats() {
   const halfKit = (build) => [D(KK, 'X............... X.........x.....', { vol: 0.85 }), D(SN, build ? '........X....... ........X...x.xx' : '........X....... ........X.......', { vol: 0.8, verb: 0.35 }),
     D(RD, 'x...x...x...x... x...x...x...x...', { vol: 0.4, pan: -0.3 })];
   // the chorus: two chords a pattern, bass in eighths, drive guitar ringing on the beat, strummed guitar
-  const chorus = (name, [da, db], [ra, rb], [ba, bb], mel, crash, fill) => P(name, '4/4 two bars', big(crash, fill), voice(mel),
+  const chorus = (name, [da, db], [ra, rb], [ba, bb], mel, crash, fill) => P(name, '4/4 two bars', big(crash, fill), tuneG(mel),
     drv(`${da}:4 x:4 x:4 x:4 ${db}:4 x:4 x:4 x:2 x:2`), strum(`${arp(ra, 8)} ${arp(rb, 8)}`), str(`${ra}:16 ${rb}:16`, { vol: 0.4 }), bass(`${arp(ba, 8)} ${arp(bb, 8)}`));
   const pats = [
     P('Intro', '4/4 two bars', D(KK, 'X.......X....... X.......X.....x.', { vol: 0.8 }), D(SN, '....x.......x... ....x.......x...', { vol: 0.65 }), D(HH, 'x.x.x.x.x.x.x.x. x.x.x.x.x.x.x.x.', { vol: 0.32 }),
       hook('D5:2 B4:2 G4:2 B4:2 A4:3 F#4:3 D5:2 B4:2 G4:2 E4:2 G4:2 E5:6 D5:2'), strum(`${arp('G', 4)} ${arp('D', 4)} ${arp('Em', 4)} ${arp('C', 4)}`), bass('G1:8 D2:8 E2:8 C2:8')),
-    P('Verse 1', '4/4 two bars', verseKit(false), voice('.:2 B4:2 B4:2 A4:2 G4:2 A4:2 B4:4 .:2 C5:2 B4:2 A4:2 G4:4 E4:4'), pick(`${arp('G', 8)} ${arp('Cadd9', 8)}`), bass('G1:6 G1:2 .:8 C2:6 C2:2 .:8')),
-    P('Verse 2', '4/4 two bars', verseKit(false), voice('.:2 B4:2 B4:2 D5:2 D5:2 B4:2 A4:4 .:2 G4:2 A4:2 B4:2 A4:6 .:2'), pick(`${arp('G', 8)} ${arp('Cadd9', 8)}`), bass('G1:6 G1:2 .:8 C2:6 C2:2 B1:4 A1:4')),
-    P('Verse 3', '4/4 two bars', verseKit(false), voice('.:2 E5:2 E5:2 D5:2 B4:3 A4:1 G4:4 .:2 F#4:2 G4:2 A4:2 D4:6 .:2'), pick(`${arp('Em', 8)} ${arp('D', 8)}`), bass('E2:6 E2:2 .:8 D2:6 D2:2 .:8')),
-    P('Verse 4', '4/4 two bars', verseKit(true), voice('.:2 E4:2 G4:2 A4:2 B4:2 C5:2 B4:2 A4:2 A4:8 .:8'), pick(`${arp('C', 8)} ${arp('D', 8)}`), bass('C2:6 C2:2 .:8 D2:6 D2:2 D2:4 F#2:4')),
-    P('Pre 1', '4/4 two bars', preKit(false), voice('A4:4 C5:4 E5:4 D5:2 C5:2 C5:6 B4:2 G4:8'), pno(`${arp('Am7', 8)} ${arp('C', 8)}`), bass(`${arp('A1', 8)} ${arp('C2', 8)}`),
+    P('Verse 1', '4/4 two bars', verseKit(false), keys('.:2 B4:2 B4:2 A4:2 G4:2 A4:2 B4:4 .:2 C5:2 B4:2 A4:2 G4:4 E4:4'), pick(`${arp('G', 8)} ${arp('Cadd9', 8)}`), bass('G1:6 G1:2 .:8 C2:6 C2:2 .:8')),
+    P('Verse 2', '4/4 two bars', verseKit(false), keys('.:2 B4:2 B4:2 D5:2 D5:2 B4:2 A4:4 .:2 G4:2 A4:2 B4:2 A4:6 .:2'), pick(`${arp('G', 8)} ${arp('Cadd9', 8)}`), bass('G1:6 G1:2 .:8 C2:6 C2:2 B1:4 A1:4')),
+    P('Verse 3', '4/4 two bars', verseKit(false), keys('.:2 E5:2 E5:2 D5:2 B4:3 A4:1 G4:4 .:2 F#4:2 G4:2 A4:2 D4:6 .:2'), pick(`${arp('Em', 8)} ${arp('D', 8)}`), bass('E2:6 E2:2 .:8 D2:6 D2:2 .:8')),
+    P('Verse 4', '4/4 two bars', verseKit(true), keys('.:2 E4:2 G4:2 A4:2 B4:2 C5:2 B4:2 A4:2 A4:8 .:8'), pick(`${arp('C', 8)} ${arp('D', 8)}`), bass('C2:6 C2:2 .:8 D2:6 D2:2 D2:4 F#2:4')),
+    P('Pre 1', '4/4 two bars', preKit(false), keys('A4:4 C5:4 E5:4 D5:2 C5:2 C5:6 B4:2 G4:8'), pno(`${arp('Am7', 8)} ${arp('C', 8)}`), bass(`${arp('A1', 8)} ${arp('C2', 8)}`),
       str('Am:16 C:16', { vol: 0.3 })),
-    P('Pre 2', '4/4 two bars', preKit(true), voice('B4:4 D5:4 G5:4 F#5:2 E5:2 D5:4 E5:4 F#5:8'), pno(`${arp('Em', 8)} ${arp('Dsus4', 4)} ${arp('D', 4)}`), bass(`${arp('E2', 8)} ${arp('D2', 8)}`),
+    P('Pre 2', '4/4 two bars', preKit(true), keys('B4:4 D5:4 G5:4 F#5:2 E5:2 D5:4 E5:4 F#5:8'), pno(`${arp('Em', 8)} ${arp('Dsus4', 4)} ${arp('D', 4)}`), bass(`${arp('E2', 8)} ${arp('D2', 8)}`),
       str('Em:16 Dsus4:8 D:8', { vol: 0.4 })),
     chorus('Chorus 1', ['C5', 'G5'], ['Cadd9', 'G'], ['C2', 'G1'], 'G5:6 E5:2 E5:4 D5:4 D5:6 B4:2 B4:4 G4:4', true),
     chorus('Chorus 2', ['D5', 'E5'], ['D', 'Em'], ['D2', 'E2'], 'A4:2 B4:2 D5:4 F#5:4 E5:4 E5:12 .:4'),
     chorus('Chorus 3', ['C5', 'G5'], ['Cadd9', 'G'], ['C2', 'G1'], 'G5:6 E5:2 E5:4 D5:4 D5:4 G5:4 A5:4 B5:4', true),
     chorus('Chorus 4', ['D5', 'G5'], ['D', 'G'], ['D2', 'G1'], 'A5:6 G5:2 F#5:4 E5:2 D5:2 G5:12 .:4', false, true),
-    P('Bridge 1', '4/4 two bars', halfKit(false), voice('E5:8 D5:4 C5:4 B4:8 A4:4 F#4:4'), pno('Em:8 C:8 G:8 D/F#:8'), str('Em:8 C:8 G:8 D/F#:8', { vol: 0.45 }),
+    P('Bridge 1', '4/4 two bars', halfKit(false), keys('E5:8 D5:4 C5:4 B4:8 A4:4 F#4:4'), pno('Em:8 C:8 G:8 D/F#:8'), str('Em:8 C:8 G:8 D/F#:8', { vol: 0.45 }),
       bass('E2:8 C2:8 G1:8 F#1:8')),
-    P('Bridge 2', '4/4 two bars', halfKit(true), voice('F#5:4 D5:4 B4:8 C5:4 E5:4 F#5:8'), pno('Bm:16 C:8 D:8'), str('Bm:16 C:8 D:8', { vol: 0.5 }), bass('B1:16 C2:8 D2:8'),
+    P('Bridge 2', '4/4 two bars', halfKit(true), keys('F#5:4 D5:4 B4:8 C5:4 E5:4 F#5:8'), pno('Bm:16 C:8 D:8'), str('Bm:16 C:8 D:8', { vol: 0.5 }), bass('B1:16 C2:8 D2:8'),
       drv('.:16 .:8 D5:4 x:2 x:2', { vol: 0.5 })),
     P('Solo 1', '4/4 two bars', big(true), lead('G4:2 A4:2 B4:2 D5:6 E5:2 D5:2 B4:2 D5:2 B4:2 A4:2 G4:6 E4:2'), drv('C5:4 x:4 x:4 x:4 G5:4 x:4 x:4 x:4', { vol: 0.5 }),
       strum(`${arp('Cadd9', 8)} ${arp('G', 8)}`), bass(`${arp('C2', 8)} ${arp('G1', 8)}`)),
@@ -663,41 +667,43 @@ function paperBoats() {
 // tambourine on two and four. A breakdown to bass and drums, a sax solo, the chorus twice to end.
 function sundayKitchen() {
   const sax = (s, o = {}) => M('S:', s, { vol: 0.85, pan: 0.1, verb: 0.3, ...o });
-  const org = (s, o = {}) => M('O:', s, { vol: 0.42, pan: -0.25, verb: 0.3, ...o }, { low: 50 });
-  const ep = (s) => M('E:', s, { vol: 0.55, pan: -0.35, verb: 0.25 }, { rootless: true, low: 52 });
-  const chop = (s) => M('C:', s, { vol: 0.5, pan: 0.45, verb: 0.15 }, { low: 55 });
+  const org = (s, o = {}) => M('O:', s, { vol: 0.35, pan: -0.25, verb: 0.3, ...o }, { low: 50 });
+  const ep = (s) => M('E:', s, { vol: 0.55, pan: -0.1, verb: 0.25 }, { rootless: true, low: 52 });
+  const chop = (s) => M('C:', s, { vol: 0.62, pan: 0.45, verb: 0.15 }, { low: 55 });
   const bass = (s) => M('B:', s, { vol: 0.95 });
-  const brass = (s, vol = 0.45) => M('T:', s, { vol, pan: -0.15, verb: 0.3 }, { low: 50 });
+  const brass = (s, vol = 0.3) => M('T:', s, { vol, pan: 0.25, verb: 0.35 }, { low: 53 });   // short answers only, plain triads
+  // a soul rhythm guitar (Sam heard the odd strum and wanted more): on the beat, ghosted up-strums between
+  const rhy = (a, b) => M('G:', [a, b].map((c) => `${c}:3 x_:1 .:2 x:2 x_:2 x:2 .:2 x_:2`).join(' '), { vol: 0.5, pan: -0.45, verb: 0.15 }, { low: 52 });
   // chops on the "and" of two and four; the electric piano pushes the next chord a sixteenth early
   const chops = (a, b) => `.:4 ${a}:2 .:6 ${a}:2 .:2 .:4 ${b}:2 .:6 ${b}:2 .:2`;
   const groove = (open, fill) => [D(KK, 'X.....x...X..... X.....x..x.X....', { vol: 0.9 }), D(SN, fill ? '....X.......X... ....X..x.x..XxXX' : '....X.......X... ....X.......X..x', { vol: 0.85, verb: 0.12 }),
     D(HH, 'x.xxx.x.x.xxx.x. x.xxx.x.x.xxx.x.', { vol: 0.3, pan: 0.3 }), open ? D(HO, '..............x. ..............x.', { vol: 0.35, pan: 0.3 }) : [],
     open ? D(TB, '....x.......x... ....x.......x...', { vol: 0.45, pan: -0.4 }) : []];
-  const verse = (name, a, b, bl, mel, fill) => P(name, '4/4 two bars', groove(false, fill), sax(mel), org(`${a}:16 ${b}:16`), chop(chops(a, b)), bass(bl));
+  const verse = (name, a, b, bl, mel, fill) => P(name, '4/4 two bars', groove(false, fill), sax(mel), org(`${a}:16 ${b}:16`), chop(chops(a, b)), rhy(a, b), bass(bl));
   const chorus = (name, a, b, bl, mel, horns, crash) => P(name, '4/4 two bars', groove(true), crash ? D(CR, 'X............... ................', { vol: 0.5 }) : [], sax(mel),
-    org(`${a}:16 ${b}:16`, { vol: 0.5 }), ep(`${a}:6 x:10 ${b}:6 x:10`), chop(chops(a, b)), bass(bl), horns ? brass(horns) : []);
+    org(`${a}:16 ${b}:16`, { vol: 0.5 }), ep(`${a}:6 x:10 ${b}:6 x:10`), chop(chops(a, b)), rhy(a, b), bass(bl), horns ? brass(horns) : []);
   const pats = [
     P('Intro', '4/4 two bars', D(KK, 'X.....x...X..... X.....x..x......', { vol: 0.9 }), D(SN, '....X.......X... ....X.......XxXX', { vol: 0.8 }), D(HH, 'x.xxx.x.x.xxx.x. x.xxx.x.x.xxx...', { vol: 0.3 }),
-      brass('Fmaj7:3 x:3 .:4 x:2 .:4 Bb9:3 x:3 .:2 Bb9:2 .:6'), org('Fmaj7:16 Bb9:16'), bass('F1:6 F2:2 .:2 C2:2 Eb2:2 E2:2 Bb1:6 Bb2:2 .:2 C2:2 D2:2 E2:2')),
+      brass('F:3 x:3 .:4 x:2 .:4 Bb:3 x:3 .:2 Bb:2 .:6', 0.4), org('Fmaj7:16 Bb9:16'), bass('F1:6 F2:2 .:2 C2:2 Eb2:2 E2:2 Bb1:6 Bb2:2 .:2 C2:2 D2:2 E2:2')),
     verse('Verse 1', 'Fmaj7', 'Bb9', 'F1:6 F2:2 .:2 C2:2 A1:2 C2:2 Bb1:6 Bb2:2 .:2 F2:2 G2:2 A2:2', '.:4 C5:2 A4:2 C5:2 D5:2 C5:4 .:2 F5:2 D5:2 C5:2 A4:6 .:2'),
     verse('Verse 2', 'Fmaj7', 'Bb9', 'F1:6 F2:2 .:2 C2:2 A1:2 C2:2 Bb1:6 Bb2:2 .:2 Bb1:2 B1:2 C2:2', '.:4 C5:2 A4:2 G4:2 F4:2 G4:4 A4:3 C5:3 Bb4:2 A4:2 G4:6'),
     verse('Verse 3', 'Am7', 'Dm7', 'A1:6 A2:2 .:2 E2:2 G2:2 A2:2 D2:6 D3:2 .:2 A2:2 C3:2 D3:2', '.:2 E5:2 E5:2 C5:2 E5:2 G5:4 E5:2 D5:4 C5:2 A4:2 F4:8'),
     verse('Verse 4', 'Gm7', 'C7sus4', 'G1:6 G2:2 .:2 D2:2 F2:2 G2:2 C2:6 C3:2 .:2 C2:2 D2:2 E2:2', '.:2 Bb4:2 D5:2 F5:2 E5:4 D5:4 C5:4 Bb4:2 G4:2 E4:8', true),
     chorus('Chorus 1', 'Bbmaj7', 'C', 'Bb1:4 Bb2:2 Bb1:2 .:2 F2:2 A2:2 Bb2:2 C2:4 C3:2 C2:2 .:2 G2:2 Bb2:2 C3:2', 'F5:6 F5:2 D5:4 F5:4 G5:6 E5:2 C5:8', '.:28 C:2 x:2', true),
-    chorus('Chorus 2', 'Am7', 'Dm7', 'A1:4 A2:2 A1:2 .:2 E2:2 G2:2 A2:2 D2:4 D3:2 D2:2 .:2 A2:2 C3:2 D3:2', 'E5:4 G5:4 A5:4 G5:2 E5:2 F5:6 D5:2 A4:8', '.:24 Dm7:2 .:2 x:2 x:2'),
-    chorus('Chorus 3', 'Gm7', 'C7', 'G1:4 G2:2 G1:2 .:2 D2:2 F2:2 G2:2 C2:4 C3:2 C2:2 .:2 G2:2 Bb2:2 C3:2', 'D5:4 F5:4 Bb5:4 A5:2 G5:2 G5:4 F5:2 E5:2 C5:8', '.:24 C7:3 x:3 .:2'),
-    chorus('Chorus 4', 'F', 'F7', 'F1:4 F2:2 F1:2 .:2 C2:2 D2:2 F2:2 F1:4 F2:2 Eb2:2 .:2 C2:2 A1:2 C2:2', 'F5:6 A4:2 C5:4 F5:4 Eb5:6 D5:2 C5:8', 'F:3 x:3 .:10 F7:3 x:3 .:2 x:2 x:2 .:4'),
-    P('Bridge 1', '4/4 two bars', groove(true), sax('A4:8 C5:4 D5:4 E5:8 C5:8', { vol: 0.75 }), brass('Dm7:8 .:8 Am7:8 .:8', 0.35), org('Dm7:16 Am7:16', { vol: 0.55 }),
+    chorus('Chorus 2', 'Am7', 'Dm7', 'A1:4 A2:2 A1:2 .:2 E2:2 G2:2 A2:2 D2:4 D3:2 D2:2 .:2 A2:2 C3:2 D3:2', 'E5:4 G5:4 A5:4 G5:2 E5:2 F5:6 D5:2 A4:8', '.:24 Dm:2 .:2 x:2 x:2'),
+    chorus('Chorus 3', 'Gm7', 'C7', 'G1:4 G2:2 G1:2 .:2 D2:2 F2:2 G2:2 C2:4 C3:2 C2:2 .:2 G2:2 Bb2:2 C3:2', 'D5:4 F5:4 Bb5:4 A5:2 G5:2 G5:4 F5:2 E5:2 C5:8', '.:24 C:3 x:3 .:2'),
+    chorus('Chorus 4', 'F', 'F7', 'F1:4 F2:2 F1:2 .:2 C2:2 D2:2 F2:2 F1:4 F2:2 Eb2:2 .:2 C2:2 A1:2 C2:2', 'F5:6 A4:2 C5:4 F5:4 Eb5:6 D5:2 C5:8', 'F:3 x:3 .:10 F:3 x:3 .:2 x:2 x:2 .:4'),
+    P('Bridge 1', '4/4 two bars', groove(true), sax('A4:8 C5:4 D5:4 E5:8 C5:8', { vol: 0.75 }), rhy('Dm7', 'Am7'), org('Dm7:16 Am7:16', { vol: 0.55 }),
       ep('Dm7:6 x:10 Am7:6 x:10'), bass('D2:6 D2:2 .:4 A1:4 A1:6 A1:2 .:4 E2:4')),
-    P('Bridge 2', '4/4 two bars', groove(true, true), sax('D5:8 F5:4 G5:4 E5:4 F5:4 G5:8', { vol: 0.8 }), brass('Bbmaj7:8 .:8 C7sus4:8 C7:8', 0.4), org('Bbmaj7:16 C7sus4:8 C7:8', { vol: 0.55 }),
+    P('Bridge 2', '4/4 two bars', groove(true, true), sax('D5:8 F5:4 G5:4 E5:4 F5:4 G5:8', { vol: 0.8 }), rhy('Bbmaj7', 'C7'), org('Bbmaj7:16 C7sus4:8 C7:8', { vol: 0.55 }),
       ep('Bbmaj7:6 x:10 C7sus4:6 C7:10'), bass('Bb1:6 Bb1:2 .:4 F2:4 C2:6 C2:2 C2:2 D2:2 E2:4')),
     P('Breakdown', '4/4 two bars', D(KK, 'X.....x...X..... X.....x..x.X....', { vol: 0.9 }), D(SN, '....X.......X... ....X.......X...', { vol: 0.75 }), D(HH, 'x.x.x.x.x.x.x.x. x.x.x.x.x.x.x.x.', { vol: 0.28 }),
       bass('F1:6 F2:2 .:2 C2:2 A1:2 C2:2 Bb1:6 Bb2:2 .:2 F2:2 G2:2 A2:2'), chop(chops('Fmaj7', 'Bb9'))),
     P('Sax solo 1', '4/4 two bars', groove(true), sax('C5:2 D5:2 F5:4 G5:2 A5:2 G5:2 F5:2 D5:2 F5:2 D5:2 C5:2 A4:4 G4:4', { vol: 0.9 }), org('Fmaj7:16 Bb9:16', { vol: 0.5 }),
-      chop(chops('Fmaj7', 'Bb9')), bass('F1:6 F2:2 .:2 C2:2 A1:2 C2:2 Bb1:6 Bb2:2 .:2 F2:2 G2:2 A2:2')),
+      chop(chops('Fmaj7', 'Bb9')), rhy('Fmaj7', 'Bb9'), bass('F1:6 F2:2 .:2 C2:2 A1:2 C2:2 Bb1:6 Bb2:2 .:2 F2:2 G2:2 A2:2')),
     P('Sax solo 2', '4/4 two bars', groove(true, true), sax('A5:4 G5:2 E5:2 G5:4 E5:2 C5:2 D5:6 F5:2 A5:4 C6:4', { vol: 0.9 }), org('Am7:16 Dm7:16', { vol: 0.5 }),
-      chop(chops('Am7', 'Dm7')), bass('A1:6 A2:2 .:2 E2:2 G2:2 A2:2 D2:6 D3:2 .:2 A2:2 C3:2 D3:2'), brass('.:16 Dm7:2 .:2 x:2 .:10', 0.35)),
-    P('End', '4/4', D(KK, 'X...............'), D(CR, 'X...............', { vol: 0.65, verb: 0.4 }), sax('F5:16'), org('Fmaj9:16'), ep('Fmaj9:16'), brass('Fmaj7:16', 0.5), bass('F1:16')),
+      chop(chops('Am7', 'Dm7')), bass('A1:6 A2:2 .:2 E2:2 G2:2 A2:2 D2:6 D3:2 .:2 A2:2 C3:2 D3:2'), rhy('Am7', 'Dm7')),
+    P('End', '4/4', D(KK, 'X...............'), D(CR, 'X...............', { vol: 0.65, verb: 0.4 }), sax('F5:16'), org('Fmaj9:16'), ep('Fmaj9:16'), M('G:', 'Fmaj7:16', { vol: 0.5, pan: -0.45, verb: 0.3 }, { low: 52 }), bass('F1:16')),
   ];
   const V = ['Verse 1', 'Verse 2', 'Verse 3', 'Verse 4'], CH = ['Chorus 1', 'Chorus 2', 'Chorus 3', 'Chorus 4'];
   return song(100, pats, [
