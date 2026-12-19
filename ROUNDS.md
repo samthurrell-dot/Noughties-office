@@ -333,3 +333,22 @@ complex jazz are proven, write songs that are easier on the ears.
 - **Weakest (guesses until Sam listens):** the songs are short (under 2 minutes for three of them,
   because 16 patterns is the limit); the tune instruments (synth lead in Paper Boats, single guitar
   notes in Harbour Lights) may sound synthetic; rests do not stop a held note, so tunes ring on.
+- Sam on the new songs (19 Dec): Paper Boats sounds good, but the synth lead is like old Guitar Pro, so make
+  it instrumental with another lead; Sunday Kitchen works, but some supporting "sax" layers do not sit
+  cleanly, and the faint guitar strum could be a bigger part. Changed: Paper Boats tune on piano (verse,
+  pre-chorus, bridge) and lead guitar doubled by soft strings an octave up (chorus). Sunday Kitchen: the
+  brass (trumpets and trombones, the likely "sax layers") cut to short plain triads in the chorus and
+  intro, out of the bridge and solo; organ a little lower; a strummed soul rhythm guitar on the left
+  throughout, chops louder on the right. Re-rendered, unheard.
+- Sam (19 Dec): Harbour Lights a much better example. Long Way Round very good, but the guitar in the
+  first part too twangy (the picked guitar through the squashed clean amp). Two trials, unheard, not yet
+  the default: `warm` (Marshall JVM clean, no compressor, softer top) and `acoustic` (no amp, the direct
+  signal shaped like a flat-top body; there are no acoustic guitar recordings in the repo). In
+  `render_nam.py` as RENDER_AMP / RENDER_SUFFIX. Rusty Gate: the sax tune moved to a lead guitar on the
+  left, a second lead guitar on the right answers and harmonises the turnaround (Sam: the sax as a
+  stand-in singer does not work). Re-rendered, unheard.
+- Sam (19 Dec): acoustic version of Long Way Round, definitely; others improved; in Rusty Gate the two
+  lead guitars sound like one player. Changed: Long Way Round's rig is now `acoustic`. Rusty Gate has a
+  new rig `blues`: left lead Bugera 6262 crunch (bright), right lead Marshall JVM OD2 with a rounder neck
+  tone. Both are also in the mixer's export (`amps.js`: `acoustic`, `hgNeck`; `ampFor` takes the group,
+  so the right-hand lead `R:R` can have its own amp). Export checked in headless Chrome for both songs.

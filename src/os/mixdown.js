@@ -77,6 +77,7 @@ function fxChain(ctx, src, fxName, tone) {
     if (f.lowpass) biq('lowpass', f.lowpass);
     if (f.lowshelf) biq('lowshelf', f.lowshelf[0], null, f.lowshelf[1]);
     if (f.peak) biq('peaking', f.peak[0], f.peak[1], f.peak[2]);
+    if (f.highshelf) biq('highshelf', f.highshelf[0], null, f.highshelf[1]);
   }
   if (tone) { biq('lowshelf', 250, null, -tone / 2); biq('highshelf', 2800, null, tone); }
   return at;
@@ -157,7 +158,7 @@ export async function exportMaster(m, { realAmps = true, bars, studio = true, on
   const rig = m.state.rig || {}, mix = m.state.mix || {};
   const effKind = (g) => g.set.inst || g.kind;
   const here = m.groupsIn(bars), groups = playing(m).filter((g) => here.has(g.key));
-  const amped = realAmps && studio ? groups.filter((g) => !g.drum && GUITAR_KINDS.includes(effKind(g)) && ampFor(g.set.amp, effKind(g), rig.guitarAmp) !== 'none') : [];
+  const amped = realAmps && studio ? groups.filter((g) => !g.drum && GUITAR_KINDS.includes(effKind(g)) && ampFor(g.set.amp, effKind(g), rig.guitarAmp, g.key) !== 'none') : [];
   const cache = new Map();   // recordings decoded once for every render of this export
   const opts = (mixUse, di) => ({ studio: studio ? (di ? { guitarDI: true } : true) : false, rate: RATE, mix: mixUse, bars, cache });
   // 1. everything except the amped guitars
@@ -174,7 +175,7 @@ export async function exportMaster(m, { realAmps = true, bars, studio = true, on
   const tell = (t) => { let a = 0; for (const v of prog.values()) a += v; onStep(t, 0.08 + 0.87 * a / Math.max(1, amped.length)); };
   try {
     for (const g of amped) {
-      const kind = effKind(g), choice = ampFor(g.set.amp, kind, rig.guitarAmp), A = AMP_CHOICES[choice], file = CAPTURES[A.cap], amp = A.name.split(': ').pop();
+      const kind = effKind(g), choice = ampFor(g.set.amp, kind, rig.guitarAmp, g.key), A = AMP_CHOICES[choice], file = CAPTURES[A.cap], amp = A.name.split(': ').pop();
       prog.set(g.key, 0); tell(`${g.name}: recording`);
       const wet = chans(await m.render(opts(only(m, [g.key]), false))).map((c) => c.slice(0, n));
       if (rms(wet) < 1e-4) { prog.set(g.key, 1); continue; }
@@ -184,11 +185,11 @@ export async function exportMaster(m, { realAmps = true, bars, studio = true, on
         const mono = MONO.includes(kind);
         const ins = mono ? [Float32Array.from(di[0], (v, i) => v + di[1][i])] : di;
         const gdb = DI_PEAK_DB + (g.set.drive || 0) - 20 * Math.log10(peak(ins) + 1e-12), k = Math.pow(10, gdb / 20);
-        const nam = await capText(file), ps = ins.map(() => 0);
+        const nam = file ? await capText(file) : null, ps = ins.map(() => 0);
         let src = ins.map((x) => Float32Array.from(x, (v) => v * k));
         // a pedal in front (pre): its output goes into the amp as it comes out, as render_nam.py does
         if (A.pre) { const pf = CAPTURES[A.pre], pn = await capText(pf); src = await Promise.all(src.map((x) => P.go({ url: pf, nam: pn, x, onP: () => {} }))); }
-        let outs = await Promise.all(src.map((x, c) => P.go({ url: file, nam, x,
+        let outs = !file ? src : await Promise.all(src.map((x, c) => P.go({ url: file, nam, x,
           onP: (p) => { ps[c] = p; prog.set(g.key, 0.2 + 0.75 * ps.reduce((a, b) => a + b, 0) / ps.length); tell('Guitars through the amp models'); } })));
         if (mono) {
           // one player: the echo, then placed left to right as the WebAudio part was
@@ -197,7 +198,7 @@ export async function exportMaster(m, { realAmps = true, bars, studio = true, on
         } else if (outs.length === 1) outs = [outs[0], outs[0]];
         if (A.fx || g.set.tone) outs = await offline(outs, (ctx, src) => fxChain(ctx, src, A.fx, g.set.tone));
         const lv = rms(wet) / rms(outs); outs = outs.map((c) => Float32Array.from(c, (v) => v * lv));
-        outs = await room(outs, mono ? 0.2 : /clean|squash|funk|jazz/.test(choice) ? 0.3 : 0.12);
+        outs = await room(outs, mono ? 0.2 : /clean|squash|funk|jazz|acoustic/.test(choice) ? 0.3 : 0.12);
         for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) sum[c][i] += outs[c][i] || 0;
         prog.set(g.key, 1);
         return `${g.name}: ${A.name}${g.set.drive ? `, drive ${g.set.drive > 0 ? '+' : ''}${g.set.drive} dB` : ''}${g.set.tone ? `, tone ${g.set.tone > 0 ? '+' : ''}${g.set.tone}` : ''}`;

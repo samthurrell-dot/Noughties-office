@@ -8,6 +8,7 @@
 #   - each direct group through its capture (namrun.py), set to the measured level, given a little room
 #     (and the lead its echo), then everything mixed and saved at the loudness of the other studio MP3s
 # Usage (repo root, with `python3 -m http.server 8765` running): render_nam.py [song ...]
+# RENDER_AMP=warm RENDER_SUFFIX=-warm render_nam.py "Long Way Round" tries another amp, saved under another name
 import asyncio, base64, subprocess, sys, os
 import numpy as np, soundfile as sf
 from scipy.signal import fftconvolve
@@ -31,6 +32,12 @@ AMPS = {
   'clean': (B6262, JVM_CL, COMP),                                   # a squashed clean, as math rock players use
   'funk': (B6262, B333_CL, 'highpass=f=150,' + COMP + ',equalizer=f=1400:t=q:w=1:g=3'),
   'jazz': (B6262, JVM_CL, 'lowshelf=f=140:g=2,lowpass=f=2600'),     # a dark, round jazz tone
+  # Long Way Round (19 Dec, Sam: the picked guitar too twangy): a warm electric with no squash, and an
+  # acoustic-style guitar, the direct signal with no amp shaped like a flat-top's body (no acoustic recordings yet)
+  'warm': (B6262, JVM_CL, 'lowshelf=f=160:g=2,equalizer=f=2200:t=q:w=1:g=-3,lowpass=f=4200'),
+  'acoustic': (B6262, None, 'highpass=f=90,equalizer=f=110:t=q:w=1.2:g=4,equalizer=f=230:t=q:w=1:g=2,equalizer=f=2500:t=q:w=1:g=-3,'
+               'highshelf=f=7000:g=5,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=150:makeup=1.5'),
+  'blues': (B6262, JVM_CL, None, B6262, JVM_OD2, 'lowshelf=f=160:g=2,lowpass=f=3500'),   # two lead players: left 6262 crunch, right a rounder Marshall (neck pickup)
   'twinlead': ((OD808, B6262_LD), JVM_CL, None, JVM_OD2),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
 }
 DRIVE, CLEAN = ['D:', 'R:'], ['G:', 'g:', 'N:', 'C:']
@@ -73,6 +80,7 @@ async def render_jobs(page, song, jobs, section=None):
 def rms(x): return float(np.sqrt((x ** 2).mean()) + 1e-12)
 
 def amp(cap, x):
+    if cap is None: return x   # no amp: the direct signal
     # the first capture gets the direct signal at a guitar's level; a pedal's output goes into the next as it is
     gdb = DI_PEAK_DB - 20 * np.log10(np.abs(x).max() + 1e-12)
     for c in (cap if isinstance(cap, tuple) else (cap,)):
@@ -101,11 +109,11 @@ def placed(mono, like):
     side = np.sqrt((like ** 2).mean(0)); side = side / (np.sqrt((side ** 2).sum()) + 1e-12)
     return np.stack([mono * side[0], mono * side[1]], 1)
 
-def lead_through(cap, di, like):
+def lead_through(cap, di, like, tone=None):
     # one player: the direct take summed to one channel, through the amp, an echo, placed and set to the
     # level the WebAudio lead has, then a little room
     m = di.sum(1); g = amp(cap, np.stack([m, m], 1))[:len(di), 0]
-    g = fx(g, 'aecho=1:1:330|660:0.22|0.07'); g = placed(g, like); g *= rms(like) / rms(g); return room(g, 0.2)
+    g = fx(g, (tone + ',' if tone else '') + 'aecho=1:1:330|660:0.22|0.07'); g = placed(g, like); g *= rms(like) / rms(g); return room(g, 0.2)
 
 def main():
     async def go():
@@ -116,18 +124,21 @@ def main():
             names = sys.argv[1:] or [n for n in await pg.evaluate("import('./src/os/drums.js').then(m => m.SONG_LIST.map(s => s.name))") if n not in SKIP]
             for song in names:
                 rig, R = await render_song(pg, song)
+                if os.environ.get('RENDER_AMP'): rig['guitarAmp'] = os.environ['RENDER_AMP']   # try another amp for a listening test
                 drive, clean, cfx, *ld = AMPS.get(rig.get('guitarAmp'), AMPS['british']); ldcap = ld[0] if ld else drive
+                ldR, ldRfx = (ld[1], ld[2]) if len(ld) > 2 else (ldcap, None)   # the right-hand lead player, if different
                 n = min(len(v) for v in R.values()); mix = R['rest'][:n].copy(); used = []
                 if 'rhy' in R and rms(R['rhy']) > 1e-4:
                     g = amp(drive, R['rhyDI'][:n])[:n]; g *= rms(R['rhy'][:n]) / rms(g); mix += room(g, 0.12); used.append('rhythm: ' + str(drive))
                 for side in ('leadL', 'leadR'):
                     if side in R and rms(R[side]) > 1e-4:
-                        mix += lead_through(ldcap, R[side + 'DI'][:n], R[side][:n]); used.append(side + ': ' + str(ldcap))
+                        cap = ldR if side == 'leadR' else ldcap
+                        mix += lead_through(cap, R[side + 'DI'][:n], R[side][:n], ldRfx if side == 'leadR' else None); used.append(side + ': ' + str(cap))
                 if 'clean' in R and rms(R['clean']) > 1e-4:
                     # clean amps barely distort, so the clean parts share one amp, each side on its own
                     g = fx(amp(clean, R['cleanDI'][:n])[:n], cfx); g *= rms(R['clean'][:n]) / rms(g); mix += room(g, 0.3); used.append('clean: ' + str(clean))
                 sf.write(f'{TMP}/mix.wav', mix, SR)
-                fn = song.lower().replace('(', '').replace(')', '').strip().replace(' ', '-')
+                fn = song.lower().replace('(', '').replace(')', '').strip().replace(' ', '-') + os.environ.get('RENDER_SUFFIX', '')
                 # the loudness and ceiling of the earlier studio MP3s (about -11 LUFS, peaks near -1.3 dB)
                 subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f'{TMP}/mix.wav', '-af', 'alimiter=limit=0.84:attack=3:release=60:level=false,loudnorm=I=-11:TP=-1.3:LRA=11', '-ar', '44100', '-b:a', '160k', f'share/songs/studio/{fn}.mp3'], check=True)
                 print(f'{song} [{rig.get("guitarAmp")}] -> share/songs/studio/{fn}.mp3; ' + ('; '.join(u.replace('Phillipe P ', '').split('-NoDrive')[0].split('-Cab')[0] for u in used) or 'no guitar'), flush=True)
