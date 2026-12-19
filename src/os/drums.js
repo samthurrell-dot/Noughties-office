@@ -105,7 +105,19 @@ const PAD_KITS = {
 };
 const PAD_KEYS = ['1', '2', '3', '4', 'Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F', 'Z', 'X', 'C', 'V'];
 const PAD_TAIL = ['b:55', 'b:65.41', 'b:73.42', 'c:' + CH.Am, 'c:' + CH.G, 'c:' + CH.F, 'c:' + CH.E];
-const padIds = (kit) => [...(PAD_KITS[kit] || PAD_KITS.synth), ...PAD_TAIL];
+// "This song's sounds": the song's drums (up to 8, most used first), then its notes and chords
+// (most used first), so the pads play along in the song's own sounds
+function songPads(state) {
+  const count = new Map();
+  for (const P of state.slots) for (const t of P.tracks) { const n = t.steps.filter((v) => v).length; if (n) count.set(t.id, (count.get(t.id) || 0) + n); }
+  const by = (f) => [...count.entries()].filter(([id]) => f(id)).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const drums = by((id) => !/^[a-zA-Z]:/.test(id)).slice(0, 8), notes = by((id) => /^[a-zA-Z]:/.test(id));
+  const out = [...drums, ...notes].slice(0, 16);
+  for (const id of padIds('synth')) { if (out.length >= 16) break; if (!out.includes(id)) out.push(id); }
+  return out;
+}
+const padIds = (kit, state = null) => (kit === 'song' && state ? songPads(state) : [...(PAD_KITS[kit] || PAD_KITS.synth), ...PAD_TAIL]);
+const PAD_KIT_NAMES = { song: "This song's own sounds" };
 
 // time signatures: a step is a sixteenth note; the groups are where the bar's beats fall
 // "swing" bars split each beat in three (triplet eighths), so swung notes sit exactly; "two bars"
@@ -264,7 +276,7 @@ function loadState(read = true) {
   let s = null;
   if (read) try { s = JSON.parse(localStorage.getItem(STORE)) || JSON.parse(localStorage.getItem(OLD)); } catch (e) { /* a fresh start */ }
   if (s && Array.isArray(s.slots)) {
-    return { tempo: clamp(s.tempo, 60, 240, 112), swing: clamp(s.swing, 0, 100, 0), slot: clamp(s.slot | 0, 0, NS - 1, 0), padKit: PAD_KITS[s.padKit] ? s.padKit : 'synth',
+    return { tempo: clamp(s.tempo, 60, 240, 112), swing: clamp(s.swing, 0, 100, 0), slot: clamp(s.slot | 0, 0, NS - 1, 0), padKit: PAD_KITS[s.padKit] || s.padKit === 'song' ? s.padKit : 'synth',
       keep: !!s.keep, mode: s.mode === 'song' ? 'song' : 'pattern', loop: s.loop !== false, title: typeof s.title === 'string' ? s.title.slice(0, 40) : '', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song), rig: fixRig(s.rig), mix: fixMix(s.mix) };
   }
   const st = PRESETS['Starter groove'], slots = Array.from({ length: NS }, () => fixSlot({}));
@@ -526,7 +538,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
   function preload() {
     if (!S.on) return;
     const urls = new Set();
-    for (const id of padIds(state.padKit)) for (const u of urlsFor(id)) urls.add(u);
+    for (const id of padIds(state.padKit, state)) for (const u of urlsFor(id)) urls.add(u);
     for (const p of state.slots) for (const t of p.tracks) for (const u of urlsFor(t.id, t.pitch)) urls.add(u);
     for (const id of mixedIds(state.mix)) for (const u of urlsFor(id.id, id.pitch)) urls.add(u);
     // resolves when every file has loaded or failed, for a page that wants to wait before playing
@@ -729,14 +741,14 @@ export function mountDrums(body, m, S, opts) {
   let open = -1, sel = -1, drawn = -1;
 
   body.innerHTML = `<p class="mute" ${S.on ? 'hidden' : ''}>Sound is off. <button class="small en">Enable sound</button></p>
-    <div class="padbar"><span>Pads play</span><select class="padkit" aria-label="Kit for the pads">${Object.keys(PAD_KITS).map((k) => `<option value="${k}">${esc(KITS.find((x) => x.id === k).name)}</option>`).join('')}</select></div>
+    <div class="padbar"><span>Pads play</span><select class="padkit" aria-label="Kit for the pads">${['song', ...Object.keys(PAD_KITS)].map((k) => `<option value="${k}">${esc(PAD_KIT_NAMES[k] || KITS.find((x) => x.id === k).name)}</option>`).join('')}</select></div>
     <div class="pads">${PAD_KEYS.map((key, i) => `<button class="pad p${Math.floor(i / 4)}" data-i="${i}"><b></b><span>${key}</span></button>`).join('')}</div>
     <div class="seq">
       <div class="seqhead">
         <button class="small play">Play</button>
         <label>Tempo <input class="tempo" type="range" min="60" max="240" step="1"><output class="tempo-v"></output></label>
         <label>Swing <input class="swing" type="range" min="0" max="100" step="1"><output class="swing-v"></output></label>
-        <button class="small wav" title="Save the song, or this pattern four times, as a WAV file">Save as a sound file</button><button class="small wav studio" title="Slower: guitar through an amp, real sax and brass players, played rather than triggered">Studio version</button>
+        <button class="small wav" title="Save the song, or this pattern four times, as a WAV file">Save as a sound file</button><button class="small wav studio" title="Slower: guitar through an amp, real sax and brass players, played rather than triggered">Save studio version</button>
         <button class="small mid" title="Save the notes as a MIDI file, to open in a music program (a DAW) and play on its instruments">Save as MIDI</button>
       </div>
       <label class="keep"><input type="checkbox" role="switch" class="keepsw"><span class="sw" aria-hidden="true"></span><span><b>Keep playing when I leave</b>
@@ -776,7 +788,7 @@ export function mountDrums(body, m, S, opts) {
 
   // ---- the pads
   function drawPads() {
-    const ids = padIds(state.padKit);
+    const ids = padIds(state.padKit, state);
     body.querySelectorAll('.pad').forEach((b, i) => { b.dataset.id = ids[i]; b.querySelector('b').textContent = info(ids[i])?.name || ''; });
     $('.padkit').value = state.padKit;
   }
@@ -1077,7 +1089,7 @@ export function mountDrums(body, m, S, opts) {
   };
 }
 export const KIT_COLOURS = { synth: '#9b7be0', 'lm-2': '#e9a54c', 'cr-78': '#5fbf77', keys: '#5aa6e0', neon: '#e05aa6', avl: '#d8d2c4', band: '#e0c45a', rock: '#e0645a' };
-export { kitOf, SONGS, lenOf, divOf };
+export { kitOf, SONGS, lenOf, divOf, fixSlot, fixSong, info, SIG_NAMES, WORD };
 
 // ---- the small player in the corner: shown while the beat plays and no view of it is open
 // opts: { open() goes to the drum pad }
