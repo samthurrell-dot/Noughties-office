@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 17 Dec 2026
+Last updated: 19 Dec 2026
 
 ## Done
 - [x] **Round 14, NOT yet the main room**: it is on branch `wip/light2`, with a copy in `next/` on `main` for Sam to
@@ -40,6 +40,9 @@ Last updated: 17 Dec 2026
 - [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
 
 ## In progress
+- Round 15 (songs): five new, easier songs (Paper Boats, Sunday Kitchen, Harbour Lights, Long Way Round,
+  Rusty Gate) written in two-bar phrases so sections do not loop one bar. In the song library;
+  studio MP3s in `share/songs/studio/`. Not yet heard by Sam. See ROUNDS.md.
 - 17 Dec: Sam reports about 50 frames a second on his tablet. The laptop that crashed is a different machine and is still
   to be checked (an ordinary browser will do; the Claude app's own browser there still has its graphics off).
 - **Round 14 needs one look on a real computer before it becomes the main room.** On Sam's PC (Intel UHD, in the
