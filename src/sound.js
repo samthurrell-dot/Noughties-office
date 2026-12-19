@@ -5,11 +5,13 @@
 // Real instruments (sounds/bass, piano...) play through sample(): the nearest recorded note, sped up or
 // slowed to the note wanted, with its own attack, hold and release.
 // opts.ctx: an OfflineAudioContext to render into (the drum pad's "Save as a sound file"); then it is on.
+// opts.cache: a Map to share decoded recordings between renders at the same rate (the mixer's export
+// renders a song several times; decoding every recording again each time was most of the wait).
 export function createSound(opts = {}) {
   let ctx = null, master = null, on = !!opts.ctx, noiseBuf = null, rev = null, gate = null, ready = Promise.resolve();
   // where the coded sounds go and how far they are tuned: hit() points these at a gain and panner
   let bus = null, pm = 1;
-  const buffers = new Map();
+  const buffers = opts.cache || new Map();
   function init() {
     if (ctx) return;
     // "balanced" gives the audio a slightly bigger buffer than "interactive", so a busy page crackles less
