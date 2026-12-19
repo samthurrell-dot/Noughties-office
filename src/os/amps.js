@@ -23,6 +23,9 @@ export const FX = {
   squash: [COMP],
   funk: [{ highpass: 150 }, COMP, { peak: [1400, 1, 3] }],
   jazz: [{ lowshelf: [140, 2] }, { lowpass: 2600 }],
+  // no amp: the direct guitar shaped like a flat-top's body (there are no acoustic recordings yet)
+  acoustic: [{ highpass: 90 }, { peak: [110, 1.2, 4] }, { peak: [230, 1, 2] }, { peak: [2500, 1, -3] }, { highshelf: [7000, 5] }, { comp: [-20, 2.5, 0.008, 0.15, 1.5] }],
+  neck: [{ lowshelf: [160, 2] }, { lowpass: 3500 }],   // a neck pickup, rolled back: a second player's rounder lead
 };
 
 export const AMP_CHOICES = {
@@ -34,24 +37,30 @@ export const AMP_CHOICES = {
   funk: { name: 'Funk clean: Bugera 333', cap: 'b333Clean', fx: 'funk', preview: { A: 'funk', clean: true } },
   metal: { name: 'Metal rhythm: OD808 pedal into Bugera 6262 lead', pre: 'od808', cap: 'b6262Lead', preview: { A: 'twinlead' } },   // Sam's pick, 15 Dec
   jazz: { name: 'Warm jazz: JVM clean, dark', cap: 'jvmClean', fx: 'jazz', preview: { A: 'jazz', clean: true } },
+  acoustic: { name: 'Acoustic style: no amp, body shaped', fx: 'acoustic', preview: { A: 'acoustic', clean: true } },   // Sam's pick for Long Way Round, 19 Dec
+  hgNeck: { name: 'Neck lead: Marshall JVM (OD2), rounder', cap: 'jvmOd2', fx: 'neck', preview: { A: 'highgain' } },
   none: { name: 'No amp model (the older studio amp)' },
 };
 
-// the song's own amp (its rig's guitarAmp) as real amps: [for drive parts (D:, R:), for clean parts, for leads (R:) if not the drive amp]
+// the song's own amp (its rig's guitarAmp) as real amps: [for drive parts (D:, R:), for clean parts, for leads (R:) if not the drive amp,
+// for the right-hand lead player if not the same as the left]
 export const SONG_AMPS = {
   highgain: ['hg', 'clean'],
   british: ['crunch', 'clean'],
   clean: ['crunch', 'squash'],
   funk: ['crunch', 'funk'],
   jazz: ['crunch', 'jazz'],
+  acoustic: ['crunch', 'acoustic'],
+  blues: ['crunch', 'clean', 'crunch', 'hgNeck'],   // two lead players: left Bugera 6262 crunch, right a rounder Marshall (Sam, 19 Dec)
   twinlead: ['metal', 'clean', 'hg'],   // the twin-lead metal package: rhythm through the pedal and 6262 lead, leads Marshall
 };
 export const DRIVE_KINDS = ['D:', 'R:'], CLEAN_KINDS = ['G:', 'g:', 'N:', 'C:'];
 export const GUITAR_KINDS = [...DRIVE_KINDS, ...CLEAN_KINDS];
 
 // which AMP_CHOICES entry a guitar part ends up with
-export function ampFor(choice, kind, rigAmp) {
+export function ampFor(choice, kind, rigAmp, key) {
   if (choice && choice !== 'song') return choice;
   const s = SONG_AMPS[rigAmp] || SONG_AMPS.british;
+  if (kind === 'R:' && key === 'R:R' && s[3]) return s[3];
   return kind === 'R:' && s[2] ? s[2] : DRIVE_KINDS.includes(kind) ? s[0] : s[1];
 }

@@ -873,8 +873,8 @@ const RIGS = {
   'Paper Boats': { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' },
   'Sunday Kitchen': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'funk', guitarTuning: 'standard' },
   'Harbour Lights': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'jazz', guitarTuning: 'standard' },
-  'Long Way Round': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'clean', guitarTuning: 'standard' },
-  'Rusty Gate': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' },
+  'Long Way Round': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'acoustic', guitarTuning: 'standard' },
+  'Rusty Gate': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'blues', guitarTuning: 'standard' },
 };
 export const SONG_BOOK = [
   { name: 'Cathedral of Gears', genre: 'Prog rock', make: cathedral, about: 'Organ, strings and a Moog-style lead; a riff in 7/8, a theme in 4/4, an organ solo in 11/8, and a half-time finale that ends in E major.' },

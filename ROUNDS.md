@@ -347,3 +347,8 @@ complex jazz are proven, write songs that are easier on the ears.
   `render_nam.py` as RENDER_AMP / RENDER_SUFFIX. Rusty Gate: the sax tune moved to a lead guitar on the
   left, a second lead guitar on the right answers and harmonises the turnaround (Sam: the sax as a
   stand-in singer does not work). Re-rendered, unheard.
+- Sam (19 Dec): acoustic version of Long Way Round, definitely; others improved; in Rusty Gate the two
+  lead guitars sound like one player. Changed: Long Way Round's rig is now `acoustic`. Rusty Gate has a
+  new rig `blues`: left lead Bugera 6262 crunch (bright), right lead Marshall JVM OD2 with a rounder neck
+  tone. Both are also in the mixer's export (`amps.js`: `acoustic`, `hgNeck`; `ampFor` takes the group,
+  so the right-hand lead `R:R` can have its own amp). Export checked in headless Chrome for both songs.

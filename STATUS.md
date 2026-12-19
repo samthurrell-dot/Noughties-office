@@ -49,7 +49,7 @@ Last updated: 19 Dec 2026
   (OD808 into 6262 lead); round 14d (an intro that hints at the hook, then builds); Sam: "the song sounds good" (19 Dec). See ROUNDS.md.
 - Round 15 (songs): five new, easier songs (Paper Boats, Sunday Kitchen, Harbour Lights, Long Way Round,
   Rusty Gate) written in two-bar phrases so sections do not loop one bar. In the song library;
-  studio MP3s in `share/songs/studio/`. Not yet heard by Sam. See ROUNDS.md.
+  studio MP3s in `share/songs/studio/`. Sam liked the second versions (19 Dec); see ROUNDS.md.
 - 17 Dec: Sam reports about 50 frames a second on his tablet. The laptop that crashed is a different machine and is still
   to be checked (an ordinary browser will do; the Claude app's own browser there still has its graphics off).
 - **Round 14 needs one look on a real computer before it becomes the main room.** On Sam's PC (Intel UHD, in the

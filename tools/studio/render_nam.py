@@ -37,6 +37,7 @@ AMPS = {
   'warm': (B6262, JVM_CL, 'lowshelf=f=160:g=2,equalizer=f=2200:t=q:w=1:g=-3,lowpass=f=4200'),
   'acoustic': (B6262, None, 'highpass=f=90,equalizer=f=110:t=q:w=1.2:g=4,equalizer=f=230:t=q:w=1:g=2,equalizer=f=2500:t=q:w=1:g=-3,'
                'highshelf=f=7000:g=5,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=150:makeup=1.5'),
+  'blues': (B6262, JVM_CL, None, B6262, JVM_OD2, 'lowshelf=f=160:g=2,lowpass=f=3500'),   # two lead players: left 6262 crunch, right a rounder Marshall (neck pickup)
   'twinlead': ((OD808, B6262_LD), JVM_CL, None, JVM_OD2),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
 }
 DRIVE, CLEAN = ['D:', 'R:'], ['G:', 'g:', 'N:', 'C:']
@@ -108,11 +109,11 @@ def placed(mono, like):
     side = np.sqrt((like ** 2).mean(0)); side = side / (np.sqrt((side ** 2).sum()) + 1e-12)
     return np.stack([mono * side[0], mono * side[1]], 1)
 
-def lead_through(cap, di, like):
+def lead_through(cap, di, like, tone=None):
     # one player: the direct take summed to one channel, through the amp, an echo, placed and set to the
     # level the WebAudio lead has, then a little room
     m = di.sum(1); g = amp(cap, np.stack([m, m], 1))[:len(di), 0]
-    g = fx(g, 'aecho=1:1:330|660:0.22|0.07'); g = placed(g, like); g *= rms(like) / rms(g); return room(g, 0.2)
+    g = fx(g, (tone + ',' if tone else '') + 'aecho=1:1:330|660:0.22|0.07'); g = placed(g, like); g *= rms(like) / rms(g); return room(g, 0.2)
 
 def main():
     async def go():
@@ -125,12 +126,14 @@ def main():
                 rig, R = await render_song(pg, song)
                 if os.environ.get('RENDER_AMP'): rig['guitarAmp'] = os.environ['RENDER_AMP']   # try another amp for a listening test
                 drive, clean, cfx, *ld = AMPS.get(rig.get('guitarAmp'), AMPS['british']); ldcap = ld[0] if ld else drive
+                ldR, ldRfx = (ld[1], ld[2]) if len(ld) > 2 else (ldcap, None)   # the right-hand lead player, if different
                 n = min(len(v) for v in R.values()); mix = R['rest'][:n].copy(); used = []
                 if 'rhy' in R and rms(R['rhy']) > 1e-4:
                     g = amp(drive, R['rhyDI'][:n])[:n]; g *= rms(R['rhy'][:n]) / rms(g); mix += room(g, 0.12); used.append('rhythm: ' + str(drive))
                 for side in ('leadL', 'leadR'):
                     if side in R and rms(R[side]) > 1e-4:
-                        mix += lead_through(ldcap, R[side + 'DI'][:n], R[side][:n]); used.append(side + ': ' + str(ldcap))
+                        cap = ldR if side == 'leadR' else ldcap
+                        mix += lead_through(cap, R[side + 'DI'][:n], R[side][:n], ldRfx if side == 'leadR' else None); used.append(side + ': ' + str(cap))
                 if 'clean' in R and rms(R['clean']) > 1e-4:
                     # clean amps barely distort, so the clean parts share one amp, each side on its own
                     g = fx(amp(clean, R['cleanDI'][:n])[:n], cfx); g *= rms(R['clean'][:n]) / rms(g); mix += room(g, 0.3); used.append('clean: ' + str(clean))
