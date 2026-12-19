@@ -379,3 +379,12 @@ way from the breakdown back to the riff felt rushed.
   held over them, the drums falling into half time with a fill, straight into Breakdown 1 (bass leading, the
   drums carrying on), 2 and 3. The toms-only lull and the held breath are gone. The finale plays three times
   and fades over its last 12 s (`HARBOUR_FULL_FADE`, done in `render_long.py`). About 2 min 37 s. Not yet heard.
+- **Sam on 16c:** keep a drums-only part, but make it fit: slow down properly after the solo, then bring the
+  bass in, so the breakdown riff does not arrive out of nowhere.
+- **What changed (16d):** after the climb, "Wind down 1" (the last chord rings, both leads hold E and G, the
+  drums go half time) and "Wind down 2" (quieter C and B chords, drums down to kick, ride bell and floor tom);
+  then "Drum groove" twice (kick, toms, cross-stick, a faint string chord under it); "Bass in 1" (the bass on
+  the song's chords E C D B, as the sweeps) and "Bass in 2" twice (the breakdown riff on bass, snare back on
+  three); then the guitars: Breakdown 1, 2 (x2), 3 (x2), the finale three times and the fade. "Turn" removed.
+  Measured: the level falls about 6 dB through the wind-down and climbs back over the build. About 2 min 51 s.
+  Not yet heard.

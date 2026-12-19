@@ -166,12 +166,26 @@ function harbourPats() {
     P('Climb', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxX.......', { vol: 0.9 }), D(SN, '....X.......X.......X...X.X.XXXX', { vol: 0.9, verb: 0.05 }),
       D(CR, 'X.......................X.......', { vol: 0.6 }), drv('B5:8 x:8 B5:8 E5:8', { vol: 0.5 }), bass('B1:8 B1:8 B1:8 E1:8'),
       twin([['B4 C5 D#5 E5 F#5 G5 A5 B5 A5 G5 F#5 E5 D#5 E5 F#5 G5 A5 B5 C6 B5 A5 G5 F#5 D#5 E5:8', H, -2]], { vol: 0.62 })),
-    // the turn from the solo into the breakdown (Sam: no stop; let it slow into it): the climb lands on big
-    // open chords, the twin leads hold over them, the drums fall into half time in the second bar and fill
-    P('Turn', '4/4 two bars', D(KK, 'X..X..X.X..X..X.X.......X.X.X.X.', { vol: 1.1 }), D(SN, '....X.......X...........X...XXXX', { vol: 0.95, verb: 0.08 }),
-      D(CR, 'X.....X.....X...X.......X.......', { vol: 0.6 }), D(T3, '............................XXXX', { vol: 0.85, pan: 0.4 }),
-      drv('E5:6 D5:6 C5:4 C5:8 B5:8', { vol: 0.55 }), bass('E1:6 D2:6 C2:4 C2:8 B1:8', { vol: 1.05 }),
-      twin([['E5:12 D5:4', N], ['C5:8 D#5:8', H]], { vol: 0.62 })),
+    // the way down from the solo into the breakdown (Sam, 19 Dec: slow down properly, then drums, then bass,
+    // then guitar). First the climb's last chord rings, both leads holding E and G over it; then quieter
+    // chords (C, B) as the drums thin out to kick, ride bell and floor tom
+    P('Wind down 1', '4/4 two bars', D(KK, 'X.......X.......X...............', { vol: 1 }), D(SN, '........X.......................', { vol: 0.85, verb: 0.15 }),
+      D(CR, 'X...............................', { vol: 0.65, verb: 0.3 }), D(RD, 'x...x...x...x...x...x...........', { vol: 0.35, pan: -0.3 }),
+      drv('E5:32', { vol: 0.5, verb: 0.25 }), bass('E1:32'), str('Em:32', { vol: 0.6 }), twin([['E5:32', N]], { vol: 0.55, verb: 0.35 })),
+    P('Wind down 2', '4/4 two bars', D(KK, 'X...............X...............', { vol: 0.85 }), D(RB, 'x.......x.......x.......x.......', { vol: 0.3, pan: -0.3 }),
+      D(T3, '........................x...x.x.', { vol: 0.55, pan: 0.4, verb: 0.15 }),
+      drv('C5:16 B5:16', { vol: 0.38, verb: 0.3 }), bass('C2:16 B1:16', { vol: 0.85 }), str('C:16 B:16', { vol: 0.55 })),
+    // the drums alone in half time, a faint string chord holding underneath so the song does not fall away
+    P('Drum groove', '4/4 two bars', D(KK, 'X.......X..X....X.......X..X....', { vol: 0.85 }), D('avl/sidestick', two('........x.......'), { vol: 0.55, pan: -0.2 }),
+      D(T3, '...x......x...x....x......x.xx.x', { vol: 0.7, pan: 0.4, verb: 0.15 }), D(T2, '......x...............x.........', { vol: 0.55, verb: 0.15 }),
+      D('avl/hat-pedal', two('x...x...x...x...'), { vol: 0.4, pan: 0.3 }), str('Em:32', { vol: 0.3 })),
+    // the bass comes in on the song's own chords (E, C, D, B, as the sweeps), then plays the breakdown riff
+    P('Bass in 1', '4/4 two bars', D(KK, 'X.......X..X....X.......X..X....', { vol: 0.85 }), D('avl/sidestick', two('........x.......'), { vol: 0.55, pan: -0.2 }),
+      D(T3, '...x......x...x....x......x.xx.x', { vol: 0.7, pan: 0.4, verb: 0.15 }), D('avl/hat-pedal', two('x...x...x...x...'), { vol: 0.4, pan: 0.3 }),
+      bass('E1:6 E1:2 C2:6 C2:2 D2:6 D2:2 B1:6 B1:2', { vol: 1 })),
+    P('Bass in 2', '4/4 two bars', D(KK, 'X..X....X.xX....X..X....X.xX....', { vol: 0.95 }), D(SN, '........X...............X...X.XX', { vol: 0.85, verb: 0.1 }),
+      D(T3, '...x......x...x.....x.....x.....', { vol: 0.7, pan: 0.4, verb: 0.15 }), D(RB, two('x...x...x...x...'), { vol: 0.35, pan: -0.3 }),
+      bass('E1:3 E1:1 G1:2 E1:2 A1:2 G1:2 E1:2 D2:2 E1:3 E1:1 G1:2 E1:2 A#1:4 A1:2 G1:2', { vol: 1.1 })),
     // the end of the song grows out of the breakdown, not the chorus: its riff, heavy, with the twin
     // leads singing a slow tune over it in thirds, fading out (HARBOUR_FULL_FADE)
     P('Finale 1', '4/4 two bars', D(KK, 'X..XX.X.X.X.X.X.X..XX.X.X...X.X.', { vol: 1.1 }), D(SN, two('........X.......'), { vol: 0.95, verb: 0.08 }),
@@ -207,9 +221,10 @@ export const HARBOUR_FULL_FORM = [
   ['Bridge', ['Bridge 1', 'Bridge 2'], 2],
   ['Trade', ['Trade L1', 'Trade L2', 'Trade R1', 'Trade R2'], 2],
   ['Solo', ['Solo 1', 'Solo 2', 'Solo 1', 'Solo 3'], 1],
-  ['Sweeps', ['Sweeps 1', 'Sweeps 2', 'Sweeps 3', 'Sweeps 4'], 1], ['Climb', ['Climb'], 1], ['Turn', ['Turn'], 1],
-  // the breakdown with the drums carrying on: the bass leads, the guitars join, the heaviest pass
-  ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2],
+  ['Sweeps', ['Sweeps 1', 'Sweeps 2', 'Sweeps 3', 'Sweeps 4'], 1], ['Climb', ['Climb'], 1],
+  // down from the solo, the drums alone, the bass in, then the guitars back one step at a time
+  ['Wind down', ['Wind down 1', 'Wind down 2'], 1], ['Drums', ['Drum groove'], 2], ['Bass in', ['Bass in 1'], 1], ['Bass riff', ['Bass in 2'], 2],
+  ['Breakdown', ['Breakdown 1'], 1], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2],
   // then the song stays on the breakdown's riff, the twin leads over it, and fades
   ['Finale', ['Finale 1', 'Finale 2'], 3],
 ];
