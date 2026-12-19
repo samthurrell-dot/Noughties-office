@@ -340,3 +340,10 @@ complex jazz are proven, write songs that are easier on the ears.
   brass (trumpets and trombones, the likely "sax layers") cut to short plain triads in the chorus and
   intro, out of the bridge and solo; organ a little lower; a strummed soul rhythm guitar on the left
   throughout, chops louder on the right. Re-rendered, unheard.
+- Sam (19 Dec): Harbour Lights a much better example. Long Way Round very good, but the guitar in the
+  first part too twangy (the picked guitar through the squashed clean amp). Two trials, unheard, not yet
+  the default: `warm` (Marshall JVM clean, no compressor, softer top) and `acoustic` (no amp, the direct
+  signal shaped like a flat-top body; there are no acoustic guitar recordings in the repo). In
+  `render_nam.py` as RENDER_AMP / RENDER_SUFFIX. Rusty Gate: the sax tune moved to a lead guitar on the
+  left, a second lead guitar on the right answers and harmonises the turnaround (Sam: the sax as a
+  stand-in singer does not work). Re-rendered, unheard.

@@ -808,8 +808,10 @@ function longWayRound() {
 // a shuffle on the ride, the tune on tenor sax with the lead guitar answering it, a guitar solo
 // chorus, a last chorus that starts in stop time (the band hits once a bar), and a tag ending.
 function rustyGate() {
-  const sax = (s) => M('X:', s, { vol: 0.95, pan: 0.15, verb: 0.3 });
-  const lead = (s, vol = 0.65) => M('R:', s, { vol, pan: -0.2, verb: 0.3 });
+  // 19 Dec (Sam: the sax as a stand-in singer does not work, the guitar sounds great): the tune is on a
+  // lead guitar on the left, a second lead guitar on the right answers it and harmonises the turnaround
+  const sax = (s) => M('R:', s, { vol: 0.75, pan: -0.35, verb: 0.3 });
+  const lead = (s, vol = 0.65) => M('R:', s, { vol, pan: 0.35, verb: 0.3 });
   const org = (s, vol = 0.38) => M('O:', s, { vol, pan: 0.3, verb: 0.3 }, { low: 52 });
   const bass = (s) => M('B:', s, { vol: 0.9 });
   const BOOG = { A: ['=A2+E3', '=A2+F#3'], D: ['=D3+A3', '=D3+B3'], E: ['=E2+B2', '=E2+C#3'] };
@@ -830,7 +832,7 @@ function rustyGate() {
     ['.:3 E4:2 G4:1 A4:2 C5:1 D5:2 C5:1 A4:3 G4:3 E4:6', '.:12 .:6 E5:2 C5:1 A4:3'],
     ['.:3 F#4:2 A4:1 C5:3 D5:2 C5:1 A4:6 .:6', '.:12 .:6 F#5:2 D5:1 A4:3'],
     ['.:3 E4:2 G4:1 A4:3 C#5:3 A4:12', '.:12 .:3 E5:3 C5:2 A4:1 C5:3'],
-    ['B4:6 G#4:3 E4:3 A4:3 F#4:3 D4:6', '.:24'],
+    ['B4:6 G#4:3 E4:3 A4:3 F#4:3 D4:6', 'D5:6 B4:3 G#4:3 C#5:3 A4:3 F#4:6'],
     ['E4:3 G4:2 A4:7 .:12', '.:12 E5:2 D5:1 C5:2 B4:1 G#4:6'],
   ];
   const solo = [
@@ -844,7 +846,7 @@ function rustyGate() {
   const pats = [
     P('Intro', '4/4 swing two bars', kit(true), gtr('A', 'E'), bass(`${WALK.A} ${WALK.E}`), org('A7:12 E7:12'), lead('.:12 E5:2 D5:1 C5:2 B4:1 A4:2 G#4:1 E4:3', 0.75)),
     ...head.map(([s, g], i) => piece(`Tune ${i + 1}`, i, [sax(s), lead(g)], { crash: true })),
-    ...solo.map((s, i) => piece(`Solo ${i + 1}`, i, lead(s, 0.78), { crash: true })),
+    ...solo.map((s, i) => piece(`Solo ${i + 1}`, i, M('R:', s, { vol: 0.8, pan: -0.2, verb: 0.3 }), { crash: true })),
     stop('Stops 1', 'A', 'D', '.:3 A4:2 C5:1 E5:3 C5:2 A4:1 D5:3 C5:2 A4:1 F#4:6'),
     stop('Stops 2', 'A', 'A', '.:3 E4:2 G4:1 A4:2 C5:1 D5:2 Eb5:1 E5:6 .:6'),
     P('End', '4/4 swing', D(KK, 'X...........', { vol: 0.8 }), D(CR, 'X...........', { vol: 0.6, verb: 0.4 }), D(SN, 'X..xxxxxxxxX', { vol: 0.5 }),
@@ -887,7 +889,7 @@ export const SONG_BOOK = [
   { name: 'Sunday Kitchen', genre: 'Soul', make: sundayKitchen, about: 'A warm soul groove in F: alto sax on the tune, organ, guitar chops, a moving finger bass, brass answers, a breakdown and a sax solo.' },
   { name: 'Harbour Lights', genre: 'Bossa nova', make: harbourLights, about: 'A gentle bossa in C: the tune on clean guitar over the bossa rhythm, a rim click on the clave, strings in the bridge, an electric piano solo.' },
   { name: 'Long Way Round', genre: 'Country ballad', make: longWayRound, about: 'A slow 12/8 ballad in D: the tune on piano, strummed and picked guitars, strings in the chorus, a bridge in B minor and a guitar solo.' },
-  { name: 'Rusty Gate', genre: 'Blues', make: rustyGate, about: 'A twelve-bar shuffle in A: boogie guitar and walking bass, tenor sax answered by lead guitar, a guitar solo and a stop-time last chorus.' },
+  { name: 'Rusty Gate', genre: 'Blues', make: rustyGate, about: 'A twelve-bar shuffle in A: boogie guitar and walking bass, two lead guitars answering each other, a guitar solo and a stop-time last chorus.' },
   { name: 'Lydian Clockwork', genre: 'Complex jazz', make: lydian, about: 'Modal jazz in 5/4 with stacked-fourth chords, a bridge in 7/8 and a jazz waltz in 3/4 at the same beat.' },
 ];
 for (const x of SONG_BOOK) { const make = x.make; x.rig = RIGS[x.name]; x.make = () => ({ ...make(), rig: RIGS[x.name] }); }
