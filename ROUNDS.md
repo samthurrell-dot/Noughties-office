@@ -369,3 +369,21 @@ version play in the pad; make live playing and song building more intuitive; let
 - **Weakest:** the Build tab is still the old sequencer layout (dense on a phone); Studio has no
   progress while it records; the room's drum machine panel has none of this (page only).
 
+## Round 17: pixel videos for the five new songs (19 Dec 2026)
+Sam: liked the first two pixel animations (rough, but cool); wants full versions for the new songs,
+with new labels.
+- **Changed:** five new scenes in `src/pixel/`: Paper Boats (a paper boat from a rainy terrace down a
+  sunny river to the sea), Sunday Kitchen (radio, toast, pancakes), Harbour Lights (each tune note
+  lights a bulb over the quay), Long Way Round (a pickup from afternoon through night to morning),
+  Rusty Gate (two players in a farmyard passing the tune, the gate on the shuffle). Labels on every
+  scene (`labels()` in pixel.js, a 3x5 pixel font): title card with style, key and speed, a tag with
+  each section's name, an end card. `src/pixel/scenes.js` lists them all; `pixel.html` and the pad's
+  Watch links use it. `src/pixel/film.js` + `tools/pixel_video.mjs` film a scene frame by frame against
+  the studio MP3 and make a 1080p MP4 (192x108 scaled ten times, hard edges).
+- **Checked:** stills from every section of all five; each film's length matches its MP3 to 0.01 s;
+  pixel page and Watch links load with no errors.
+- **Not done:** Harbour of Ashes (its full-length version is still being reworked). Videos are not in
+  git (sizes); they are in the project files folder `pixel-videos/`.
+- **Weakest:** the gate's swing in Rusty Gate is small; nobody has watched a video through with sound yet;
+  the live page still plays the early-2000s sound, not the studio one.
+

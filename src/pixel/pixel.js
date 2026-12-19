@@ -33,6 +33,22 @@ export function painter(ctx) {
         if (bayer < amount) ctx.fillRect(x0 + i, y0 + j, 1, 1);
       }
     },
+    // a glow in whole pixels: dots of one colour, thinning out from the middle (no soft see-through)
+    glow(cx, cy, r, c, amount = 1) {
+      ctx.fillStyle = c;
+      const x0 = Math.round(cx), y0 = Math.round(cy);
+      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+        const d = Math.sqrt(i * i + j * j) / r; if (d > 1) continue;
+        const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]][(y0 + j) & 3][(x0 + i) & 3] / 16;
+        if (bayer < amount * (1 - d) * 0.9) ctx.fillRect(x0 + i, y0 + j, 1, 1);
+      }
+    },
+    // a music note, for tunes floating up out of things
+    note(x, y, c, big = false) {
+      x = Math.round(x); y = Math.round(y); ctx.fillStyle = c;
+      if (big) { ctx.fillRect(x, y + 5, 4, 3); ctx.fillRect(x + 3, y, 1, 6); ctx.fillRect(x + 4, y + 1, 1, 2); ctx.fillRect(x + 5, y + 2, 1, 2); }
+      else { ctx.fillRect(x, y + 4, 3, 2); ctx.fillRect(x + 2, y, 1, 5); ctx.fillRect(x + 3, y + 1, 1, 2); }
+    },
     circle(cx, cy, r, c) { ctx.fillStyle = c; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y + r * 0.8)); ctx.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1); } },
     line(x0, y0, x1, y1, c) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) P.px(x0 + (x1 - x0) * i / (n || 1), y0 + (y1 - y0) * i / (n || 1), c); },
   };
@@ -45,8 +61,8 @@ export function stepEvent(m, k, slot) {
   const st = m.state, P = st.slots[slot];
   if (!P) return null;
   const solo = P.tracks.some((t) => t.solo);
-  const ev = { k, n: P.tracks[0]?.steps.length || 16, slot, pattern: P.name, section: '', kick: 0, snare: 0, hat: 0, crash: 0, ride: 0, tom: 0, bass: null, lead: null, leadKind: null, chord: null, picks: [], notes: [] };
-  if (m.pos && st.song[m.pos.i]) ev.section = st.song[m.pos.i].name;
+  const ev = { k, n: P.tracks[0]?.steps.length || 16, slot, pattern: P.name, section: '', part: -1, kick: 0, snare: 0, hat: 0, crash: 0, ride: 0, tom: 0, bass: null, lead: null, leadKind: null, chord: null, picks: [], notes: [] };
+  if (m.pos && st.song[m.pos.i]) { ev.section = st.song[m.pos.i].name; ev.part = m.pos.i; }
   for (const t of P.tracks) {
     const v = t.steps[k];
     if (!v || t.mute || (solo && !t.solo)) continue;
@@ -61,11 +77,81 @@ export function stepEvent(m, k, slot) {
       continue;
     }
     const kind = id.slice(0, 2), ms = id.slice(2).split(',').map((f) => midiOf(+f) + (t.pitch || 0));
-    ev.notes.push({ kind, ms, lv });
+    ev.notes.push({ kind, ms, lv, pan: t.pan || 0 });
     if (kind === 'B:' || kind === 'b:') ev.bass = ms[0];
     else if (['M:', 'l:', 'R:', 'S:', 'N:'].includes(kind)) { if (ev.lead == null || ms[0] > ev.lead) { ev.lead = ms[0]; ev.leadKind = kind; } }
     else if (kind === 'g:' || kind === 'a:') ev.picks.push(...ms);
     else ev.chord = ms;
   }
   return ev;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Labels: a small pixel font (3 or 5 pixels wide, 5 high), a title card at the start, a tag with the
+// section's name each time the song moves on, and an end card. Drawn on top of any scene.
+const G5 = {
+  A: '.#.|#.#|###|#.#|#.#', B: '##.|#.#|##.|#.#|##.', C: '.##|#..|#..|#..|.##', D: '##.|#.#|#.#|#.#|##.', E: '###|#..|##.|#..|###',
+  F: '###|#..|##.|#..|#..', G: '.##|#..|#.#|#.#|.##', H: '#.#|#.#|###|#.#|#.#', I: '###|.#.|.#.|.#.|###', J: '..#|..#|..#|#.#|.#.',
+  K: '#.#|#.#|##.|#.#|#.#', L: '#..|#..|#..|#..|###', M: '#...#|##.##|#.#.#|#...#|#...#', N: '#..#|##.#|#.##|#..#|#..#',
+  O: '.#.|#.#|#.#|#.#|.#.', P: '##.|#.#|##.|#..|#..', Q: '.#.|#.#|#.#|##.|.##', R: '##.|#.#|##.|#.#|#.#', S: '.##|#..|.#.|..#|##.',
+  T: '###|.#.|.#.|.#.|.#.', U: '#.#|#.#|#.#|#.#|###', V: '#.#|#.#|#.#|#.#|.#.', W: '#...#|#...#|#.#.#|##.##|#...#', X: '#.#|#.#|.#.|#.#|#.#',
+  Y: '#.#|#.#|.#.|.#.|.#.', Z: '###|..#|.#.|#..|###',
+  0: '###|#.#|#.#|#.#|###', 1: '.#.|##.|.#.|.#.|###', 2: '##.|..#|.#.|#..|###', 3: '##.|..#|.#.|..#|##.', 4: '#.#|#.#|###|..#|..#',
+  5: '###|#..|##.|..#|##.', 6: '.##|#..|###|#.#|###', 7: '###|..#|.#.|.#.|.#.', 8: '###|#.#|###|#.#|###', 9: '###|#.#|###|..#|##.',
+  ' ': '..|..|..|..|..', '-': '...|...|###|...|...', '.': '.|.|.|.|#', ',': '.|.|.|#|#', "'": '#|#|.|.|.', '/': '..#|..#|.#.|#..|#..',
+  ':': '.|#|.|#|.', '·': '.|.|#|.|.', '&': '.#.|#.#|.#.|#.#|.##', '!': '#|#|#|.|#', '?': '##.|..#|.#.|...|.#.',
+};
+const glyph = (ch) => (G5[ch] || G5[ch.toUpperCase()] || G5['?']).split('|');
+export function textWidth(s, scale = 1) { let w = 0; for (const ch of String(s)) w += (glyph(ch)[0].length + 1) * scale; return Math.max(0, w - scale); }
+export function text(P, s, x, y, c, scale = 1, shadow = null) {
+  if (shadow) text(P, s, x + scale, y + scale, shadow, scale);
+  let cx = Math.round(x);
+  P.ctx.fillStyle = c;
+  for (const ch of String(s)) {
+    const g = glyph(ch);
+    for (let j = 0; j < 5; j++) for (let i = 0; i < g[j].length; i++) if (g[j][i] === '#') P.ctx.fillRect(cx + i * scale, Math.round(y) + j * scale, scale, scale);
+    cx += (g[0].length + 1) * scale;
+  }
+}
+// a dark box with a coloured line under it and a checker shadow below that, as on old game screens
+function plate(P, x, y, w, h, edge) {
+  P.rect(x, y, w, h, PAL.ink); P.rect(x, y, w, 1, PAL.dark); P.rect(x, y + h - 1, w, 1, edge);
+  P.ctx.fillStyle = PAL.ink;
+  for (let i = 1; i < w + 1; i++) if ((x + i + y) % 2 === 0) P.ctx.fillRect(x + i, y + h, 1, 1);
+}
+// labels({ title, about, colour }): title card for the first seconds, a tag for each new section, an end card
+export function labels({ title, about = '', colour = PAL.amber }) {
+  let t = 0, tagName = '', tagT = 99, part = -1, endT = -1;
+  const T = title.toUpperCase();
+  return {
+    onStep(ev) {
+      if (ev.part >= 0 && ev.part !== part) { part = ev.part; if (t > 4.5 || part > 0) { tagName = ev.section.toUpperCase(); tagT = 0; } }
+      if (ev.section === 'End' && endT < 0) endT = t;
+    },
+    draw(P, dt) {
+      t += dt; tagT += dt;
+      // the title card: slides down at the start, stays about four seconds, slides away
+      const inT = Math.min(1, t / 0.4), outT = Math.max(0, (t - 4.6) / 0.4);
+      if (outT < 1) {
+        const tw = textWidth(T, 2), aw = textWidth(about), w = Math.max(tw, aw) + 14, h = about ? 26 : 18;
+        const x = Math.round((W - w) / 2), y = Math.round(-h + (h + 34) * (1 - (1 - inT) ** 2) - (h + 40) * outT * outT);
+        plate(P, x, y, w, h, colour);
+        text(P, T, x + 7, y + 4, PAL.white, 2, PAL.dark);
+        if (about) text(P, about, Math.round((W - aw) / 2), y + 17, colour);
+      }
+      // the section tag: slides in from the left at the bottom, stays two and a half seconds
+      if (tagT < 3 && tagName) {
+        const w = textWidth(tagName) + 9, s = tagT < 0.25 ? tagT / 0.25 : tagT > 2.6 ? 1 - (tagT - 2.6) / 0.4 : 1;
+        const x = Math.round(-w + (w + 4) * s), y = H - 13;
+        plate(P, x, y, w, 10, colour); P.rect(x + 2, y + 3, 1, 3, colour);
+        text(P, tagName, x + 5, y + 2, PAL.white);
+      }
+      // the end card, two seconds after the last part begins
+      if (endT >= 0 && t - endT > 1.5) {
+        const k = Math.min(1, (t - endT - 1.5) / 0.6), tw = textWidth(T, 2), w = tw + 14;
+        const x = Math.round((W - w) / 2), y = Math.round(10 + (1 - k) * 8);
+        if (k > 0.2) { plate(P, x, y, w, 30, colour); text(P, T, x + 7, y + 5, PAL.white, 2, PAL.dark); const m = 'MADE ON THE DRUM PAD'; text(P, m, Math.round((W - textWidth(m)) / 2), y + 20, colour); }
+      }
+    },
+  };
 }

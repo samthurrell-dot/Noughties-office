@@ -304,6 +304,18 @@ crash, bass note, lead note, chord, picked notes, the section) and the scene rea
   tune runs down the glass, bass pulses the city lights, the cat's tail on the snare, stops freeze it,
   the end stops the rain and shows the moon. 16-colour palette, Bayer dithering for shades.
 
+### Pixel videos and labels (round 17, `src/pixel/film.js`, `tools/pixel_video.mjs`)
+- The film does not play the song: it rebuilds the step times the drum pad's render uses (first step
+  at 0.05 s, step = 60 / tempo / 4, or / 3 in swing bars, every second sixteenth pushed late by swing)
+  and feeds the scene each step's events as the frame clock passes them, at 30 frames a second. The
+  studio MP3 is then laid under it, so hits line up without any audio analysis. Length = steps + 3 s tail.
+- Frames are 192x108 PNGs out of the page in batches of 300, scaled 10x with `flags=neighbor`
+  (pixels stay square), x264 `-tune animation`, AAC 192k. About 4,300 frames for a 2.5 minute song.
+- `labels()`: a 3x5 font (M, N and W wider), drawn at 2x for titles. Plates are solid with a coloured
+  underline and a checker shadow, no see-through. `P.glow()` makes glows from Bayer dots instead of
+  alpha (alpha circles turned muddy on the dark blues). `P.note()` draws a music note.
+- Notes now carry their track's pan (`ev.notes[].pan`), so a scene can tell the left player from the right.
+
 ## phone.html
 On a phone (coarse pointer, small screen) `index.html` sends you to `phone.html`: a still of the room
 and the list of what is in it from the same snapshot. `?desktop=1` skips that.
