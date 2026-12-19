@@ -44,6 +44,9 @@ Last updated: 19 Dec 2026
   models running in the page (`src/os/nam.js`, `mixdown.js`, `amps.js`, `mixer.js`). Unheard by Sam.
 
 ## In progress
+- Round 15 (songs): five new, easier songs (Paper Boats, Sunday Kitchen, Harbour Lights, Long Way Round,
+  Rusty Gate) written in two-bar phrases so sections do not loop one bar. In the song library;
+  studio MP3s in `share/songs/studio/`. Not yet heard by Sam. See ROUNDS.md.
 - 17 Dec: Sam reports about 50 frames a second on his tablet. The laptop that crashed is a different machine and is still
   to be checked (an ordinary browser will do; the Claude app's own browser there still has its graphics off).
 - **Round 14 needs one look on a real computer before it becomes the main room.** On Sam's PC (Intel UHD, in the

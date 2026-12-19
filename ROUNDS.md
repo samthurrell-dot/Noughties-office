@@ -269,3 +269,24 @@ track's instrument, amp, settings and level, and export a new master to listen t
 - **Weakest:** amp, drive and tone are not heard in live play (studio only); the mixer works on whole
   groups, not single rows; the loudness step is a plain gated RMS, not a true loudness meter.
 
+## Round 15: five new songs, less repetition (15 Dec 2026)
+Sam on the ten studio songs: a lot of repetition in the melodies and rhythms; now the math rock and
+complex jazz are proven, write songs that are easier on the ears.
+- **Why the first set repeats:** most sections were one one-bar pattern (or two) played four to
+  eight times, so an eight-bar verse was the same bar or two over and over. The pop songs had only
+  12 to 16 different bars of music in them.
+- **What changed:** five new songs in `src/os/songs.js`, in the song library on the drum pad and
+  rendered to `share/songs/studio/` with `render_nam.py` (amp per rig). Each is written in two-bar
+  patterns (one bar of 12/8 for the ballad), so an eight-bar section is four different phrases
+  (question, answer, variation, ending) and a later verse can take a different ending. About 30
+  different bars per song. No odd meters, no altered jazz chords.
+  - Paper Boats: pop rock, G, 116 bpm. Rig british (Bugera 6262 crunch, Marshall JVM clean).
+  - Sunday Kitchen: soul, F, 100 bpm, light swing; alto sax tune. Rig funk.
+  - Harbour Lights: bossa nova, C, 128 bpm; clean guitar tune, electric piano solo. Rig jazz.
+  - Long Way Round: country ballad, D, 12/8; piano tune, guitar solo. Rig clean.
+  - Rusty Gate: twelve-bar blues shuffle, A, 100 bpm; tenor sax and lead guitar. Rig british.
+- **Measured, not heard:** every track's length matches its bar; all render with no page errors;
+  loudness -10.8 to -12.5 LUFS, 1:46 to 2:34 long. Live sound (drums.js) untouched.
+- **Weakest (guesses until Sam listens):** the songs are short (under 2 minutes for three of them,
+  because 16 patterns is the limit); the tune instruments (synth lead in Paper Boats, single guitar
+  notes in Harbour Lights) may sound synthetic; rests do not stop a held note, so tunes ring on.
