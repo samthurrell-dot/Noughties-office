@@ -799,26 +799,48 @@ export function mountDrums(body, m, S, opts) {
   $('.en').addEventListener('click', () => opts.toggleSound());
 
   // ---- the tracks
+  // opts.compact (the drum pad page on a phone): rows grouped under their instrument, each named by
+  // its note or drum; a long pattern shown one bar (or half) at a time; mute, solo and remove move
+  // into the row's menu, so the steps get the width
+  let page = 0;
+  const compactNow = () => !!opts.compact && matchMedia('(max-width: 560px)').matches;
+  const groupWord = (id) => (/^[a-zA-Z]:/.test(id) ? WORD[id.slice(0, 2)] || 'Notes' : 'Drums and percussion');
+  const shortName = (id) => { const nm = info(id)?.name || id, w = /^[a-zA-Z]:/.test(id) ? WORD[id.slice(0, 2)] : ''; return w && nm.startsWith(w + ' ') ? nm.slice(w.length + 1) : nm; };
+  // where a long pattern splits in two: the beat nearest its middle
+  const splitOf = (sig) => { const n = lenOf(sig); if (n <= 16) return 0; let best = 0; for (const k of startsOf(sig)) if (Math.abs(k - n / 2) < Math.abs(best - n / 2)) best = k; return best; };
+  const pagerEl = document.createElement('div'); pagerEl.className = 'pager'; pagerEl.hidden = true;
+  tracksEl.before(pagerEl);
+  if (opts.compact) matchMedia('(max-width: 560px)').addEventListener?.('change', () => drawTracks());
+  pagerEl.addEventListener('click', (e) => { const b = e.target.closest('button[data-p]'); if (!b) return; page = +b.dataset.p; drawTracks(); });
   function drawTracks() {
     const P = pat(), tr = P.tracks, n = lenOf(P.sig), starts = startsOf(P.sig), lit = m.nowSlot === state.slot ? m.now : -1;
-    if (drawn !== state.slot) open = -1;
+    if (drawn !== state.slot) { open = -1; page = 0; }
     drawn = state.slot;
     if (open >= tr.length) open = -1;
-    tracksEl.style.setProperty('--n', n);
+    const compact = compactNow(), cut = compact ? splitOf(P.sig) : 0;
+    if (!cut) page = 0;
+    const k0 = cut && page ? cut : 0, k1 = cut && !page ? cut : n;
+    pagerEl.hidden = !cut;
+    if (cut) pagerEl.innerHTML = `<span>Showing</span>${[[0, `steps 1-${cut}`], [1, `steps ${cut + 1}-${n}`]].map(([p, t]) => `<button data-p="${p}" class="${page === p ? 'on' : ''}">${/two bars/.test(P.sig) ? (p ? 'Bar 2' : 'Bar 1') : t}</button>`).join('')}`;
+    tracksEl.classList.toggle('compact', compact);
+    tracksEl.style.setProperty('--n', k1 - k0);
+    let lastGroup = '';
     tracksEl.innerHTML = tr.length ? tr.map((t, i) => {
       const kit = kitOf(t.id);
-      const steps = t.steps.map((v, k) => `<button class="step${starts.has(k) ? ' beat' : ''}${k && starts.has(k) ? ' grp' : ''}${v ? ' lv' + v : ''}${k === lit ? ' now' : ''}" data-k="${k}" aria-label="${esc(info(t.id).name)} step ${k + 1}"></button>`).join('');
+      const g = compact ? groupWord(t.id) : '', head = compact && g !== lastGroup ? `<div class="tgroup">${esc(g)}</div>` : '';
+      lastGroup = g;
+      const steps = t.steps.map((v, k) => (k < k0 || k >= k1 ? '' : `<button class="step${starts.has(k) ? ' beat' : ''}${k && starts.has(k) ? ' grp' : ''}${v ? ' lv' + v : ''}${k === lit ? ' now' : ''}" data-k="${k}" aria-label="${esc(info(t.id).name)} step ${k + 1}"></button>`)).join('');
       const edit = open === i ? `<div class="tedit">
           <label class="wide">Sound <select class="tsound">${soundOptions(t.id)}</select></label>
           <label>Level <input class="tvol" type="range" min="0" max="1.25" step="0.05" value="${t.vol}"></label>
           <label>Pan <input class="tpan" type="range" min="-1" max="1" step="0.1" value="${t.pan}"></label>
           <label>Tune <input class="tpitch" type="range" min="-12" max="12" step="1" value="${t.pitch}"><output>${t.pitch > 0 ? '+' : ''}${t.pitch}</output></label>
           <label>Reverb <input class="tverb" type="range" min="0" max="1" step="0.05" value="${t.verb || 0}"></label>
-          <div class="tbtns"><button class="small" data-a="hear">Hear it</button><button class="small" data-a="rand">Random steps</button><button class="small" data-a="wipe">Clear row</button>
+          <div class="tbtns">${compact ? `<button class="small${t.mute ? ' on' : ''}" data-a="mute">${t.mute ? 'Muted' : 'Mute'}</button><button class="small${t.solo ? ' on' : ''}" data-a="solo">${t.solo ? 'Solo on' : 'Solo'}</button><button class="small" data-a="remove">Remove track</button>` : ''}<button class="small" data-a="hear">Hear it</button><button class="small" data-a="rand">Random steps</button><button class="small" data-a="wipe">Clear row</button>
             <button class="small" data-a="dup">Copy track</button><button class="small" data-a="up" ${i ? '' : 'disabled'}>Move up</button><button class="small" data-a="down" ${i < tr.length - 1 ? '' : 'disabled'}>Move down</button><button class="small" data-a="done">Done</button></div>
         </div>` : '';
-      return `<div class="trk${open === i ? ' open' : ''}${t.mute ? ' muted' : ''}" data-i="${i}"><div class="trow">
-          <button class="tname k-${kit}" data-a="edit" title="Change this track"><small>${SHORT[kit]}</small>${esc(info(t.id).name)}</button>
+      return `${head}<div class="trk${open === i ? ' open' : ''}${t.mute ? ' muted' : ''}${t.solo ? ' soloed' : ''}" data-i="${i}"><div class="trow">
+          <button class="tname k-${kit}" data-a="edit" title="Change this track"><small>${SHORT[kit]}</small>${esc(compact ? shortName(t.id) : info(t.id).name)}</button>
           <button class="tm${t.mute ? ' on' : ''}" data-a="mute" title="Mute" aria-pressed="${t.mute}">M</button>
           <button class="ts${t.solo ? ' on' : ''}" data-a="solo" title="Solo" aria-pressed="${t.solo}">S</button>
           ${steps}
