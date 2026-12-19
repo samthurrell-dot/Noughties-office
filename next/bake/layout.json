@@ -1,0 +1,34 @@
+{
+ "hash": {
+  "room": "a8b53fa5",
+  "props": "ad920b93"
+ },
+ "ranges": {
+  "lamps": 4.391809463500977,
+  "sky": 0.33497244119644165,
+  "mon": 0.25944313406944275,
+  "lava": 0.1827995330095291,
+  "sun0": 0.07457022368907928,
+  "sun1": 0.16267070174217224,
+  "sun2": 0.06227760389447212,
+  "sun3": 0.09450074285268784
+ },
+ "means": {
+  "lamps": 0.19731,
+  "sky": 0.00696,
+  "mon": 0.00635,
+  "lava": 0.00204,
+  "sun0": 0.00427,
+  "sun1": 0.00483,
+  "sun2": 0.00194,
+  "sun3": 0.00349
+ },
+ "texelsPerMetre": 128,
+ "sharp": true,
+ "date": "2026-12-17",
+ "made": [
+  "bounced light: 3466731 light pixels x 128 paths (4 passes of 32) in about 24 minutes",
+  "direct light: 4096 x 4096, 40 samples, in about 6 minutes",
+  "13649 vertices x 2048 samples in about 2 minutes"
+ ]
+}
