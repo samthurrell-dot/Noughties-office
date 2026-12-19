@@ -313,6 +313,25 @@ WebAudio only, after "Enable sound", and only tied to events: footsteps, the swi
 clink, seed, a drawer, the monitor, the flight, the boot, the drum pad. Silent at rest. The drum
 pad's two sampled kits are the only recorded sounds.
 
+## The mixer and real amps in the page (round 14)
+- `src/os/mixer.js` draws the mixer; `drums.js` holds the mix (`state.mix`, by group key: `dr:kick`,
+  `D:`, `R:L`...). `hitStep()` reads it for every hit: a group's mute/solo, a level in dB on the
+  track's level, pan and reverb added to the track's own, the sound's kind swapped (`R:440` -> `X:440`),
+  12 semitones per octave, and `o.amp` ({ choice, drive, tone }) for the studio pass. An empty mix is
+  the old path. `render({ rate, mix, bars, cache })`: the export renders one group at a time at 48 kHz
+  and shares decoded recordings between renders (`createSound({ cache })`), which halved the time.
+- `src/os/nam.js`: NAM WaveNet (file format 0.5, not gated, kernel 3, no separate head) by hand.
+  Per layer: dilated causal conv + input mixer, tanh, 1x1 residual, tanh summed into the head; each
+  layer array's head mixed down and carried into the next. Weights per Conv1d: weight (out, in, k)
+  then bias. A 7/6 rational tanh (four times quicker than `Math.tanh`). Starts from rest: silence the
+  length of the receptive field is run first and dropped (biases make rest not zero; without this the
+  first 2000 samples were off). Silent blocks restore that rest state and write its output: exact.
+  About 1.2x real time per channel in one core; the export runs channels in a pool of workers.
+- `src/os/amps.js`: amp choices. To add one: its `.nam` into `tools/studio/nam/`, a line in
+  `AMP_CHOICES`; for a new song amp setting, a line in `SONG_AMPS` (mirrors `AMPS` in render_nam.py).
+- `src/os/mixdown.js`: the export, the same steps as render_nam.py; master = gated RMS to about -13 dB,
+  then a 3 ms look-ahead limiter at -1.5 dB. MP3 by lamejs 1.2.1 (`src/vendor/lame.min.js`, LGPL 3).
+
 ## Mistakes fixed
 - The dust read the sun's shadow map in its vertex shader. Fine in software, but Sam's Intel chip lost its graphics.
   Read shadow maps in fragment shaders only, and try a round on a real chip before it goes on `main`.

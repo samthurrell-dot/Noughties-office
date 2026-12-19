@@ -13,6 +13,7 @@ import { SONG_BOOK as BOOK, LABELS, buildLabels } from './songs.js';
 import { PACK_SONGS } from './packs.js';
 const SONG_BOOK = [...BOOK, ...PACK_SONGS];   // the library, then the band packages' songs
 import { createStudio } from './studio.js';
+import { AMP_CHOICES } from './amps.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WORDS = { hihat: 'Hi-hat', cowb: 'Cowbell', tamb: 'Tambourine', stick: 'Sidestick', conga: 'Conga', tom: 'Tom', bongo: 'Bongo', guiro: 'Guiro', cymbal: 'Cymbal' };
@@ -252,16 +253,23 @@ function fixSong(sg) {
     .filter((x) => x.p.length);
   return out.length ? out : [{ name: '', p: [0], n: 4 }];
 }
+// each song's mix, kept by song title, so opening a song again brings its mix back
+const MIXES = 'drumpad-mixes-v1';
+const songTitle = (name) => name.replace(' (80s synthwave)', '').replace(/ \((.*)\)/, ' - $1');
+export function readMixes() { try { return JSON.parse(localStorage.getItem(MIXES)) || {}; } catch (e) { return {}; } }
+export function writeMixes(all) { try { localStorage.setItem(MIXES, JSON.stringify(all)); } catch (e) { /* full or blocked */ } }
+function savedMix(name) { const e = readMixes()[songTitle(name)]; return fixMix(e && e.current); }
+function storeMix(title, mix) { if (!title) return; const all = readMixes(); all[title] = { ...(all[title] || {}), current: mix }; writeMixes(all); }
 function loadState(read = true) {
   let s = null;
   if (read) try { s = JSON.parse(localStorage.getItem(STORE)) || JSON.parse(localStorage.getItem(OLD)); } catch (e) { /* a fresh start */ }
   if (s && Array.isArray(s.slots)) {
     return { tempo: clamp(s.tempo, 60, 240, 112), swing: clamp(s.swing, 0, 100, 0), slot: clamp(s.slot | 0, 0, NS - 1, 0), padKit: PAD_KITS[s.padKit] ? s.padKit : 'synth',
-      keep: !!s.keep, mode: s.mode === 'song' ? 'song' : 'pattern', loop: s.loop !== false, title: typeof s.title === 'string' ? s.title.slice(0, 40) : '', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song), rig: fixRig(s.rig) };
+      keep: !!s.keep, mode: s.mode === 'song' ? 'song' : 'pattern', loop: s.loop !== false, title: typeof s.title === 'string' ? s.title.slice(0, 40) : '', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song), rig: fixRig(s.rig), mix: fixMix(s.mix) };
   }
   const st = PRESETS['Starter groove'], slots = Array.from({ length: NS }, () => fixSlot({}));
   slots[0] = fixSlot({ tracks: st.tracks() });
-  return { tempo: st.tempo, swing: st.swing, slot: 0, padKit: 'synth', keep: false, mode: 'pattern', loop: true, slots, song: fixSong(), rig: fixRig() };
+  return { tempo: st.tempo, swing: st.swing, slot: 0, padKit: 'synth', keep: false, mode: 'pattern', loop: true, slots, song: fixSong(), rig: fixRig(), mix: {} };
 }
 
 // ---- playing a sound, and every hit of one step of a pattern, on a sound engine (the page's, or
@@ -340,16 +348,73 @@ function band(S, kind, fs, o, base) {
     case 'C:': fs.forEach((f, i) => play(f, { dur: 0.09, r: 0.04, delay: i * 0.006, cut: 4500, g: 1.3 })); return;
   }
 }
-function hitStep(S, P, k, at, sl) {
+// ---- the mixer: a song's tracks gathered into groups (all the rhythm guitar, the bass, the kick...),
+// each with its own mute, solo, level, place, reverb, instrument, octave and amp. It sits over the
+// patterns without changing them; an empty mix plays exactly as before.
+const DRUM_GROUPS = [['kick', 'Kick', /kick/], ['snare', 'Snare and claps', /snare|sidestick|clap|stick|rim/], ['hats', 'Hi-hats', /hat/],
+  ['toms', 'Toms', /tom|conga|bongo/], ['cymbals', 'Cymbals', /crash|ride|cymbal/], ['perc', 'Percussion', /./]];
+export const MIX_NAMES = { 'D:': 'Rhythm guitar', 'R:': 'Lead guitar', 'N:': 'Clean guitar line', 'G:': 'Strummed guitar', 'g:': 'Picked guitar', 'C:': 'Guitar chops',
+  'B:': 'Bass guitar', 'b:': 'Synth bass', 'K:': 'Piano', 'V:': 'Strings', 'T:': 'Brass', 'S:': 'Alto sax', 'X:': 'Tenor sax', 'O:': 'Organ', 'E:': 'Electric piano',
+  'p:': 'Synth pad', 'a:': 'Arpeggio', 'l:': 'Synth lead', 'M:': 'Big synth lead', 'c:': 'Synth stabs' };
+// what each group can be played on instead: a line, chords, or bass
+const LINE = ['R:', 'N:', 'S:', 'X:', 'M:', 'l:'], BASSES = ['B:', 'b:'];
+export const SWAPS = { line: ['R:', 'N:', 'S:', 'X:', 'T:', 'K:', 'E:', 'O:', 'V:', 'M:', 'l:'], chord: ['D:', 'G:', 'g:', 'C:', 'K:', 'E:', 'O:', 'V:', 'T:', 'p:', 'a:', 'c:'], bass: BASSES };
+export const swapsFor = (kind) => (BASSES.includes(kind) ? SWAPS.bass : LINE.includes(kind) ? SWAPS.line : SWAPS.chord);
+const SIDED = ['R:', 'N:'];   // single-line guitars split by side, so twin leads are two tracks
+const sidesOf = (slots) => { const s = {}; for (const P of slots) for (const t of P.tracks) { const k = t.id.slice(0, 2); if (SIDED.includes(k) && Math.abs(t.pan) > 0.15) (s[k] ||= new Set()).add(Math.sign(t.pan)); } return new Set(Object.keys(s).filter((k) => s[k].size > 1)); };
+function groupOf(t, sided) {
+  if (!/^[a-zA-Z]:/.test(t.id)) { const n = t.id.split('/').pop(); return 'dr:' + DRUM_GROUPS.find((g) => g[2].test(n))[0]; }
+  const k = t.id.slice(0, 2);
+  return sided.has(k) ? k + (t.pan < -0.15 ? 'L' : t.pan > 0.15 ? 'R' : 'C') : k;
+}
+// every group in these patterns, in the order they first appear, drums first
+export function mixGroups(slots) {
+  const sided = sidesOf(slots), seen = new Map();
+  for (const P of slots) for (const t of P.tracks) {
+    const key = groupOf(t, sided); if (seen.has(key)) { seen.get(key).pats.add(P); continue; }
+    const drum = key.startsWith('dr:'), kind = drum ? null : t.id.slice(0, 2), side = !drum && key.length > 2 ? { L: ' (left)', R: ' (right)', C: ' (centre)' }[key[2]] : '';
+    seen.set(key, { key, kind, drum, pats: new Set([P]), name: drum ? DRUM_GROUPS.find((g) => 'dr:' + g[0] === key)[1] : (MIX_NAMES[kind] || WORD[kind] || kind) + side });
+  }
+  // n: how many patterns the group plays in
+  return [...seen.values()].map(({ pats, ...g }) => ({ ...g, n: pats.size })).sort((a, b) => b.drum - a.drum);
+}
+export const MIX_DEFAULT = { mute: false, solo: false, vol: 0, pan: 0, verb: 0, inst: '', oct: 0, amp: 'song', drive: 0, tone: 0 };
+export function fixMix(x) {
+  const out = {};
+  if (x && typeof x === 'object') for (const [k, g] of Object.entries(x)) {
+    if (typeof k !== 'string' || k.length > 12 || !g || typeof g !== 'object') continue;
+    out[k] = { mute: !!g.mute, solo: !!g.solo, vol: clamp(g.vol, -40, 12, 0), pan: clamp(g.pan, -2, 2, 0), verb: clamp(g.verb, -1, 1, 0),
+      inst: typeof g.inst === 'string' && WORD[g.inst] ? g.inst : '', oct: clamp(g.oct | 0, -2, 2, 0), amp: AMP_CHOICES[g.amp] ? g.amp : 'song', drive: clamp(g.drive, -18, 18, 0), tone: clamp(g.tone, -9, 9, 0) };
+  }
+  return out;
+}
+// how one track sounds under the mix: null when the mix silences it
+function mixed(t, mix, sided, anySolo) {
+  const g = mix && mix[groupOf(t, sided)];
+  if (anySolo ? !(g && g.solo) : g && g.mute) return null;
+  if (!g) return { id: t.id, mul: 1, pan: t.pan, verb: t.verb, pitch: t.pitch, amp: null };
+  const inst = g.inst && g.inst !== t.id.slice(0, 2) && !t.id.includes('/') ? g.inst : '';
+  return { id: inst ? inst + t.id.slice(2) : t.id, mul: Math.pow(10, g.vol / 20), pan: Math.max(-1, Math.min(1, t.pan + g.pan)), verb: Math.max(0, Math.min(1, t.verb + g.verb)),
+    pitch: t.pitch + 12 * g.oct, amp: g.amp !== 'song' || g.drive || g.tone ? { choice: g.amp, drive: g.drive, tone: g.tone } : null };
+}
+const mixAnySolo = (mix) => !!mix && Object.values(mix).some((g) => g.solo);
+function hitStep(S, P, k, at, sl, mix = null, sided = null) {
   const n = lenOf(P.sig), solo = P.tracks.some((t) => t.solo), live = P.tracks.filter((t) => !t.mute && (!solo || t.solo));
+  const anySolo = mixAnySolo(mix);
+  if (mix && !sided) sided = sidesOf([P]);
   for (const t of live) {
     const v = t.steps[k];
     if (!v) continue;
-    const div = divOf(P.sig), o = { at, gain: t.vol * (v === 2 ? 1 : 0.62), vol: t.vol, pan: t.pan, pitch: t.pitch, verb: t.verb, k, sub: k % div, div };
-    const kind = t.id.slice(0, 2);
-    if (HELD.includes(kind) || kind === 'T:') { let e = k + 1; while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++; o.len = (e - k) * sl; }
-    if (PICKED.includes(kind)) { let c = 0; for (let x = 0; x < k; x++) if (t.steps[x]) c++; o.idx = c; }
-    sound(S, t.id, o);
+    const x = mix ? mixed(t, mix, sided, anySolo) : null;
+    if (mix && !x) continue;
+    const vol = t.vol * (x ? x.mul : 1);
+    const div = divOf(P.sig), o = { at, gain: vol * (v === 2 ? 1 : 0.62), vol, pan: x ? x.pan : t.pan, pitch: x ? x.pitch : t.pitch, verb: x ? x.verb : t.verb, k, sub: k % div, div };
+    if (x && x.amp) o.amp = x.amp;
+    const kind = t.id.slice(0, 2), kind2 = x ? x.id.slice(0, 2) : kind;
+    // a note holds until the next note of its own part (the part as written, whatever it is played on)
+    if (HELD.includes(kind) || kind === 'T:' || HELD.includes(kind2) || kind2 === 'T:') { let e = k + 1; while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++; o.len = (e - k) * sl; }
+    if (PICKED.includes(kind) || PICKED.includes(kind2)) { let c = 0; for (let q = 0; q < k; q++) if (t.steps[q]) c++; o.idx = c; }
+    sound(S, x ? x.id : t.id, o);
   }
 }
 // a rendered song as a 16-bit WAV file, brought up to about -1 dB at its loudest
@@ -451,11 +516,19 @@ export function createDrumMachine(S, { keep = true } = {}) {
   const slotAt = (p) => { const x = state.song[p.i] || state.song[0]; return x.p[p.j] ?? x.p[0]; };
 
   const play = (id, o = {}) => sound(S, id, o);
+  // the sounds the mix swaps in (another instrument, another octave), to load as well
+  function mixedIds(mix, slots = state.slots) {
+    if (!mix || !Object.keys(mix).length) return [];
+    const sided = sidesOf(state.slots), out = [];
+    for (const p of slots) for (const t of p.tracks) { const x = mixed(t, mix, sided, false); if (x && (x.id !== t.id || x.pitch !== t.pitch)) out.push(x); }
+    return out;
+  }
   function preload() {
     if (!S.on) return;
     const urls = new Set();
     for (const id of padIds(state.padKit)) for (const u of urlsFor(id)) urls.add(u);
     for (const p of state.slots) for (const t of p.tracks) for (const u of urlsFor(t.id, t.pitch)) urls.add(u);
+    for (const id of mixedIds(state.mix)) for (const u of urlsFor(id.id, id.pitch)) urls.add(u);
     // resolves when every file has loaded or failed, for a page that wants to wait before playing
     return Promise.all([...urls].map((u) => S.load(u).catch(() => {})));
   }
@@ -481,7 +554,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
       const P = state.slots[ps], n = lenOf(P.sig);
       if (cur >= n) cur = 0;   // the bar was made shorter while it played
       const k = cur, sl = stepLen(P), at = nextT + offAt(P, k, sl);
-      hitStep(S, P, k, at, sl);
+      hitStep(S, P, k, at, sl, state.mix, sidesOf(state.slots));
       const slotNow = ps;
       setTimeout(() => { if (timer) { now = k; nowSlot = slotNow; emit('step', k, slotNow); } }, Math.max(0, (at - t0) * 1000));
       nextT += sl; cur++;
@@ -522,7 +595,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
   }
   // every bar the song plays, in order (or the pattern on screen, four times)
   const barList = () => { const bars = []; if (songOn()) { for (const x of state.song) for (let r = 0; r < x.n; r++) bars.push(...x.p); } else bars.push(state.slot, state.slot, state.slot, state.slot); return bars; };
-  const snapshot = () => JSON.stringify({ tempo: state.tempo, swing: state.swing, slot: state.slot, mode: state.mode, slots: state.slots, song: state.song });
+  const snapshot = () => JSON.stringify({ tempo: state.tempo, swing: state.swing, slot: state.slot, mode: state.mode, slots: state.slots, song: state.song, mix: state.mix });
 
   return {
     state, pat, play, preload, save,
@@ -545,19 +618,22 @@ export function createDrumMachine(S, { keep = true } = {}) {
     },
     // studio: true plays guitar, sax and brass on the studio pass (studio.js): slower, more lifelike
     // studio may also be an object of studio.js options (which sax recordings, vibrato), for listening tests
-    async render({ studio = false } = {}) {
-      const bars = barList();
-      const rate = 44100;
+    // rate: samples a second; mix: a mix to use instead of the song's own (the export renders one group
+    // at a time); bars: which patterns to play, in order (default: the song, or this pattern four times)
+    // cache: a Map of decoded recordings to share between renders at this rate
+    async render({ studio = false, rate = 44100, mix = state.mix, bars = barList(), cache = null } = {}) {
+      const sided = sidesOf(state.slots);
       const secs = bars.reduce((a, s) => a + lenOf(state.slots[s].sig) * stepLen(state.slots[s]), 0) + 3;
-      const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), R = createSound({ ctx: off });
+      const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), R = createSound({ ctx: off, cache });
       const urls = new Set(), kinds = new Set();
       for (const s of bars) for (const t of state.slots[s].tracks) { kinds.add(t.id.slice(0, 2)); for (const u of urlsFor(t.id, t.pitch)) urls.add(u); }
-      if (studio) { R.studio = await createStudio(R, { rig: state.rig, ...(typeof studio === 'object' ? studio : {}) }); for (const u of R.studio.urls(kinds)) urls.add(u); R.studio.prepare(state.slots.flatMap((p) => p.tracks.map((t) => t.id))); }
+      for (const x of mixedIds(mix, [...new Set(bars)].map((s) => state.slots[s]))) { kinds.add(x.id.slice(0, 2)); for (const u of urlsFor(x.id, x.pitch)) urls.add(u); }
+      if (studio) { R.studio = await createStudio(R, { rig: state.rig, ...(typeof studio === 'object' ? studio : {}) }); for (const u of R.studio.urls(kinds)) urls.add(u); R.studio.prepare(state.slots.flatMap((p) => p.tracks.map((t) => (mix ? mixed(t, mix, sided, false)?.id : null) || t.id))); }
       // tried twice: a busy server can refuse one of a burst of requests, and a file without it is a file missing a sound
       await Promise.all([...urls].map((u) => R.load(u).catch(() => R.load(u)).catch(() => {})).concat(R.ready()));
       // each bar's hits are added just before it, while the render waits: planning the whole song up
       // front would leave thousands of silent nodes for the renderer to walk through on every block
-      const planBar = (s, t) => { const P = state.slots[s], n = lenOf(P.sig), sl = stepLen(P); for (let k = 0; k < n; k++) hitStep(R, P, k, t + k * sl + offAt(P, k, sl), sl); };
+      const planBar = (s, t) => { const P = state.slots[s], n = lenOf(P.sig), sl = stepLen(P); for (let k = 0; k < n; k++) hitStep(R, P, k, t + k * sl + offAt(P, k, sl), sl, mix, sided); };
       let t = 0.05;
       bars.forEach((s, b) => {
         const at = t;
@@ -602,7 +678,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
       const was = !!timer; if (was) stop();
       undo = snapshot();
       const s = f();
-      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song), rig: fixRig(s.rig), title: name.replace(' (80s synthwave)', '').replace(/ \((.*)\)/, ' - $1') });
+      Object.assign(state, { tempo: s.tempo, swing: s.swing, mode: 'song', slots: Array.from({ length: NS }, (_, i) => fixSlot(s.slots[i])), song: fixSong(s.song), rig: fixRig(s.rig), title: name.replace(' (80s synthwave)', '').replace(/ \((.*)\)/, ' - $1'), mix: savedMix(name) });
       state.slot = ps = state.song[0].p[0];
       save(); preload(); emit('change', 'engine');
       if (was) start(0);
@@ -612,11 +688,25 @@ export function createDrumMachine(S, { keep = true } = {}) {
       if (!undo) return;
       const was = !!timer; if (was) stop();
       const u = JSON.parse(undo); undo = null;
-      Object.assign(state, { tempo: u.tempo, swing: u.swing, slot: u.slot, mode: u.mode, slots: Array.from({ length: NS }, (_, i) => fixSlot(u.slots[i])), song: fixSong(u.song) });
+      Object.assign(state, { tempo: u.tempo, swing: u.swing, slot: u.slot, mode: u.mode, slots: Array.from({ length: NS }, (_, i) => fixSlot(u.slots[i])), song: fixSong(u.song), mix: fixMix(u.mix) });
       ps = state.slot; save(); preload(); emit('change', 'engine');
       if (was) start(0);
     },
     setKeep(v) { state.keep = !!v; save(); emit('keep', state.keep); },
+    // the mixer: the groups of the song in the pad, and changes to one group (a patch of MIX_DEFAULT's keys)
+    mixGroups: () => mixGroups(state.slots),
+    // the groups with any notes in these bars
+    groupsIn(bars) { const sided = sidesOf(state.slots), out = new Set(); for (const s of new Set(bars || barList())) for (const t of state.slots[s].tracks) if (t.steps.some((v) => v)) out.add(groupOf(t, sided)); return out; },
+    setMix(key, patch) {
+      const g = { ...MIX_DEFAULT, ...(state.mix[key] || {}), ...patch };
+      state.mix = fixMix({ ...state.mix, [key]: g });
+      // a group back at every default is dropped, so an untouched mix stays empty
+      if (Object.keys(MIX_DEFAULT).every((k) => state.mix[key][k] === MIX_DEFAULT[k])) delete state.mix[key];
+      storeMix(state.title, state.mix); save(); preload(); emit('mix', key);
+    },
+    replaceMix(mix) { state.mix = fixMix(mix); storeMix(state.title, state.mix); save(); preload(); emit('mix', null); },
+    // the bars of one section of the song, played once (for a quick listen to the mix)
+    sectionBars(i) { const x = state.song[i]; return x ? Array.from({ length: x.n }, () => x.p).flat() : barList(); },
     // which views are on screen; when the last one goes and "keep playing" is off, the music stops
     shownIn(name, on) {
       if (on) shown.add(name); else shown.delete(name);

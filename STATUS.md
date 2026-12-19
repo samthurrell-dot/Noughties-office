@@ -39,10 +39,17 @@ Last updated: 19 Dec 2026
 
 - [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
 
+- [x] Round 14: a mixer on `drumpad.html` (mute, solo, level, instrument, octave, place, reverb; amp,
+  drive and tone for guitars), mixes kept per song and by name, and "Export master" with the real amp
+  models running in the page (`src/os/nam.js`, `mixdown.js`, `amps.js`, `mixer.js`). Unheard by Sam.
+
 ## In progress
 - Round 14, twin-lead metal package (branch `claude/project-thread-ffq22r`): song "Harbour of Ashes"
   (`src/os/packs.js`), amp choice `twinlead`, clips in `share/audition/twin-lead/` and `twin-lead-4/`. Sam picked rhythm amp D
-  (OD808 into 6262 lead); round 14d (an intro that hints at the hook, then builds) Sam: "the song sounds good" (19 Dec). See ROUNDS.md.
+  (OD808 into 6262 lead); round 14d (an intro that hints at the hook, then builds); Sam: "the song sounds good" (19 Dec). See ROUNDS.md.
+- Round 15 (songs): five new, easier songs (Paper Boats, Sunday Kitchen, Harbour Lights, Long Way Round,
+  Rusty Gate) written in two-bar phrases so sections do not loop one bar. In the song library;
+  studio MP3s in `share/songs/studio/`. Not yet heard by Sam. See ROUNDS.md.
 - 17 Dec: Sam reports about 50 frames a second on his tablet. The laptop that crashed is a different machine and is still
   to be checked (an ordinary browser will do; the Claude app's own browser there still has its graphics off).
 - **Round 14 needs one look on a real computer before it becomes the main room.** On Sam's PC (Intel UHD, in the
@@ -72,6 +79,8 @@ Last updated: 19 Dec 2026
 - Nothing half-done. `wip/room` is merged into `main`.
 
 ## Next
+- Sam to try the mixer and export masters; his ears decide the defaults. A mix code pasted into chat
+  can be loaded with "Use code" in Saved mixes.
 - Pixel animations for the other songs, if Sam likes the first two.
 - Drum pad page: Sam to listen to the eight new songs (MP3s in `share/songs/`) and say which parts
   sound wrong; a way to stop a held note (a rest that silences); more songs in other genres.

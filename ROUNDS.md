@@ -285,3 +285,51 @@ Asked for: much better light, and as much as possible from the 17 builds in the 
   (no key yet; sample data only); the four string clips and the faint train rumble are unheard.
 - **Weakest:** the big plant's bare stems look like sticks; far corners are dim by day with the lamps off;
   arches shimmer a little at small sizes.
+
+## Round 14 (drum pad): a mixer on the drum pad page (15 Dec 2026)
+Sam asked for the studio songs back in the drum pad with a way to mute or solo tracks, change each
+track's instrument, amp, settings and level, and export a new master to listen to.
+- **What changed:**
+  - `drumpad.html` has a **Mixer** above the pad. The song's tracks are gathered into groups (kick,
+    snare, hi-hats, toms, cymbals, rhythm guitar, bass, lead guitar, piano...); single-line guitars
+    with parts on both sides (twin leads) are two groups. Each group: mute, solo, level; under its
+    name: instrument (another line, chord or bass instrument), octave, left/right, reverb, and for
+    guitars the amp, drive and tone. Kept per song in this browser; named mixes; a "mix code" to copy.
+  - Mute, solo, level, place, reverb, instrument and octave are heard live. An empty mix plays exactly
+    as before (the live sound in `band()` is untouched).
+  - **Real amp models in the browser** (`src/os/nam.js`): the Neural Amp Modeler WaveNet written out in
+    JavaScript, run in Web Workers. Checked against `namrun.py` (PyTorch) on a test signal: the same
+    output to about -75 dB. Silence is skipped exactly (the amp's resting state is put back).
+  - **Export master** (`src/os/mixdown.js`): the render_nam.py method in the page: band without the
+    guitars, each guitar group measured with the WebAudio amp, rendered direct, through its capture,
+    its after-amp effects, set to the measured level, room and echo, then loudness and a limiter;
+    saved as an MP3 (lamejs, LGPL, `src/vendor/`). "Quick listen" is the same without amp models.
+  - `src/os/amps.js`: one table of amp choices (real capture + nearest WebAudio sound + effects).
+- **Measured, not heard:** Seven Wrong Doors exported in the page with no mix changes against the
+  studio MP3 from render_nam.py: within 1 dB in every octave band; -10 to -11 LUFS. Time for the
+  whole 1-minute song with real amps: about 70 s on a 4-core machine (headless Chromium); a
+  section takes 5-15 s. A phone will be slower.
+- **Weakest:** amp, drive and tone are not heard in live play (studio only); the mixer works on whole
+  groups, not single rows; the loudness step is a plain gated RMS, not a true loudness meter.
+
+## Round 15: five new songs, less repetition (15 Dec 2026)
+Sam on the ten studio songs: a lot of repetition in the melodies and rhythms; now the math rock and
+complex jazz are proven, write songs that are easier on the ears.
+- **Why the first set repeats:** most sections were one one-bar pattern (or two) played four to
+  eight times, so an eight-bar verse was the same bar or two over and over. The pop songs had only
+  12 to 16 different bars of music in them.
+- **What changed:** five new songs in `src/os/songs.js`, in the song library on the drum pad and
+  rendered to `share/songs/studio/` with `render_nam.py` (amp per rig). Each is written in two-bar
+  patterns (one bar of 12/8 for the ballad), so an eight-bar section is four different phrases
+  (question, answer, variation, ending) and a later verse can take a different ending. About 30
+  different bars per song. No odd meters, no altered jazz chords.
+  - Paper Boats: pop rock, G, 116 bpm. Rig british (Bugera 6262 crunch, Marshall JVM clean).
+  - Sunday Kitchen: soul, F, 100 bpm, light swing; alto sax tune. Rig funk.
+  - Harbour Lights: bossa nova, C, 128 bpm; clean guitar tune, electric piano solo. Rig jazz.
+  - Long Way Round: country ballad, D, 12/8; piano tune, guitar solo. Rig clean.
+  - Rusty Gate: twelve-bar blues shuffle, A, 100 bpm; tenor sax and lead guitar. Rig british.
+- **Measured, not heard:** every track's length matches its bar; all render with no page errors;
+  loudness -10.8 to -12.5 LUFS, 1:46 to 2:34 long. Live sound (drums.js) untouched.
+- **Weakest (guesses until Sam listens):** the songs are short (under 2 minutes for three of them,
+  because 16 patterns is the limit); the tune instruments (synth lead in Paper Boats, single guitar
+  notes in Harbour Lights) may sound synthetic; rests do not stop a held note, so tunes ring on.
