@@ -1,0 +1,1967 @@
+{
+ "date": "2026-12-07",
+ "about": "The room as it was on 7 December 2026: copied by hand from Sam's Notion, with private things left out.",
+ "builds": [
+  {
+   "n": 1,
+   "name": "Wada you know about colour? (and the Wada set)",
+   "summary": "A daily cryptic-clue colour quiz with a shared leaderboard, plus a set of Wada artifacts (Colour Hunt, Daily, Colour Network, Where Wada's Colours Live, Photo to Wada) and the Wada Colour System design system.",
+   "status": "Shipped",
+   "kind": "Software",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [
+    "Wada",
+    "Games"
+   ],
+   "week": "2026-09-28",
+   "link": "https://wada-quiz.netlify.app/"
+  },
+  {
+   "n": 2,
+   "name": "Where Cancer Drugs Come From",
+   "summary": "A phone-first scrolling data story on how many approved cancer medicines come from nature: 136 drugs catalogued, with charts, specimen cards and a searchable explorer.",
+   "status": "Shipped",
+   "kind": "Data / research",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [
+    "Data journalism"
+   ],
+   "week": "2026-09-28",
+   "link": null
+  },
+  {
+   "n": 3,
+   "name": "More or less? (UK museum specimens game)",
+   "summary": "A higher-or-lower game: which species has more specimens in UK museum collections? With Practice, Explore and Learn sections and category filters.",
+   "status": "In progress",
+   "kind": "Software",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [
+    "UK specimens",
+    "Games"
+   ],
+   "week": "2026-09-28",
+   "link": "https://samthurrell-dot.github.io/uk-specimens/"
+  },
+  {
+   "n": 4,
+   "name": "Echoes Among the Stars: GitHub home and dev diary",
+   "summary": "Moved my long-running sci-fi detective visual novel into a GitHub repo with a playable GitHub Pages site, recovered damaged files, and started a dev diary.",
+   "status": "In progress",
+   "kind": "Software",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [
+    "Games"
+   ],
+   "week": "2026-09-28",
+   "link": "https://samthurrell-dot.github.io/Echoes-among-stars/"
+  },
+  {
+   "n": 5,
+   "name": "Wada plant labels for the raised beds",
+   "summary": "Wooden plant labels for the raised beds, cold frames and fruit trees, each painted in one of Wada's colour combinations, with one label per plant in the Notion Plant database.",
+   "status": "Idea",
+   "kind": "Physical build",
+   "models": [],
+   "family": [
+    "Wada",
+    "Home and garden"
+   ],
+   "week": "2026-10-05",
+   "link": null
+  },
+  {
+   "n": 6,
+   "name": "Stockport bird calendar",
+   "summary": "A phone-first page showing which birds get recorded around Stockport in each month of the year, so you can see what's likely to turn up this weekend.",
+   "status": "Idea",
+   "kind": "Software",
+   "models": [],
+   "family": [
+    "Data journalism",
+    "UK specimens"
+   ],
+   "week": "2026-10-12",
+   "link": null
+  },
+  {
+   "n": 9,
+   "name": "Manchester genre-punk research and commute map",
+   "summary": "Research on niche -punk genres and Manchester's history: five new Manchester punk genres (cottonpunk, canalpunk and others), a spreadsheet and a 31-place interactive map.",
+   "status": "In progress",
+   "kind": "Data / research",
+   "models": [],
+   "family": [
+    "Local history"
+   ],
+   "week": "2026-10-05",
+   "link": null
+  },
+  {
+   "n": 10,
+   "name": "From Soot to Skyparks (urban rewilding data story)",
+   "summary": "A scrolling data story on old railways, brownfield and industrial land across the North West being turned into green space, with an interactive map of 15 projects.",
+   "status": "Shipped",
+   "kind": "Software",
+   "models": [],
+   "family": [
+    "Local history",
+    "Data journalism"
+   ],
+   "week": "2026-08-10",
+   "link": null
+  },
+  {
+   "n": 11,
+   "name": "US presidents with North West England roots (map)",
+   "summary": "48 places across 7 layers linking US presidents to the North West, as a CSV and a KML file for Google My Maps, with confidence ratings on every entry.",
+   "status": "Shipped",
+   "kind": "Data / research",
+   "models": [],
+   "family": [
+    "Local history",
+    "Family history"
+   ],
+   "week": "2026-08-10",
+   "link": null
+  },
+  {
+   "n": 12,
+   "name": "Tomato Harvest 2026",
+   "summary": "A phone-friendly 'race' chart of this year's tomato harvest by variety, against the projection made on planting-out day, with a weather and garden-diary strip.",
+   "status": "In progress",
+   "kind": "Data / research",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [
+    "Home and garden",
+    "Data journalism"
+   ],
+   "week": "2026-10-12",
+   "link": null
+  },
+  {
+   "n": 13,
+   "name": "Autumn Leaves lettering (A3 hand-lettered piece)",
+   "summary": "A printable kit for hand-lettering 'Autumn Leaves' on A3: the finished design, a tracing outline, step-by-step drawing guide, six lined-up layers (layout, grids, guide lines, letter starts, solid trace) and a green to red-brown colour guide, with space round the words for leaf prints and collage.",
+   "status": "In progress",
+   "kind": "Physical build",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [],
+   "week": "2026-10-12",
+   "link": null
+  },
+  {
+   "n": 15,
+   "name": "Garden mouse vs the robot mower (first Godot try)",
+   "summary": "A one-screen Godot prototype: a mouse or bank vole crosses the garden lawn while a robot mower sweeps back and forth. A small first try at Godot, not a full game.",
+   "status": "Idea",
+   "kind": "Software",
+   "models": [],
+   "family": [
+    "Games"
+   ],
+   "week": "2026-10-26",
+   "link": null
+  },
+  {
+   "n": 16,
+   "name": "My Paint Wheel and Mixing Guide",
+   "summary": "Two Claude artifacts for my own art supplies. The Paint Wheel plots all 80 of my watercolours, acrylics and soft pastels on a colour wheel and shows the nearest Wada colours. The Mixing Guide suggests how to mix a Wada colour, a photo colour or a colour code from the paints I actually own.",
+   "status": "Shipped",
+   "kind": "Software",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [
+    "Wada"
+   ],
+   "week": "2026-10-26",
+   "link": null
+  },
+  {
+   "n": 17,
+   "name": "Unreliable narrators: a three-voice short story",
+   "summary": "A short interactive story told by three narrators who each get the same event wrong in a different way. The reader switches between their versions on one phone-friendly page and works out what really happened.",
+   "status": "Idea",
+   "kind": "Writing",
+   "models": [],
+   "family": [
+    "Games"
+   ],
+   "week": "2026-11-02",
+   "link": null
+  },
+  {
+   "n": 18,
+   "name": "Fable test: showpiece builds",
+   "summary": "A test bed for long 'showpiece' builds. Two finished so far, both by Fable 5.2: a WebGL tree growing through the four seasons with birds, a red squirrel and a soundscape, and 'Where the river goes', a five-spread pop-up book that folds and turns like real paper.",
+   "status": "In progress",
+   "kind": "Software",
+   "models": [
+    "Fable 5.2",
+    "Opus 5.5"
+   ],
+   "family": [],
+   "week": "2026-11-09",
+   "link": "https://samthurrell-dot.github.io/Fable-test/"
+  },
+  {
+   "n": 19,
+   "name": "Rufus: The King's Writ (roguelite deck builder design)",
+   "summary": "Design work for a roguelite deck builder about King William Rufus where your cards can turn on you: factions, a small court of heroes, an antagonist boss each act and foreign invasions. A design doc (now v3) and a first card set.",
+   "status": "In progress",
+   "kind": "Writing",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [
+    "Games"
+   ],
+   "week": "2026-11-09",
+   "link": null
+  },
+  {
+   "n": 20,
+   "name": "Bunker Billionaire (Act 2 design and playable prototype)",
+   "summary": "A game about a billionaire ruling a missile-silo bunker after the end of the world, where staff may turn on you. Started as an Act 2 design outline; now a playable phone prototype with a folding paper-model silo, hidden loyalty and fear, and a 'slope' of harsh measures.",
+   "status": "In progress",
+   "kind": "Software",
+   "models": [
+    "Opus 5.5",
+    "Fable 5.2"
+   ],
+   "family": [
+    "Games"
+   ],
+   "week": "2026-11-09",
+   "link": "https://samthurrell-dot.github.io/Fable-test/builds/16-bunker-billionaire/"
+  },
+  {
+   "n": 22,
+   "name": "The Debatable Land: a phone story map",
+   "summary": "A short story told across a hand-drawn map of the lawless strip between England and Scotland in the 1500s. Tap a place (Hermitage Castle, Liddesdale, the Scots' Dike) to read the next part, with a note on what is recorded and what is invented.",
+   "status": "Idea",
+   "kind": "Writing",
+   "models": [],
+   "family": [
+    "Local history"
+   ],
+   "week": "2026-11-09",
+   "link": null
+  },
+  {
+   "n": 23,
+   "name": "Duck-sized horses: an animal size face-off",
+   "summary": "A phone page where you pick two animals and a size swap (10 duck-sized horses vs 1 horse-sized duck) and see them drawn to scale, with a plain explanation of why big and small animals can't simply be scaled up or down.",
+   "status": "Idea",
+   "kind": "Software",
+   "models": [],
+   "family": [
+    "Data journalism"
+   ],
+   "week": "2026-11-16",
+   "link": null
+  },
+  {
+   "n": 24,
+   "name": "Leonida Field Guide (GTA VI companion map)",
+   "summary": "A phone-friendly GTA VI guide: door and safe codes, a Chapter 1 checklist, and cars, guns, money, secrets, shops and 44 magazine spots pinned on the official Leonida map, with tick-offs saved as you play.",
+   "status": "In progress",
+   "kind": "Software",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [
+    "Games"
+   ],
+   "week": "2026-11-23",
+   "link": null
+  },
+  {
+   "n": 25,
+   "name": "A 60-second video tour of one of my builds",
+   "summary": "Reuse a video-guide workflow (script with cue markers, highlight clips) on a personal project: a one-minute tour of the Bunker Billionaire prototype.",
+   "status": "Idea",
+   "kind": "Software",
+   "models": [],
+   "family": [
+    "Games"
+   ],
+   "week": "2026-11-23",
+   "link": null
+  },
+  {
+   "n": 26,
+   "name": "Who's Who guides: Marvel (Spider-Man and the Secret Warriors) and Titans",
+   "summary": "Two custom phone reference guides showing which characters appear in which version of a franchise. Marvel covers Spider-Man's world plus the Marvel Rising heroines and the Women of Marvel wall; Titans covers eight versions of the Teen Titans. Each has character cards, a versions list, a who-is-in-what grid and family trees.",
+   "status": "Shipped",
+   "kind": "Software",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [],
+   "week": "2026-11-16",
+   "link": null
+  },
+  {
+   "n": 27,
+   "name": "The wrong lesson: what chasing live service really cost",
+   "summary": "A data story about the games industry's push into live-service games and what it cost. Made as a Claude Data artifact.",
+   "status": "In progress",
+   "kind": "Data / research",
+   "models": [
+    "Opus 5.5"
+   ],
+   "family": [
+    "Data journalism",
+    "Games"
+   ],
+   "week": "2026-11-23",
+   "link": null
+  },
+  {
+   "n": 28,
+   "name": "A curious person's walking guide to Stockport",
+   "summary": "A phone-first walking route around Stockport town centre with short stops that tell you something odd or overlooked at each spot.",
+   "status": "Idea",
+   "kind": "Software",
+   "models": [],
+   "family": [
+    "Local history"
+   ],
+   "week": "2026-11-30",
+   "link": null
+  }
+ ],
+ "ideas": [
+  "Who would you have been? A human life randomiser",
+  "A UK city sim scored on community, not wealth",
+  "A barista in an Enlightenment coffee house",
+  "Willy Wonka, but savoury: a roast dinner factory",
+  "A game about being a space hauler",
+  "The history of music, told through its instruments",
+  "Build a full MAME cabinet",
+  "Paper squares that become a robot, trip, and fall apart",
+  "A Discworld D&D map",
+  "A Road 96 style race across the world",
+  "Magic is heresy: careful who you trust",
+  "Reverse Indiana Jones: put the idol back, reset the traps",
+  "Cook through the ages, peasant kitchen to banquet",
+  "A tavern keeper who gives out the quests",
+  "RPG classes as British archetypes: landlord, cabbie, vicar",
+  "A game about galaxies named after food",
+  "A comedic fantasy bureaucracy",
+  "Manchester as a fantasy world: twelve seasons, always raining"
+ ],
+ "games": [
+  {
+   "name": "Bunker Billionaire",
+   "kind": "Management game",
+   "state": "Playable prototype",
+   "link": "https://samthurrell-dot.github.io/Fable-test/builds/16-bunker-billionaire/",
+   "colour": "#3d4a3a"
+  },
+  {
+   "name": "Rufus: The King's Writ",
+   "kind": "Roguelite deck builder",
+   "state": "Design doc v3 and a first card set",
+   "link": null,
+   "colour": "#7a2a24"
+  },
+  {
+   "name": "Undergrowth",
+   "kind": "Bug RPG",
+   "state": "v0.6 combat prototype",
+   "link": null,
+   "colour": "#4f6b2a"
+  },
+  {
+   "name": "Chivereen",
+   "kind": "Fantasy map game",
+   "state": "v3: new artwork, then a playtest",
+   "link": null,
+   "colour": "#2f4f6e"
+  },
+  {
+   "name": "Wallhold",
+   "kind": "Tower war (a mobile-ad game, made real)",
+   "state": "Prototype",
+   "link": null,
+   "colour": "#6b4a8a"
+  },
+  {
+   "name": "More or less?",
+   "kind": "UK museum specimens, higher or lower",
+   "state": "In progress",
+   "link": "https://samthurrell-dot.github.io/uk-specimens/",
+   "colour": "#b08a2e"
+  },
+  {
+   "name": "Garden mouse vs the robot mower",
+   "kind": "A first try at Godot",
+   "state": "Sealed: not started",
+   "sealed": true,
+   "link": null,
+   "colour": "#5a7a3a"
+  },
+  {
+   "name": "Build the Apollo computer",
+   "kind": "Educational game",
+   "state": "Sealed: not started",
+   "sealed": true,
+   "link": null,
+   "colour": "#20262e"
+  }
+ ],
+ "books": [
+  {
+   "name": "Echoes Among the Stars",
+   "kind": "Sci-fi detective visual novel",
+   "link": "https://samthurrell-dot.github.io/Echoes-among-stars/",
+   "colour": "#1f2a4a",
+   "h": 0.24,
+   "w": 0.045,
+   "feature": true
+  },
+  {
+   "name": "Who's Who: Marvel",
+   "kind": "Spider-Man, the Secret Warriors and friends",
+   "link": null,
+   "colour": "#a8201a",
+   "h": 0.2,
+   "w": 0.014
+  },
+  {
+   "name": "Who's Who: Titans",
+   "kind": "Eight versions of the Titans",
+   "link": null,
+   "colour": "#2a3f8a",
+   "h": 0.2,
+   "w": 0.014
+  },
+  {
+   "name": "Rufus: The King's Writ",
+   "kind": "Design doc, v3",
+   "link": null,
+   "colour": "#7a2a24",
+   "h": 0.27,
+   "w": 0.03
+  },
+  {
+   "name": "Leonida Field Guide",
+   "kind": "A GTA VI companion",
+   "link": null,
+   "colour": "#d0663a",
+   "h": 0.19,
+   "w": 0.02
+  },
+  {
+   "name": "Unreliable narrators",
+   "kind": "A three-voice short story (idea)",
+   "link": null,
+   "colour": "#5a5a5a",
+   "h": 0.18,
+   "w": 0.016
+  },
+  {
+   "name": "The Debatable Land",
+   "kind": "A story map of the Borders (idea)",
+   "link": null,
+   "colour": "#4a5a3a",
+   "h": 0.22,
+   "w": 0.022
+  },
+  {
+   "name": "Manchester genre-punk",
+   "kind": "Cottonpunk, canalpunk and others",
+   "link": null,
+   "colour": "#30302e",
+   "h": 0.23,
+   "w": 0.026
+  },
+  {
+   "name": "A curious walk round Stockport",
+   "kind": "A walking guide (idea)",
+   "link": null,
+   "colour": "#8a6a3a",
+   "h": 0.17,
+   "w": 0.012
+  },
+  {
+   "name": "Autumn Leaves",
+   "kind": "A hand-lettering kit",
+   "link": null,
+   "colour": "#a4532a",
+   "h": 0.3,
+   "w": 0.01
+  }
+ ],
+ "bar": {
+  "bottles": [
+   {
+    "name": "Angostura Bitters",
+    "type": "Bitters",
+    "shape": "bitters",
+    "open": false,
+    "colour": "#6a2a12",
+    "note": ""
+   },
+   {
+    "name": "Commandaria Alexander 8yr",
+    "type": "Fortified Wine",
+    "shape": "wine",
+    "open": false,
+    "colour": "#4a1a10",
+    "note": "Sweet Cypriot fortified wine, aged 8 years"
+   },
+   {
+    "name": "Ruby Port",
+    "type": "Fortified Wine",
+    "shape": "wine",
+    "open": false,
+    "colour": "#4a0c18",
+    "note": ""
+   },
+   {
+    "name": "Calisay",
+    "type": "Liqueur",
+    "shape": "orange",
+    "open": false,
+    "colour": "#c4621c",
+    "note": "Catalan herbal liqueur — quinine, cinnamon, herbs on a brandy base"
+   },
+   {
+    "name": "Cointreau",
+    "type": "Liqueur",
+    "shape": "liqueur",
+    "open": false,
+    "colour": "#d68a2a",
+    "note": "Orange liqueur"
+   },
+   {
+    "name": "Drambuie",
+    "type": "Liqueur",
+    "shape": "liqueur",
+    "open": false,
+    "colour": "#8a4a12",
+    "note": "Scotch-based honey and herb liqueur"
+   },
+   {
+    "name": "Mandarine Napoléon",
+    "type": "Liqueur",
+    "shape": "liqueur",
+    "open": true,
+    "colour": "#d4701c",
+    "note": "Belgian cognac-based liqueur infused with mandarin/tangerine peels and botanicals, 38% ABV"
+   },
+   {
+    "name": "Sweet Vermouth",
+    "type": "Liqueur",
+    "shape": "liqueur",
+    "open": false,
+    "colour": "#5a1a14",
+    "note": ""
+   },
+   {
+    "name": "KEO Five Kings",
+    "type": "Spirit",
+    "shape": "spirit",
+    "open": false,
+    "colour": "#8a5418",
+    "note": "Cyprus brandy, 40% ABV, 70cl"
+   },
+   {
+    "name": "Rémy Martin",
+    "type": "Spirit",
+    "shape": "spirit",
+    "open": false,
+    "colour": "#6a3a14",
+    "note": ""
+   },
+   {
+    "name": "Sipsmith London Dry Gin",
+    "type": "Spirit",
+    "shape": "spirit",
+    "open": false,
+    "colour": "#c8d6d8",
+    "note": "London-distilled classic London Dry, 41"
+   },
+   {
+    "name": "Tequila Ocho Reposado",
+    "type": "Spirit",
+    "shape": "spirit",
+    "open": true,
+    "colour": "#c89a4a",
+    "note": "Single-estate reposado, Tierras Negras 2024 harvest, 40% ABV, 500ml"
+   },
+   {
+    "name": "Zivania (Barrel Aged)",
+    "type": "Spirit",
+    "shape": "spirit",
+    "open": false,
+    "colour": "#b88a40",
+    "note": "Traditional Cypriot grape spirit, barrel-aged"
+   },
+   {
+    "name": "Aber Falls",
+    "type": "Whisky",
+    "shape": "whisky",
+    "open": true,
+    "colour": "#a86a20",
+    "note": "Welsh single malt"
+   },
+   {
+    "name": "Oban 14yr",
+    "type": "Whisky",
+    "shape": "whisky",
+    "open": false,
+    "colour": "#9a5a1a",
+    "note": "Highland single malt, 14 year"
+   },
+   {
+    "name": "Suntory The Chita",
+    "type": "Whisky",
+    "shape": "whisky",
+    "open": false,
+    "colour": "#c8a050",
+    "note": "Japanese single grain whisky, 43% ABV, 70cl"
+   },
+   {
+    "name": "Tenjaku",
+    "type": "Whisky",
+    "shape": "whisky",
+    "open": false,
+    "colour": "#b07a2a",
+    "note": "Japanese blended whisky"
+   },
+   {
+    "name": "The Glenlivet",
+    "type": "Whisky",
+    "shape": "whisky",
+    "open": false,
+    "colour": "#b0782a",
+    "note": "Speyside single malt"
+   }
+  ],
+  "cocktails": [
+   {
+    "name": "Aviation",
+    "style": "Shaken",
+    "difficulty": "Advanced",
+    "tried": false
+   },
+   {
+    "name": "Bee's Knees",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Between the Sheets",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Bobby Burns",
+    "style": "Stirred",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Bramble",
+    "style": "Built",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Brandy Sour (Classic)",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Calisay & Port Digestif",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Calisay Old Fashioned",
+    "style": "Stirred",
+    "difficulty": "Easy",
+    "tried": true
+   },
+   {
+    "name": "Calisay Spritz",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Champagne Cocktail",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Chita Lime Highball",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": true
+   },
+   {
+    "name": "Classic Highball",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Cognac & Ginger",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Cognac & Port Sidecar Twist",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": true
+   },
+   {
+    "name": "Cognac Champagne Cocktail",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Cognac Old Fashioned",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Cognac Sour",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Cointreau Fizz",
+    "style": "Shaken",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Cointreau Margarita",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Cypriot Brandy Sour",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": true
+   },
+   {
+    "name": "Drambuie Cobbler",
+    "style": "Built",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Drambuie Sour",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Dry Martini",
+    "style": "Stirred",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "El Diablo",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "French 75",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "French 75 (Gin)",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Gimlet",
+    "style": "Shaken",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Gin & Tonic",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Gin Sour",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Glenlivet Highball",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Japanese Highball",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Mandarine 75",
+    "style": "Shaken",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Mandarine Sidecar Royale",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": true
+   },
+   {
+    "name": "Manhattan",
+    "style": "Stirred",
+    "difficulty": "Easy",
+    "tried": true
+   },
+   {
+    "name": "Margarita",
+    "style": "Shaken",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Mexican 75",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Mimosa",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Negroni",
+    "style": "Stirred",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Negroni Sbagliato",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Oban Penicillin",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Old Fashioned",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": true
+   },
+   {
+    "name": "Paloma",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Port & Tonic",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Port Flip",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Port Manhattan",
+    "style": "Stirred",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Rob Roy",
+    "style": "Stirred",
+    "difficulty": "Easy",
+    "tried": true
+   },
+   {
+    "name": "Rosemary Whisky Sour",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": true
+   },
+   {
+    "name": "Rusty Nail",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Sidecar",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": true
+   },
+   {
+    "name": "Silent Third",
+    "style": "Shaken",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Stinger",
+    "style": "Stirred",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Tequila Old Fashioned",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Tequila Sour",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Tequila Sunrise",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "The Kataklysmos",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": true
+   },
+   {
+    "name": "Tom Collins",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Tommy's Margarita",
+    "style": "Shaken",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Vermouth Spritz",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Whisky Cobbler",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Whisky Crusta",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": true
+   },
+   {
+    "name": "Whisky Ginger",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": true
+   },
+   {
+    "name": "Whisky Mac",
+    "style": "Built",
+    "difficulty": "Easy",
+    "tried": false
+   },
+   {
+    "name": "Whisky Sidecar",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Whisky Smash",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Whisky Sour",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "White Lady",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": false
+   },
+   {
+    "name": "Zivania Sour",
+    "style": "Shaken",
+    "difficulty": "Medium",
+    "tried": true
+   }
+  ]
+ },
+ "plants": {
+  "all": [
+   {
+    "name": "Apple 'Scrumptious'",
+    "type": "Fruit Tree",
+    "bloom": "April Blossom",
+    "harvest": "Early–Mid Sept Harvest",
+    "light": "Fertile, well-drained; full sun"
+   },
+   {
+    "name": "Astrantia 'Sparkling Stars Red'",
+    "type": "Perennial Flower",
+    "bloom": "Late Spring–Summer",
+    "harvest": "N/A",
+    "light": "Moist but well-drained soil; partial shade"
+   },
+   {
+    "name": "Carrot",
+    "type": "Vegetable",
+    "bloom": "N/A",
+    "harvest": "12–16 weeks after sowing",
+    "light": "Well-drained, stone-free soil; full sun"
+   },
+   {
+    "name": "Cauliflower",
+    "type": "Vegetable",
+    "bloom": "N/A",
+    "harvest": "June–October (depending on sowing time)",
+    "light": "Well-cultivated, fertile soil; full sun"
+   },
+   {
+    "name": "Cherry 'Sunburst'",
+    "type": "Fruit Tree",
+    "bloom": "April Blossom",
+    "harvest": "July Harvest",
+    "light": "Well-drained, moderately fertile; full sun"
+   },
+   {
+    "name": "Gladioli 'Charm'",
+    "type": "Bulb/Corm",
+    "bloom": "July–September",
+    "harvest": "N/A (cut flower)",
+    "light": "Well-drained soil; full sun"
+   },
+   {
+    "name": "Hydrangea (Mophead)",
+    "type": "Flowering Shrub",
+    "bloom": "June-Aug",
+    "harvest": "N/A",
+    "light": "Moist, well-drained; partial shade"
+   },
+   {
+    "name": "Larkspur",
+    "type": "Annual Flower",
+    "bloom": "June–September",
+    "harvest": "N/A (cut flower)",
+    "light": "Well-drained soil; full sun"
+   },
+   {
+    "name": "Lettuce 'Little Gem'",
+    "type": "Vegetable",
+    "bloom": "N/A",
+    "harvest": "6–8 weeks after sowing",
+    "light": "Fertile, moisture-retentive soil; partial to full sun"
+   },
+   {
+    "name": "Lettuce (Butterhead)",
+    "type": "Vegetable",
+    "bloom": "N/A",
+    "harvest": "6–10 weeks after sowing",
+    "light": "Fertile, moisture-retentive soil; partial to full sun"
+   },
+   {
+    "name": "Lettuce Gustav salad",
+    "type": "Vegetable",
+    "bloom": "N/A",
+    "harvest": "6–10 weeks after sowing",
+    "light": "Fertile, moisture-retentive; partial–full sun"
+   },
+   {
+    "name": "Lettuce ‘all the year round’",
+    "type": "Vegetable",
+    "bloom": "N/A",
+    "harvest": "6–10 weeks after sowing",
+    "light": "Fertile, moisture-retentive soil; partial–full sun"
+   },
+   {
+    "name": "Liatris spicata (Blazing Star)",
+    "type": "Perennial",
+    "bloom": "July–September",
+    "harvest": "N/A (cut flower)",
+    "light": "Well-drained soil; full sun"
+   },
+   {
+    "name": "Orange Lasagne Bulb Mix (Narcissus, Hyacinth, Tulip Fosteriana)",
+    "type": "Bulb Mix (Layered Planting)",
+    "bloom": "March–May (successive: narcissus/hyacinth first, tulip fosteriana later)",
+    "harvest": "N/A",
+    "light": "Well-drained compost in container; full sun"
+   },
+   {
+    "name": "Pak Choi (regrown from bases)",
+    "type": "Vegetable",
+    "bloom": "N/A",
+    "harvest": "6–8 weeks from transplanting",
+    "light": "Moist, fertile soil; partial shade to full sun. Prefers cooler conditions."
+   },
+   {
+    "name": "Pansy 'Solar Flare'",
+    "type": "Bedding Plant",
+    "bloom": "Autumn through spring (hardy bedding)",
+    "harvest": "N/A",
+    "light": "Any reasonable soil; full sun to partial shade"
+   },
+   {
+    "name": "Pear Tree",
+    "type": "Fruit Tree",
+    "bloom": "April Blossom",
+    "harvest": "Sept-Oct Harvest",
+    "light": "Moist, well-drained; sunny & sheltered"
+   },
+   {
+    "name": "potatoes (Red Pontiac)",
+    "type": null,
+    "bloom": null,
+    "harvest": "Late August / early September",
+    "light": null
+   },
+   {
+    "name": "Prunus 'Okame' (Ornamental Cherry)",
+    "type": "Ornamental Tree",
+    "bloom": "Early Spring (Mar–Apr)",
+    "harvest": "N/A",
+    "light": "Well-drained soil; full sun"
+   },
+   {
+    "name": "Purple Sprouting Broccoli",
+    "type": "Vegetable",
+    "bloom": "N/A",
+    "harvest": "Varies by variety — late winter to spring (overwintering types) or autumn (early types)",
+    "light": "Fertile, firm soil; full sun"
+   },
+   {
+    "name": "Radish (Amethyst)",
+    "type": "Vegetable",
+    "bloom": "N/A",
+    "harvest": "4–6 weeks after sowing",
+    "light": "Loose, well-drained soil; partial–full sun"
+   },
+   {
+    "name": "Raspberry (Summer-Fruiting)",
+    "type": "Soft Fruit",
+    "bloom": "Small white flowers in May",
+    "harvest": "July Harvest",
+    "light": "Moist, well-drained; partial sun ok"
+   },
+   {
+    "name": "Rhododendron (dwarf)",
+    "type": "Evergreen Shrub",
+    "bloom": "April-May",
+    "harvest": "N/A",
+    "light": "Acidic, humus-rich; partial shade"
+   },
+   {
+    "name": "Rose 'Armada'",
+    "type": "Shrub Rose",
+    "bloom": "Repeats: Summer–Autumn",
+    "harvest": "N/A",
+    "light": "Fertile, well-drained soil; sunny spot"
+   },
+   {
+    "name": "Rose 'Autumn Sunset'",
+    "type": "Shrub Rose",
+    "bloom": "Repeats: Summer–Autumn",
+    "harvest": "N/A",
+    "light": "Rich, well-drained soil; full sun"
+   },
+   {
+    "name": "Rose (Camille Pissarro)",
+    "type": "Flowering Shrub",
+    "bloom": "Late May-June (repeat)",
+    "harvest": "N/A",
+    "light": "Fertile soil, sunny spot"
+   },
+   {
+    "name": "Rosemary",
+    "type": "Herb",
+    "bloom": "Small blue flowers (spring)",
+    "harvest": "N/A",
+    "light": "Light, well-drained; full sun"
+   },
+   {
+    "name": "Old garden roses (x3)",
+    "type": "Perennial Shrub",
+    "bloom": "June–September",
+    "harvest": "N/A",
+    "light": "Rich, well-drained soil; full sun to partial shade"
+   },
+   {
+    "name": "Strawberry (Cambridge Fav)",
+    "type": "Soft Fruit",
+    "bloom": "White flowers in spring",
+    "harvest": "June Harvest",
+    "light": "Light, fertile; full sun"
+   },
+   {
+    "name": "Sunflower (Sunburst)",
+    "type": "Annual Flower",
+    "bloom": "Mid–Late Summer",
+    "harvest": "Autumn (if collecting seeds)",
+    "light": "Fertile, well-drained; full sun"
+   },
+   {
+    "name": "Tomato 'San Marzano'",
+    "type": "Vegetable",
+    "bloom": "June–August (fruiting)",
+    "harvest": "July–September",
+    "light": "Rich soil or greenhouse grow bags; full sun."
+   },
+   {
+    "name": "Tomato 'Shirley' F1",
+    "type": "Vegetable",
+    "bloom": "June–September (fruiting)",
+    "harvest": "June–September",
+    "light": "Rich soil; full sun. Grow bags or large pots recommended."
+   },
+   {
+    "name": "Tomato 'Sweet Aperitif'",
+    "type": "Vegetable",
+    "bloom": "June–August (fruiting)",
+    "harvest": "August–September",
+    "light": "Good quality compost in containers; full sun. One plant per 35cm container."
+   },
+   {
+    "name": "Tomato 'Tumbling Tom Yellow'",
+    "type": "Vegetable",
+    "bloom": "June–September (fruiting)",
+    "harvest": "July–October",
+    "light": "Good quality seed compost in hanging baskets or containers; full sun."
+   },
+   {
+    "name": "Triteleia 'Queen Fabiola'",
+    "type": "Bulb",
+    "bloom": "May–July",
+    "harvest": "N/A (cut flower)",
+    "light": "Well-drained soil; full sun to partial shade"
+   },
+   {
+    "name": "Tulip 'Ballerina'",
+    "type": "Bulb",
+    "bloom": "April–May",
+    "harvest": "N/A (cut flower)",
+    "light": "Well-drained soil; full sun"
+   },
+   {
+    "name": "Tulip Species Mix",
+    "type": "Bulb",
+    "bloom": "March–April",
+    "harvest": "N/A",
+    "light": "Well-drained soil; full sun"
+   },
+   {
+    "name": "Viola & Pansy 'Raspberry Sundae'",
+    "type": "Bedding Plant",
+    "bloom": "Autumn through spring (hardy bedding)",
+    "harvest": "N/A",
+    "light": "Any reasonable soil; full sun to partial shade"
+   },
+   {
+    "name": "Wildflower Mix (front garden)",
+    "type": "Annual/Perennial Mix",
+    "bloom": "June–September (varies by species)",
+    "harvest": "N/A",
+    "light": "Any reasonable soil; full sun to partial shade"
+   }
+  ],
+  "sill": [
+   "Rosemary",
+   "Pansy 'Solar Flare'",
+   "Viola & Pansy 'Raspberry Sundae'",
+   "Pak Choi (regrown from bases)",
+   "Lettuce 'Little Gem'"
+  ]
+ },
+ "paints": [
+  {
+   "name": "White",
+   "hex": "#e8e4d8",
+   "set": "watercolour"
+  },
+  {
+   "name": "Lemon Yellow",
+   "hex": "#f1e050",
+   "set": "watercolour"
+  },
+  {
+   "name": "Fluorescent Yellow",
+   "hex": "#f7ee8d",
+   "set": "watercolour"
+  },
+  {
+   "name": "Brilliant Yellow",
+   "hex": "#efd506",
+   "set": "watercolour"
+  },
+  {
+   "name": "Gamboge",
+   "hex": "#f1cb06",
+   "set": "watercolour"
+  },
+  {
+   "name": "Fluorescent Orange",
+   "hex": "#ffd453",
+   "set": "watercolour"
+  },
+  {
+   "name": "Orange",
+   "hex": "#ea8c03",
+   "set": "watercolour"
+  },
+  {
+   "name": "Flesh",
+   "hex": "#e9c77a",
+   "set": "watercolour"
+  },
+  {
+   "name": "Peach",
+   "hex": "#eab41c",
+   "set": "watercolour"
+  },
+  {
+   "name": "Vermilion",
+   "hex": "#db5f03",
+   "set": "watercolour"
+  },
+  {
+   "name": "Fluorescent Red",
+   "hex": "#ff826c",
+   "set": "watercolour"
+  },
+  {
+   "name": "Fluorescent Pink",
+   "hex": "#ff6b7b",
+   "set": "watercolour"
+  },
+  {
+   "name": "Cerise",
+   "hex": "#d0759a",
+   "set": "watercolour"
+  },
+  {
+   "name": "Brilliant Red",
+   "hex": "#d8692b",
+   "set": "watercolour"
+  },
+  {
+   "name": "Crimson",
+   "hex": "#c44837",
+   "set": "watercolour"
+  },
+  {
+   "name": "Carmine",
+   "hex": "#a42537",
+   "set": "watercolour"
+  },
+  {
+   "name": "Violet",
+   "hex": "#a797b7",
+   "set": "watercolour"
+  },
+  {
+   "name": "Purple",
+   "hex": "#a95c8e",
+   "set": "watercolour"
+  },
+  {
+   "name": "Fluorescent Blue",
+   "hex": "#4d93dd",
+   "set": "watercolour"
+  },
+  {
+   "name": "Scamrock",
+   "hex": "#6998d4",
+   "set": "watercolour"
+  },
+  {
+   "name": "Cobalt Blue",
+   "hex": "#8ba6d9",
+   "set": "watercolour"
+  },
+  {
+   "name": "Ultramarine",
+   "hex": "#7188d5",
+   "set": "watercolour"
+  },
+  {
+   "name": "Prussian Blue",
+   "hex": "#13223e",
+   "set": "watercolour"
+  },
+  {
+   "name": "Turquoise",
+   "hex": "#317ec0",
+   "set": "watercolour"
+  },
+  {
+   "name": "Hooker's Green",
+   "hex": "#637e5c",
+   "set": "watercolour"
+  },
+  {
+   "name": "Depp Green",
+   "hex": "#314114",
+   "set": "watercolour"
+  },
+  {
+   "name": "Brilliant Green",
+   "hex": "#518f56",
+   "set": "watercolour"
+  },
+  {
+   "name": "Leaf Green",
+   "hex": "#90a660",
+   "set": "watercolour"
+  },
+  {
+   "name": "Pale Green",
+   "hex": "#6ba38a",
+   "set": "watercolour"
+  },
+  {
+   "name": "Fluorescent Green",
+   "hex": "#b0b19b",
+   "set": "watercolour"
+  },
+  {
+   "name": "Brown",
+   "hex": "#3a2116",
+   "set": "watercolour"
+  },
+  {
+   "name": "Burnt Sienna",
+   "hex": "#974103",
+   "set": "watercolour"
+  },
+  {
+   "name": "Yellow Ochre",
+   "hex": "#b07a1e",
+   "set": "watercolour"
+  },
+  {
+   "name": "Grey",
+   "hex": "#443e3d",
+   "set": "watercolour"
+  },
+  {
+   "name": "Vandyke Brown",
+   "hex": "#402827",
+   "set": "watercolour"
+  },
+  {
+   "name": "Black",
+   "hex": "#27201c",
+   "set": "watercolour"
+  },
+  {
+   "name": "Burnt Umber",
+   "hex": "#4a3226",
+   "set": "acrylic"
+  },
+  {
+   "name": "Burnt Sienna",
+   "hex": "#7f4e05",
+   "set": "acrylic"
+  },
+  {
+   "name": "Deep Red",
+   "hex": "#982803",
+   "set": "acrylic"
+  },
+  {
+   "name": "Scarlet",
+   "hex": "#db3e01",
+   "set": "acrylic"
+  },
+  {
+   "name": "Vermilion",
+   "hex": "#e15e01",
+   "set": "acrylic"
+  },
+  {
+   "name": "Orange",
+   "hex": "#ea7801",
+   "set": "acrylic"
+  },
+  {
+   "name": "Peachy Pink",
+   "hex": "#daac6f",
+   "set": "acrylic"
+  },
+  {
+   "name": "Ochre Yellow",
+   "hex": "#cd9801",
+   "set": "acrylic"
+  },
+  {
+   "name": "Mid Yellow",
+   "hex": "#f8c601",
+   "set": "acrylic"
+  },
+  {
+   "name": "Lemon Yellow",
+   "hex": "#f7d801",
+   "set": "acrylic"
+  },
+  {
+   "name": "Cream",
+   "hex": "#d9c68e",
+   "set": "acrylic"
+  },
+  {
+   "name": "Viridian",
+   "hex": "#0e4243",
+   "set": "acrylic"
+  },
+  {
+   "name": "Sap Green",
+   "hex": "#1d320f",
+   "set": "acrylic"
+  },
+  {
+   "name": "Light Green",
+   "hex": "#2f9446",
+   "set": "acrylic"
+  },
+  {
+   "name": "Ultramarine",
+   "hex": "#08167b",
+   "set": "acrylic"
+  },
+  {
+   "name": "Cerulean Blue",
+   "hex": "#0175da",
+   "set": "acrylic"
+  },
+  {
+   "name": "Rose",
+   "hex": "#97303a",
+   "set": "acrylic"
+  },
+  {
+   "name": "Violet",
+   "hex": "#241473",
+   "set": "acrylic"
+  },
+  {
+   "name": "White",
+   "hex": "#ecedeb",
+   "set": "acrylic"
+  },
+  {
+   "name": "Black",
+   "hex": "#130f0d",
+   "set": "acrylic"
+  },
+  {
+   "name": "Taupe brown",
+   "hex": "#8b7365",
+   "set": "pastel"
+  },
+  {
+   "name": "Coral orange",
+   "hex": "#e98151",
+   "set": "pastel"
+  },
+  {
+   "name": "Salmon pink",
+   "hex": "#f1998a",
+   "set": "pastel"
+  },
+  {
+   "name": "Dusky rose",
+   "hex": "#d9868e",
+   "set": "pastel"
+  },
+  {
+   "name": "Pinkish tan",
+   "hex": "#d59d7f",
+   "set": "pastel"
+  },
+  {
+   "name": "Bright orange",
+   "hex": "#ffb332",
+   "set": "pastel"
+  },
+  {
+   "name": "Amber",
+   "hex": "#ea9f38",
+   "set": "pastel"
+  },
+  {
+   "name": "Golden yellow",
+   "hex": "#ffd966",
+   "set": "pastel"
+  },
+  {
+   "name": "Pale straw yellow",
+   "hex": "#f7de7f",
+   "set": "pastel"
+  },
+  {
+   "name": "Lemon yellow",
+   "hex": "#fff05b",
+   "set": "pastel"
+  },
+  {
+   "name": "Mustard yellow",
+   "hex": "#f1d65e",
+   "set": "pastel"
+  },
+  {
+   "name": "Olive green",
+   "hex": "#b2c45f",
+   "set": "pastel"
+  },
+  {
+   "name": "Lime green",
+   "hex": "#9bb847",
+   "set": "pastel"
+  },
+  {
+   "name": "Dark grey-green",
+   "hex": "#6e7661",
+   "set": "pastel"
+  },
+  {
+   "name": "Pale sky blue",
+   "hex": "#94c0f6",
+   "set": "pastel"
+  },
+  {
+   "name": "Mid blue",
+   "hex": "#447fda",
+   "set": "pastel"
+  },
+  {
+   "name": "Cornflower blue",
+   "hex": "#64a1f9",
+   "set": "pastel"
+  },
+  {
+   "name": "Lavender",
+   "hex": "#a1a2f5",
+   "set": "pastel"
+  },
+  {
+   "name": "Lilac",
+   "hex": "#b89dca",
+   "set": "pastel"
+  },
+  {
+   "name": "Violet",
+   "hex": "#7a68c0",
+   "set": "pastel"
+  },
+  {
+   "name": "Light grey",
+   "hex": "#afb2b2",
+   "set": "pastel"
+  },
+  {
+   "name": "Mid grey",
+   "hex": "#787a7d",
+   "set": "pastel"
+  },
+  {
+   "name": "Black",
+   "hex": "#504f4a",
+   "set": "pastel"
+  },
+  {
+   "name": "Off-white",
+   "hex": "#ebe8de",
+   "set": "pastel"
+  }
+ ],
+ "birds": {
+  "source": "GBIF occurrence records within about 10 km of Stockport, 2023 to 2026",
+  "top": [
+   {
+    "name": "Magpie",
+    "records": 2788
+   },
+   {
+    "name": "Woodpigeon",
+    "records": 2721
+   },
+   {
+    "name": "Robin",
+    "records": 2382
+   },
+   {
+    "name": "Blackbird",
+    "records": 2190
+   },
+   {
+    "name": "Carrion crow",
+    "records": null
+   },
+   {
+    "name": "Blue tit",
+    "records": 2007
+   },
+   {
+    "name": "Great tit",
+    "records": 1768
+   },
+   {
+    "name": "Wren",
+    "records": null
+   },
+   {
+    "name": "Ring-necked parakeet",
+    "records": null
+   },
+   {
+    "name": "Mallard",
+    "records": null
+   },
+   {
+    "name": "Feral pigeon",
+    "records": null
+   },
+   {
+    "name": "Goldfinch",
+    "records": 1374
+   },
+   {
+    "name": "Long-tailed tit",
+    "records": 1339
+   },
+   {
+    "name": "Canada goose",
+    "records": null
+   },
+   {
+    "name": "Jackdaw",
+    "records": null
+   },
+   {
+    "name": "Moorhen",
+    "records": null
+   },
+   {
+    "name": "Dunnock",
+    "records": 1065
+   },
+   {
+    "name": "Black-headed gull",
+    "records": null
+   },
+   {
+    "name": "House sparrow",
+    "records": 905
+   },
+   {
+    "name": "Song thrush",
+    "records": null
+   },
+   {
+    "name": "Starling",
+    "records": null
+   },
+   {
+    "name": "Coal tit",
+    "records": 839
+   },
+   {
+    "name": "Chiffchaff",
+    "records": null
+   },
+   {
+    "name": "Nuthatch",
+    "records": 749
+   },
+   {
+    "name": "Grey heron",
+    "records": null
+   },
+   {
+    "name": "Jay",
+    "records": null
+   },
+   {
+    "name": "Goldcrest",
+    "records": null
+   },
+   {
+    "name": "Bullfinch",
+    "records": 528
+   },
+   {
+    "name": "Greenfinch",
+    "records": 523
+   },
+   {
+    "name": "Chaffinch",
+    "records": 487
+   },
+   {
+    "name": "Blackcap",
+    "records": null
+   },
+   {
+    "name": "Collared dove",
+    "records": null
+   },
+   {
+    "name": "Grey wagtail",
+    "records": null
+   },
+   {
+    "name": "Great spotted woodpecker",
+    "records": 382
+   }
+  ],
+  "note": "In order of how often each was recorded; counts where known",
+  "feeder": [
+   "Robin",
+   "Blue tit",
+   "Great tit",
+   "Goldfinch",
+   "Long-tailed tit",
+   "Dunnock",
+   "House sparrow",
+   "Coal tit",
+   "Nuthatch",
+   "Bullfinch",
+   "Greenfinch",
+   "Chaffinch",
+   "Blackbird",
+   "Wren",
+   "Great spotted woodpecker"
+  ]
+ },
+ "map": {
+  "parks": [
+   {
+    "name": "Disneyland Resort",
+    "where": "Anaheim, California",
+    "lat": 33.81,
+    "lon": -117.92,
+    "visited": false
+   },
+   {
+    "name": "Walt Disney World",
+    "where": "Orlando, Florida",
+    "lat": 28.39,
+    "lon": -81.56,
+    "visited": true
+   },
+   {
+    "name": "Disneyland Paris",
+    "where": "Marne-la-Vallée, France",
+    "lat": 48.87,
+    "lon": 2.78,
+    "visited": true
+   },
+   {
+    "name": "Tokyo Disney Resort",
+    "where": "Urayasu, Japan",
+    "lat": 35.63,
+    "lon": 139.88,
+    "visited": false
+   },
+   {
+    "name": "Hong Kong Disneyland",
+    "where": "Lantau Island, Hong Kong",
+    "lat": 22.31,
+    "lon": 114.04,
+    "visited": false
+   },
+   {
+    "name": "Shanghai Disney Resort",
+    "where": "Pudong, Shanghai",
+    "lat": 31.14,
+    "lon": 121.66,
+    "visited": false
+   }
+  ],
+  "trips": [
+   {
+    "name": "Lake Garda",
+    "where": "Italy",
+    "lat": 45.6,
+    "lon": 10.63,
+    "note": "A trip being planned"
+   }
+  ]
+ },
+ "next": {
+  "name": "Build the Apollo computer",
+  "note": "An educational game: agree the scope and the look, then build a first playable level."
+ }
+}

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drum pad · the noughties office</title>
+<meta name="description" content="The drum machine from Sam's noughties office on a page of its own: sixteen pads, a step sequencer, and a library of songs in prog rock, math rock, J-rock, complex jazz and synthwave.">
+<meta property="og:title" content="Drum pad · the noughties office">
+<meta property="og:description" content="Sixteen pads, a step sequencer and a song library: prog rock, math rock, J-rock, complex jazz and synthwave, played on recorded instruments.">
+<meta name="theme-color" content="#1c1a21">
+<link rel="icon" href="share/icon.png">
+<!-- The drum pad itself is src/os/drums.js (shared with the room); the songs are src/os/songs.js. -->
+<style>
+  [hidden] { display: none !important; }
+  :root { --accent: #e9a54c; --bg: #1c1a21; --panel: #24222a; --raise: #2e2b35; --line: #4a4654; --ink: #ece8f2; --soft: #b9b3c4; color-scheme: dark; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  button { font: inherit; }
+  a { color: var(--accent); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 14px; }
+  header.top { padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: 6px; }
+  .toprow { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: -.01em; }
+  h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); letter-spacing: 0; margin-top: 2px; }
+  .soundbtn { flex: none; border: 1px solid var(--line); background: var(--raise); color: var(--ink); border-radius: 999px; padding: 9px 16px; min-height: 42px; cursor: pointer; font-weight: 600; }
+  .soundbtn.on { background: var(--accent); color: #1c1a17; border-color: var(--accent); }
+  .intro { color: var(--soft); font-size: 14px; margin: 10px 0 0; }
+  h2 { font-size: 18px; margin: 26px 0 10px; }
+  /* the song library */
+  .genres { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .genres::-webkit-scrollbar { display: none; }
+  .genre { flex: none; border: 1px solid var(--line); background: var(--raise); color: var(--ink); border-radius: 999px; padding: 7px 14px; cursor: pointer; font-size: 13.5px; min-height: 36px; }
+  .genre.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-top: 12px; }
+  .song { background: var(--panel); border: 1px solid #34313c; border-radius: 12px; padding: 13px 14px 12px; display: flex; flex-direction: column; gap: 6px; border-left: 5px solid var(--g, var(--accent)); }
+  .song.now { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .song h3 { margin: 0; font-size: 16.5px; }
+  .song .meta { font-size: 12.5px; color: var(--soft); }
+  .song p { margin: 0; font-size: 13.5px; line-height: 1.45; color: #d6d1df; }
+  .song .sigs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .song .sigs span { font: 600 11px ui-monospace, "SFMono-Regular", Menlo, monospace; background: #34313c; border-radius: 4px; padding: 2px 6px; color: #d6d1df; }
+  .song .acts { display: flex; gap: 8px; margin-top: 4px; }
+  .song .acts button { border: 0; border-radius: 999px; padding: 8px 16px; min-height: 38px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
+  .song .play { background: var(--accent); color: #1c1a17; }
+  .song.now .play { background: #7fc98a; }
+  .song .load { background: var(--raise); color: var(--ink); border: 1px solid var(--line) !important; }
+  .song .acts { flex-wrap: wrap; align-items: center; }
+  .song .mp3 { font-size: 13px; color: var(--soft); padding: 8px 4px; }
+  .song .mp3:first-of-type { margin-left: auto; }
+  .note { font-size: 12.5px; color: var(--soft); margin: 10px 0 0; }
+  /* the player along the bottom */
+  #player { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(28,26,33,.96); border-top: 1px solid #34313c; backdrop-filter: blur(8px);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  #player .in { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding-right: 4px; }
+  #player .pp { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--accent); color: #1c1a17; cursor: pointer; font-size: 18px; font-weight: 700; }
+  #player .pp.on { background: #7fc98a; }
+  #player .t { flex: 1; min-width: 0; }
+  #player .t b { display: block; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #player .t small { display: block; font-size: 12.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #player .bar { height: 3px; background: #34313c; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  #player .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s linear; }
+  #player .beat { flex: none; display: grid; grid-template-columns: repeat(2, 9px); gap: 3px; }
+  #player .beat i { width: 9px; height: 9px; border-radius: 2px; background: var(--line); }
+  #player .beat i.on { background: var(--accent); }
+  #player .jump { flex: none; border: 1px solid var(--line); background: var(--raise); color: var(--ink); border-radius: 999px; padding: 7px 12px; cursor: pointer; font-size: 13px; }
+
+  /* the drum pad (as in the room, with room for thumbs) */
+  .drums { padding: 12px; background: var(--panel); color: var(--ink); font-size: 13px; border-radius: 12px; }
+  .drums .mute { margin: 0 0 10px; font-size: 13.5px; color: #f4c98a; }
+  .drums select { font: inherit; background: #34313c; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; max-width: 100%; min-height: 34px; }
+  .drums .small { font-size: 13px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 7px; background: #3a3742; color: var(--ink); cursor: pointer; min-height: 34px; }
+  .drums .small.on { background: var(--accent); color: #1c1a17; }
+  .drums .small:disabled { opacity: .4; cursor: default; }
+  .drums .padbar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .drums .padbar span { flex: none; } .drums .padbar select { flex: 1 1 auto; min-width: 0; }
+  .drums .pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pad { height: 66px; border: 0; border-radius: 12px; cursor: pointer; color: #1c1a17; text-align: left; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); touch-action: none; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  .pad b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } .pad span { font-size: 11px; opacity: .6; }
+  .pad.p0 { background: #d2644e; } .pad.p1 { background: #e9a54c; } .pad.p2 { background: #7fc98a; } .pad.p3 { background: #7fb2e6; }
+  .pad.hit { animation: hit .25s ease-out; }
+  @keyframes hit { 0% { filter: brightness(1.7); transform: scale(.96); } 100% { filter: none; transform: none; } }
+  .seq { margin-top: 14px; }
+  .seqhead { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 10px; }
+  .seqhead label { display: flex; align-items: center; gap: 6px; }
+  .seqhead input[type=range] { width: 110px; }
+  .seqhead output { min-width: 50px; opacity: .75; }
+  .slots { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .slot { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--raise); color: var(--ink); cursor: pointer; font: 600 12.5px system-ui, sans-serif; position: relative; }
+  .slot.has::after { content: ''; position: absolute; right: 3px; top: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--ink); opacity: .5; }
+  .slot.on { background: var(--accent); color: #1c1a17; border-color: var(--accent); }
+  .slot.queued { animation: blink .5s steps(2) infinite; border-color: var(--accent); }
+  .slot.playing { box-shadow: inset 0 -3px 0 #7fc98a; }
+  .drums .pname { font: inherit; background: #34313c; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; width: 120px; min-height: 34px; box-sizing: border-box; }
+  .keep { display: none !important; }   /* the page is the drum pad: nothing to leave */
+  .modes { display: flex; width: max-content; max-width: 100%; margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .mode { border: 0; background: var(--raise); color: var(--ink); padding: 8px 14px; cursor: pointer; font: 600 13px system-ui, sans-serif; }
+  .mode + .mode { border-left: 1px solid var(--line); }
+  .mode.on { background: var(--accent); color: #1c1a17; }
+  .songbox { background: var(--raise); border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+  .songhead { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 8px; }
+  .songlen { font-weight: 600; }
+  .loopl { display: flex; align-items: center; gap: 5px; }
+  .drums .undo { color: #f4c98a; }
+  .timeline { display: flex; flex-wrap: wrap; gap: 4px; }
+  .sec { position: relative; overflow: hidden; flex: 1 1 64px; min-width: 64px; border: 1px solid var(--line); border-radius: 6px; background: #3a3742; color: var(--ink); text-align: left; padding: 5px 7px 7px; cursor: pointer; font: 11.5px system-ui, sans-serif; }
+  .sec b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sec span { opacity: .7; letter-spacing: .5px; white-space: nowrap; }
+  .sec.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .sec.now { background: #4a4258; }
+  .sec.now::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: var(--accent); transition: width .25s; }
+  .secadd { flex: 0 0 auto; border: 1px dashed #5a5664; border-radius: 6px; background: none; color: var(--soft); cursor: pointer; padding: 5px 10px; font: 600 12px system-ui, sans-serif; }
+  .secedit { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #3e3a47; }
+  .secedit label, .secedit .rep, .secedit .secpats { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .secedit .secname { font: inherit; background: #34313c; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; width: 110px; }
+  .secedit .sp { display: inline-flex; align-items: center; } .secedit .then { opacity: .55; }
+  .secedit .rep output { min-width: 26px; text-align: center; }
+  .rig { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #3e3a47; font-size: 12.5px; }
+  .rig label { display: flex; align-items: center; gap: 5px; } .riglabel { opacity: .7; }
+  .spx { border: 0; background: none; color: var(--soft); cursor: pointer; font-size: 15px; padding: 0 5px; }
+  @keyframes blink { 50% { background: var(--line); } }
+  /* the step grid scrolls sideways when a long bar does not fit (a phone, a 13/8 bar) */
+  .tracks { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .trk { border-radius: 6px; margin-bottom: 3px; min-width: calc(190px + var(--n, 16) * 17px); }
+  .trk.open { background: var(--raise); padding-bottom: 6px; }
+  .trk.muted .step { opacity: .45; }
+  .trow { display: grid; grid-template-columns: 124px 22px 22px repeat(var(--n, 16), minmax(0, 1fr)) 22px; gap: 3px; align-items: center; }
+  .tname { position: sticky; left: 0; z-index: 1; border: 0; border-left: 4px solid; background: var(--raise); color: var(--ink); border-radius: 4px; padding: 2px 6px; height: 26px; cursor: pointer; text-align: left; font: 12px system-ui, sans-serif;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tname small { display: none; }
+  .trk.open .tname { background: #3e3a47; }
+  .k-synth { border-color: #9b7be0; } .k-lm-2 { border-color: #e9a54c; } .k-cr-78 { border-color: #5fbf77; } .k-keys { border-color: #5aa6e0; } .k-neon { border-color: #e05aa6; } .k-avl { border-color: #d8d2c4; } .k-band { border-color: #e0c45a; } .k-rock { border-color: #e0645a; }
+  .tm, .ts, .tx { height: 24px; border: 0; border-radius: 3px; background: #34313c; color: var(--soft); cursor: pointer; padding: 0; font: 600 10.5px system-ui, sans-serif; }
+  .tm.on { background: #d2644e; color: #fff; } .ts.on { background: #e9c94c; color: #1c1a17; }
+  .tx { background: none; font-size: 16px; }
+  .step { height: 24px; border: 0; border-radius: 3px; background: #3a3742; cursor: pointer; padding: 0; touch-action: none; }
+  .step.beat { background: #48444f; }
+  .step.grp { margin-left: 3px; }
+  .step.lv1 { background: color-mix(in srgb, var(--accent) 55%, #3a3742); }
+  .step.lv2 { background: var(--accent); }
+  .step.now { outline: 2px solid #fff; outline-offset: -2px; }
+  .tedit { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 8px 2px 10px; position: sticky; left: 0; max-width: calc(100vw - 60px); }
+  .tedit label { display: flex; align-items: center; gap: 6px; } .tedit label.wide { flex-basis: 100%; }
+  .tedit input[type=range] { width: 100px; } .tedit output { min-width: 22px; opacity: .75; }
+  .tbtns { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+  .drums .empty { opacity: .7; margin: 10px 0; }
+  .addrow { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .addrow select { flex: 1 1 200px; }
+  .drums .hint { opacity: .65; line-height: 1.5; margin: 12px 0 4px; }
+  .drums .credit { opacity: .5; font-size: 11.5px; margin: 0; }
+  footer { color: var(--soft); font-size: 12.5px; margin: 26px 0 10px; line-height: 1.5; }
+  @media (hover: hover) { .tname:hover { background: #3e3a47; } .sec:hover { background: #423e4b; } .tx:hover { color: #fff; background: #4a2c2c; } }
+  @media (max-width: 560px) {
+    h1 { font-size: 21px; }
+    .drums { padding: 10px 8px; border-radius: 10px; margin: 0 -6px; }
+    .pad { height: 72px; }
+    .seqhead input[type=range] { width: 92px; }
+    .trow { grid-template-columns: 104px 22px 22px repeat(var(--n, 16), minmax(0, 1fr)) 22px; }
+    .trk { min-width: calc(170px + var(--n, 16) * 18px); }
+    #player .jump { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <div class="toprow">
+    <h1>Drum pad<small>from <a href="index.html">the noughties office</a></small></h1>
+    <button class="soundbtn" id="sound" aria-pressed="false">Turn sound on</button>
+  </div>
+  <p class="intro">Pick a song to hear it, or open it in the pad below to see how it is made and change it. Some have a <a href="pixel.html">pixel animation</a>. Listening tests for the studio sound: <a href="sax-test.html">sax</a>, <a href="listen.html">bass and guitar</a>. The instruments are recordings, so a song takes a few seconds to load the first time.</p>
+</header>
+
+<main class="wrap">
+  <h2>Songs</h2>
+  <div class="genres" id="genres" role="group" aria-label="Show songs of one kind"></div>
+  <div class="songs" id="songs"></div>
+  <p class="note">"Open in the pad" replaces the patterns you have now (there is an Undo for 30 seconds). Everything you change is kept in this browser, and is shared with the drum machine in the room.</p>
+
+  <h2 id="padtitle">The pad</h2>
+  <div id="pad"></div>
+
+  <footer>Songs written for the drum pad, December 2026. Drums: AVL Drumkits (Glen MacArthur, CC-BY-SA 3.0); LinnDrum and CR-78 samples (public domain); bass, guitar, piano, strings,
+    brass and sax from tonejs-instruments (CC-BY 3.0); plate reverb by Greg Hopkins. Organ, electric piano and synths are made in code. Full credits in <a href="sounds/CREDITS.md">sounds/CREDITS.md</a>.</footer>
+</main>
+
+<div id="player" role="region" aria-label="Player">
+  <div class="in">
+    <button class="pp" id="pp" aria-label="Play">▶</button>
+    <div class="t"><b id="ptitle">Nothing playing</b><small id="psub">Pick a song above, or press play for the pattern in the pad</small><div class="bar"><i id="pbar"></i></div></div>
+    <span class="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <button class="jump" id="jump">Show in the pad</button>
+  </div>
+</div>
+
+<script type="module">
+import { createSound } from './src/sound.js';
+import { createDrumMachine, mountDrums, SONG_LIST, SONGS, LETTERS, lenOf } from './src/os/drums.js';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = (id) => document.getElementById(id);
+const sound = createSound();
+const m = createDrumMachine(sound);
+const GENRE_COLOUR = { 'Prog rock': '#9b7be0', 'Math rock': '#5fbf77', 'J-rock': '#e0645a', 'Complex jazz': '#e9a54c', Synthwave: '#e05aa6' };
+
+// ---- sound: browsers only start audio after a tap, so the first Play or pad tap turns it on
+function setSound(on) {
+  sound.set(on); m.soundChanged(on); view.onSound(on);
+  $('sound').textContent = on ? 'Sound on' : 'Turn sound on'; $('sound').classList.toggle('on', on); $('sound').setAttribute('aria-pressed', on);
+}
+const ensureSound = () => { if (!sound.on) setSound(true); };
+$('sound').addEventListener('click', () => setSound(!sound.on));
+
+// ---- the pad
+const view = mountDrums($('pad'), m, sound, { name: 'page', toggleSound: () => setSound(!sound.on), active: () => !document.querySelector('dialog[open]') });
+// any tap on the pad turns sound on, so the first pad hit is heard
+$('pad').addEventListener('pointerdown', ensureSound, true);
+addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'Space' || /^[1-4qwerasdfzxcv]$/i.test(e.key))) ensureSound(); }, true);
+
+// ---- the song library
+const div = (sig) => (/swing/.test(sig) ? 3 : 4);
+const facts = {};
+for (const s of SONG_LIST) {
+  const sg = SONGS[s.name]();
+  let secs = 0; const sigs = [];
+  for (const x of sg.song) for (let r = 0; r < x.n; r++) for (const i of x.p) { const p = sg.slots[i]; secs += lenOf(p.sig) * 60 / sg.tempo / div(p.sig); }
+  for (const p of sg.slots) { const n = p.sig.replace(' two bars', ''); if (!sigs.includes(n)) sigs.push(n); }
+  facts[s.name] = { secs, sigs, tempo: sg.tempo };
+}
+// each song rendered as an MP3 (share/), for a phone that struggles to play a full band live
+const mp3 = (n) => (n.startsWith('Neon Rain') ? (n.includes('real') ? 'share/neon-rain-real-band.mp3' : 'share/neon-rain.mp3') : 'share/songs/' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.mp3');
+// songs with a pixel animation (pixel.html)
+const PIXEL = { 'Last Train Home': 'last-train-home', 'Tapping on Glass': 'tapping-on-glass' };
+const studioMp3 = (n) => 'share/songs/studio/' + n.toLowerCase().replace(/[()]/g, '').replace(/[^a-z0-9]+/g, '-') + '.mp3';
+const clock = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const genres = ['All', ...new Set(SONG_LIST.map((s) => s.genre))];
+let genre = 'All', current = null;
+try { current = localStorage.getItem('drumpad-page-song'); } catch (e) { /* private browsing */ }
+if (current && m.state.title !== current.replace(/ \((.*)\)/, ' - $1').replace(' - 80s synthwave', '')) current = null;
+$('genres').innerHTML = genres.map((g) => `<button class="genre${g === genre ? ' on' : ''}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+$('genres').addEventListener('click', (e) => { const b = e.target.closest('.genre'); if (!b) return; genre = b.dataset.g; $('genres').querySelectorAll('.genre').forEach((x) => x.classList.toggle('on', x === b)); drawSongs(); });
+function drawSongs() {
+  $('songs').innerHTML = SONG_LIST.filter((s) => genre === 'All' || s.genre === genre).map((s) => {
+    const f = facts[s.name], now = s.name === current, playing = now && m.playing;
+    return `<article class="song${now ? ' now' : ''}" style="--g:${GENRE_COLOUR[s.genre] || '#e9a54c'}">
+      <h3>${esc(s.name)}</h3>
+      <div class="meta">${esc(s.genre)} · ${f.tempo} bpm · ${clock(f.secs)}</div>
+      <p>${esc(s.about)}</p>
+      <div class="sigs">${f.sigs.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+      <div class="acts"><button class="play" data-s="${esc(s.name)}">${playing ? '■ Stop' : '▶ Play'}</button><button class="load" data-s="${esc(s.name)}">Open in the pad</button>${PIXEL[s.name] ? `<a class="mp3" href="pixel.html#song=${PIXEL[s.name]}">Watch</a>` : ''}<a class="mp3" href="${mp3(s.name)}" download>MP3</a>${s.name === 'Neon Rain (80s synthwave)' ? '' : `<a class="mp3" href="${studioMp3(s.name)}" download title="Guitar, sax and brass on the studio pass">Studio MP3</a>`}</div>
+    </article>`;
+  }).join('');
+}
+function load(name) {
+  if (!m.loadSong(name)) return false;
+  current = name; try { localStorage.setItem('drumpad-page-song', name); } catch (e) { /* ignore */ }
+  return true;
+}
+$('songs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  const name = b.dataset.s;
+  if (b.classList.contains('play')) {
+    ensureSound();
+    if (name === current && m.playing) m.stop();
+    else if (name === current && m.state.mode === 'song') m.start(0);
+    else { load(name); m.start(0); }
+  } else { load(name); $('padtitle').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  drawSongs(); drawPlayer();
+});
+
+// ---- the player along the bottom
+function drawPlayer() {
+  const st = m.state, p = m.pos, song = st.mode === 'song';
+  $('pp').textContent = m.playing ? '■' : '▶'; $('pp').classList.toggle('on', m.playing); $('pp').setAttribute('aria-label', m.playing ? 'Stop' : 'Play');
+  $('ptitle').textContent = song ? (current || st.title || 'Your song') : `Pattern ${LETTERS[st.slot]}${st.slots[st.slot].name ? ' · ' + st.slots[st.slot].name : ''}`;
+  if (p) {
+    const x = st.song[p.i], P = st.slots[m.ps];
+    $('psub').textContent = `${x?.name || 'Part ' + (p.i + 1)} · pattern ${LETTERS[m.ps]}${P.name ? ' (' + P.name + ')' : ''} · ${P.sig} · ${st.tempo} bpm`;
+    let done = 0, all = 0;
+    st.song.forEach((y, i) => { const bars = y.p.length * y.n; all += bars; if (i < p.i) done += bars; else if (i === p.i) done += p.r * y.p.length + p.j + 1; });
+    $('pbar').style.width = Math.round(100 * done / Math.max(1, all)) + '%';
+  } else {
+    $('psub').textContent = m.playing ? `${st.slots[st.slot].sig} · ${st.tempo} bpm, looping` : (song ? `Song · ${clock(m.songSeconds())} · stopped` : 'Loops the pattern in the pad');
+    $('pbar').style.width = '0%';
+  }
+}
+$('pp').addEventListener('click', () => { ensureSound(); m.toggle(); drawSongs(); drawPlayer(); });
+$('jump').addEventListener('click', () => $('padtitle').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+const dots = document.querySelectorAll('#player .beat i');
+m.listen({
+  play: () => { drawPlayer(); drawSongs(); },
+  bar: drawPlayer, change: drawPlayer,
+  step: (k) => { const n = lenOf(m.playPat().sig); dots.forEach((d, i) => d.classList.toggle('on', k >= 0 && Math.floor((k / n) * 4) === i)); },
+});
+drawSongs(); drawPlayer();
+// a song picked from a link: drumpad.html#song=Lydian%20Clockwork opens it in the pad
+const want = decodeURIComponent((location.hash.match(/song=([^&]+)/) || [])[1] || '');
+if (want && SONGS[want]) { load(want); drawSongs(); drawPlayer(); }
+window.__pad = { m, sound, view };
+</script>
+</body>
+</html>
