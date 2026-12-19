@@ -162,21 +162,18 @@ function harbourPats() {
     P('Sweeps 4', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxX.......', { vol: 0.9 }), D(SN, '....X.......X.......X.......X...', { vol: 0.9, verb: 0.05 }),
       D(CR, 'X...............X.......X.......', { vol: 0.55 }), drv('C5:8 D5:8 E5:8 x:8', { vol: 0.5 }), bass('C2:8 D2:8 E1:16'),
       twin([['C4 E4 G4 C5 E5 G5 C6 G5 D4 F#4 A4 D5 F#5 A5 D6 A5 E4 G4 B4 E5 G5 B5 G5 E5 B4:8', N, -5]], { vol: 0.6, verb: 0.2 })),
-    // a harmonised climb over B, falling home to E, then one held chord and a breath before the breakdown
+    // a harmonised climb over B, falling home to E, into the turn
     P('Climb', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxX.......', { vol: 0.9 }), D(SN, '....X.......X.......X...X.X.XXXX', { vol: 0.9, verb: 0.05 }),
       D(CR, 'X.......................X.......', { vol: 0.6 }), drv('B5:8 x:8 B5:8 E5:8', { vol: 0.5 }), bass('B1:8 B1:8 B1:8 E1:8'),
       twin([['B4 C5 D#5 E5 F#5 G5 A5 B5 A5 G5 F#5 E5 D#5 E5 F#5 G5 A5 B5 C6 B5 A5 G5 F#5 D#5 E5:8', H, -2]], { vol: 0.62 })),
-    P('Breath', '4/4', D(KK, 'X...............'), D(CR, 'X...............', { vol: 0.7, verb: 0.3 }), D(SN, 'X...............', { vol: 0.8, verb: 0.2 }),
-      drv('E5:16', { vol: 0.5 }), bass('E1:16', { vol: 1 }), twin([['E5:16', N]], { vol: 0.5 })),
-    // the lull after the breath (Sam, 19 Dec: break down properly, stay low longer, then build back up):
-    // drums alone on kick and toms, then the bass comes in with the breakdown riff under them
-    P('Toms', '4/4 two bars', D(KK, 'X.......X.......X.......X.......', { vol: 0.9 }), D(T3, '...x..x....x..x....x..x....x.xx.', { vol: 0.75, pan: 0.4, verb: 0.15 }),
-      D(T2, '....x.......x.......x.......x...', { vol: 0.6, verb: 0.15 }), D('avl/hat-pedal', two('..x...x...x...x.'), { vol: 0.4, pan: 0.3 })),
-    P('Toms and bass', '4/4 two bars', D(KK, 'X..X....X..X....X..X....X..X..X.', { vol: 0.95 }), D(T3, '...x..x....x..x....x..x....xxxxx', { vol: 0.8, pan: 0.4, verb: 0.15 }),
-      D(T2, '....x.......x.......x.......x...', { vol: 0.65, verb: 0.15 }), D('avl/hat-pedal', two('..x...x...x...x.'), { vol: 0.4, pan: 0.3 }),
-      bass('E1:3 E1:1 G1:2 E1:2 A1:2 G1:2 E1:2 D2:2 E1:3 E1:1 G1:2 E1:2 A#1:4 A1:2 G1:2', { vol: 1.1 })),
+    // the turn from the solo into the breakdown (Sam: no stop; let it slow into it): the climb lands on big
+    // open chords, the twin leads hold over them, the drums fall into half time in the second bar and fill
+    P('Turn', '4/4 two bars', D(KK, 'X..X..X.X..X..X.X.......X.X.X.X.', { vol: 1.1 }), D(SN, '....X.......X...........X...XXXX', { vol: 0.95, verb: 0.08 }),
+      D(CR, 'X.....X.....X...X.......X.......', { vol: 0.6 }), D(T3, '............................XXXX', { vol: 0.85, pan: 0.4 }),
+      drv('E5:6 D5:6 C5:4 C5:8 B5:8', { vol: 0.55 }), bass('E1:6 D2:6 C2:4 C2:8 B1:8', { vol: 1.05 }),
+      twin([['E5:12 D5:4', N], ['C5:8 D#5:8', H]], { vol: 0.62 })),
     // the end of the song grows out of the breakdown, not the chorus: its riff, heavy, with the twin
-    // leads singing a slow tune over it in thirds, then the last hit
+    // leads singing a slow tune over it in thirds, fading out (HARBOUR_FULL_FADE)
     P('Finale 1', '4/4 two bars', D(KK, 'X..XX.X.X.X.X.X.X..XX.X.X...X.X.', { vol: 1.1 }), D(SN, two('........X.......'), { vol: 0.95, verb: 0.08 }),
       D(CR, 'X.......X.......X.......X.......', { vol: 0.6 }),
       drv('E5:3 E5:1 G5:2 E5:2 A5:2 G5:2 E5:2 D5:2 E5:3 E5:1 G5:2 E5:2 A#5:4 A5:2 G5:2', { vol: 0.5 }),
@@ -210,14 +207,16 @@ export const HARBOUR_FULL_FORM = [
   ['Bridge', ['Bridge 1', 'Bridge 2'], 2],
   ['Trade', ['Trade L1', 'Trade L2', 'Trade R1', 'Trade R2'], 2],
   ['Solo', ['Solo 1', 'Solo 2', 'Solo 1', 'Solo 3'], 1],
-  ['Sweeps', ['Sweeps 1', 'Sweeps 2', 'Sweeps 3', 'Sweeps 4'], 1], ['Climb', ['Climb'], 1], ['Breath', ['Breath'], 1],
-  // down to drums, then bass, then guitars, building back up; the song ends on the breakdown's riff
-  ['Lull', ['Toms'], 3], ['Bass in', ['Toms and bass'], 2],
+  ['Sweeps', ['Sweeps 1', 'Sweeps 2', 'Sweeps 3', 'Sweeps 4'], 1], ['Climb', ['Climb'], 1], ['Turn', ['Turn'], 1],
+  // the breakdown with the drums carrying on: the bass leads, the guitars join, the heaviest pass
   ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2],
-  ['Finale', ['Finale 1', 'Finale 2'], 2], ['End', ['End'], 1],
+  // then the song stays on the breakdown's riff, the twin leads over it, and fades
+  ['Finale', ['Finale 1', 'Finale 2'], 3],
 ];
 // a song longer than the pad holds, as parts the pad can play one after another: each part at most 16
 // patterns and 24 sections, cut only between sections, so the parts join on a bar line
+// seconds of fade at the end of the full version (render_long.py), over the last finale
+export const HARBOUR_FULL_FADE = 12;
 export function harbourFull() {
   const all = harbourPats(), parts = [];
   let form = [], names = new Set();

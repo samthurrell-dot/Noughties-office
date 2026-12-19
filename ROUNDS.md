@@ -373,3 +373,9 @@ way from the breakdown back to the riff felt rushed.
   loops of kick and toms only, two with the bass riff added, then Breakdown 1-3, then "Finale" (the breakdown
   riff with the twin leads singing a slow tune in thirds) twice, and the last hit. No return to the chorus.
   About 2 min 49 s. Not yet heard.
+- **Sam on 16b:** getting there; the drums-only lull was too literal and the stop after the sweeps too abrupt;
+  the end need not be a held chord, it can fade.
+- **What changed (16c):** the climb now runs into "Turn": big open chords (E D C, C B) with the twin leads
+  held over them, the drums falling into half time with a fill, straight into Breakdown 1 (bass leading, the
+  drums carrying on), 2 and 3. The toms-only lull and the held breath are gone. The finale plays three times
+  and fades over its last 12 s (`HARBOUR_FULL_FADE`, done in `render_long.py`). About 2 min 37 s. Not yet heard.

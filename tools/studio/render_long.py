@@ -4,7 +4,7 @@
 # render_nam.py renders a song (guitars direct, through the amp models, levelled), then laid at its exact
 # place in time: every render starts 0.05 s in and carries 3 s of tail, so a part's tail (reverb, ringing
 # cymbals, echoes) plays on under the start of the next, as it would in one take. Then the whole is
-# mastered as the other studio MP3s are.
+# mastered as the other studio MP3s are. A song may fade out at the end (HARBOUR_FULL_FADE).
 # Usage (repo root, with `python3 -m http.server 8765` running): render_long.py [out.mp3]
 import asyncio, subprocess, sys, os
 import numpy as np, soundfile as sf
@@ -23,7 +23,7 @@ def main():
             await pg.goto('http://localhost:8765/drumpad.html'); await pg.wait_for_timeout(800)
             # each part becomes a song the pad can load; its musical length (no lead-in, no tail) in seconds
             lens = await pg.evaluate("""async (name) => { const d = await import('./src/os/drums.js'), k = await import('./src/os/packs.js');
-              const parts = k.harbourFull();
+              const parts = k.harbourFull(); window.__fade = k.HARBOUR_FULL_FADE || 0;
               return parts.map((pt, i) => { d.SONGS[`${name} ${i + 1}`] = () => pt;
                 const st = 15 / pt.tempo;   // a sixteenth (every pattern here counts in sixteenths)
                 return pt.song.reduce((a, x) => a + x.n * x.p.reduce((b, j) => b + d.lenOf(pt.slots[j].sig) * st, 0), 0); }); }""", NAME)
@@ -37,8 +37,14 @@ def main():
                 out[o:o + len(mix)] += mix
                 print(f'part {i + 1}: {L:.1f} s at {at:.1f} s; ' + '; '.join(u.replace('Phillipe P ', '').split('-NoDrive')[0] for u in used), flush=True)
                 at += L
+            fade = await pg.evaluate('window.__fade')
             await b.close()
             if errs: print('PAGE ERRORS', errs)
+            if fade:
+                # the song fades out over its last bars instead of ending on a hit; the tail after is cut
+                e = int(round(at * SR)); f = int(fade * SR)
+                out = out[:e]; out[e - f:] *= (np.cos(np.linspace(0, np.pi / 2, f)) ** 2)[:, None].astype(np.float32)
+                print(f'faded over the last {fade} s')
             return out
     mix = asyncio.run(go())
     sf.write(f'{TMP}/long.wav', mix, SR)
