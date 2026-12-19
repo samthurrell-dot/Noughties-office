@@ -352,3 +352,16 @@ complex jazz are proven, write songs that are easier on the ears.
   new rig `blues`: left lead Bugera 6262 crunch (bright), right lead Marshall JVM OD2 with a rounder neck
   tone. Both are also in the mixer's export (`amps.js`: `acoustic`, `hgNeck`; `ampFor` takes the group,
   so the right-hand lead `R:R` can have its own amp). Export checked in headless Chrome for both songs.
+
+## Round 16: Harbour of Ashes, full length (19 Dec 2026)
+Sam: "the song sounds good"; then asked for a full song free of the pad's limits, as the solos, sweeps and the
+way from the breakdown back to the riff felt rushed.
+- **What changed:** `harbourFull()` in `src/os/packs.js`: the song as parts the pad can play (each at most 16
+  patterns, cut between sections). New parts: a verse with a twin-lead answer, a quiet half-time bridge
+  (picked clean chords, one lead), traded solos (left player, then right), wider sweeps with the second
+  guitar a sixth below, a harmonised climb over B falling to E, a held breath, the full breakdown, then the
+  verse riff back, pre-chorus, a double chorus, the hook and the end. About 3 minutes 4 seconds.
+  The pad version (16 patterns) is unchanged.
+- `tools/studio/render_long.py` renders each part as `render_nam.py` does (its mixing now `mix_of()`) and
+  lays each at its exact time, tails running on under the next part. MP3 `share/songs/studio/harbour-of-ashes-full.mp3`.
+- **Not yet heard.**

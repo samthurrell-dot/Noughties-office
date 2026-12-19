@@ -48,7 +48,7 @@ export function harm(str, scale, by) {
 // guitar on the tune; each chorus opens with the twin-lead hook. Solo: the twin leads in thirds, then arpeggio sweeps, also in thirds. Then the
 // breakdown: half-time drums, the bass playing the riff on its own with one guitar stab a bar, then
 // the guitars joining it, palm-muted, under the bass. A last chorus and the intro tune to finish.
-function harbour() {
+function harbourPats() {
   const drv = (s, o = {}) => M('D:', s, { vol: 0.62, pan: 0.4, verb: 0.1, ...o }, { low: 40 });
   const bass = (s, o = {}) => M('B:', s, { vol: 0.95, ...o });
   // the two lead players: left and right, the same level and room
@@ -127,14 +127,88 @@ function harbour() {
     P('End', '4/4', D(KK, 'X...............'), D(CR, 'X...............', { vol: 0.7, verb: 0.4 }), D(SN, 'X...............', { vol: 0.85, verb: 0.4 }),
       drv('E5:16'), bass('E1:16'), str('Em:16'), twin([['B4:16', N]])),
   ];
-  return song(168, pats, [
-    ['Intro', ['Intro'], 2], ['Build', ['Pre-chorus'], 1], ['Verse', ['Verse'], 4], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1],
-    ['Verse', ['Verse'], 4], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1],
-    ['Solo', ['Solo 1', 'Solo 2', 'Solo 1', 'Solo 3'], 1], ['Sweeps', ['Sweeps 1', 'Sweeps 2'], 1],
-    // the breakdown has room: the bass alone, the guitars joining, the heaviest pass, then the bass alone again
-    ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2], ['Breakdown', ['Breakdown 1'], 1],
-    ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1], ['Outro', ['Hook 1', 'Hook 2'], 1], ['End', ['End'], 1],
-  ]);
+  // ---- the full-length version only (not on the pad, which holds 16 patterns): Sam, 19 Dec 2026, asked
+  // for room around the solos and the breakdown
+  pats.push(
+    // the verse again, the twin leads answering at the end of its second bar
+    P('Verse fill', '4/4 two bars', gallop(false), drv('=E2:2 =E2 =E2 =E2:2 =E2 =E2 G5:2 =E2 =E2 F#5:2 =E2 =E2 =E2:2 =E2 =E2 =E2:2 =E2 =E2 D5:2 C5:2 B5:4'),
+      bass('E1:2 E1 E1 E1:2 E1 E1 G1:2 E1 E1 F#1:2 E1 E1 E1:2 E1 E1 E1:2 E1 E1 D2:2 C2:2 B1:4'),
+      twin([['.:24 B4 D5 E5 F#5 G5:4', N]], { vol: 0.6 })),
+    // a quiet bridge before the solos: half time, picked clean chords, one lead singing slowly (Am, C | D, B)
+    P('Bridge 1', '4/4 two bars', D(KK, 'X.......X.......X.......X...X...', { vol: 0.9 }), D(SN, two('........X.......'), { vol: 0.75, verb: 0.3 }),
+      D(RD, two('x...x...x...x...'), { vol: 0.35, pan: -0.3 }), D(CR, 'X...............................', { vol: 0.45 }),
+      M('g:', Array(16).fill('Am9').join(' ') + ' ' + Array(16).fill('Cmaj7').join(' '), { vol: 0.5, pan: 0.35, verb: 0.35 }, { low: 52 }),
+      bass('A1:16 C2:16', { vol: 0.85 }), str('Am:16 C:16', { vol: 0.6 }),
+      leadL('E5:6 D5:2 C5:4 B4:4 C5:4 D5:4 E5:4 G5:4', { vol: 0.6, pan: -0.2, verb: 0.4 })),
+    P('Bridge 2', '4/4 two bars', D(KK, 'X.......X.......X.......X.X.X.X.', { vol: 0.9 }), D(SN, '........X...............X...XXXX', { vol: 0.75, verb: 0.3 }),
+      D(RD, two('x...x...x...x...'), { vol: 0.35, pan: -0.3 }),
+      M('g:', Array(16).fill('D').join(' ') + ' ' + Array(16).fill('B7').join(' '), { vol: 0.5, pan: 0.35, verb: 0.35 }, { low: 52 }),
+      bass('D2:16 B1:16', { vol: 0.85 }), str('D:16 B:16', { vol: 0.6 }),
+      leadL('F#5:8 E5:4 D5:4 D#5:16', { vol: 0.6, pan: -0.2, verb: 0.4 })),
+    // traded solos: the left player (Em, C | D, B), then the right player answers (Am, C | D, B)
+    P('Trade L1', '4/4 two bars', rock(true), drv('E5:6 x:2 x:8 C5:6 x:2 x:8', { vol: 0.5 }), bass(gal('E1', 4) + ' ' + gal('C2', 4)),
+      leadL('B4:2 D5:1 E5:1 G5:2 E5:1 G5:1 A5:3 G5:1 E5:2 D5:2 E5:1 G5:1 C6:6 B5:2 G5:2 E5:4', { vol: 0.68 })),
+    P('Trade L2', '4/4 two bars', rock(false), drv('D5:6 x:2 x:8 B5:6 x:2 x:8', { vol: 0.5 }), bass(gal('D2', 4) + ' ' + gal('B1', 4)),
+      leadL('F#5:2 A5:2 D6:4 C6:2 A5:2 F#5:4 D#5:2 F#5:2 B5:8 A5:2 F#5:2', { vol: 0.68 })),
+    P('Trade R1', '4/4 two bars', rock(true), drv('A5:6 x:2 x:8 C5:6 x:2 x:8', { vol: 0.5 }), bass(gal('A1', 4) + ' ' + gal('C2', 4)),
+      leadR('A4:1 C5:1 E5:1 A5:1 G5:2 E5:2 C5:2 D5:2 E5:4 G5:3 E5:1 G5:2 A5:2 B5:4 C6:4', { vol: 0.66 })),
+    P('Trade R2', '4/4 two bars', rock(false), drv('D5:6 x:2 x:8 B5:6 x:2 x:8', { vol: 0.5 }), bass(gal('D2', 4) + ' ' + gal('B1', 4)),
+      leadR('D6:6 C6:1 B5:1 A5:4 F#5:4 A5:2 G5:2 F#5:2 D#5:2 B4:8', { vol: 0.66 }),
+      D(T1, '............................xx..', { vol: 0.75, pan: -0.4 }), D(T3, '..............................XX', { vol: 0.85, pan: 0.4 })),
+    // wider sweeps, the second guitar a sixth below (the third above, an octave down, so it stays on the neck)
+    P('Sweeps 3', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXx', { vol: 0.9 }), D(SN, two('....X.......X...'), { vol: 0.9, verb: 0.05 }), D(CR, 'X...............X...............', { vol: 0.55 }),
+      drv('A5:8 C5:8 D5:8 B5:8', { vol: 0.5 }), bass('A1:8 C2:8 D2:8 B1:8'),
+      twin([['A3 C4 E4 A4 C5 E5 A5 E5 C4 E4 G4 C5 E5 G5 C6 G5 D4 F#4 A4 D5 F#5 A5 D6 A5', N, -5], ['B3 D#4 F#4 B4 D#5 F#5 B5 F#5', H, -5]], { vol: 0.6, verb: 0.2 })),
+    P('Sweeps 4', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxX.......', { vol: 0.9 }), D(SN, '....X.......X.......X.......X...', { vol: 0.9, verb: 0.05 }),
+      D(CR, 'X...............X.......X.......', { vol: 0.55 }), drv('C5:8 D5:8 E5:8 x:8', { vol: 0.5 }), bass('C2:8 D2:8 E1:16'),
+      twin([['C4 E4 G4 C5 E5 G5 C6 G5 D4 F#4 A4 D5 F#5 A5 D6 A5 E4 G4 B4 E5 G5 B5 G5 E5 B4:8', N, -5]], { vol: 0.6, verb: 0.2 })),
+    // a harmonised climb over B, falling home to E, then one held chord and a breath before the breakdown
+    P('Climb', '4/4 two bars', D(KK, 'XxXxXxXxXxXxXxXxXxXxXxXxX.......', { vol: 0.9 }), D(SN, '....X.......X.......X...X.X.XXXX', { vol: 0.9, verb: 0.05 }),
+      D(CR, 'X.......................X.......', { vol: 0.6 }), drv('B5:8 x:8 B5:8 E5:8', { vol: 0.5 }), bass('B1:8 B1:8 B1:8 E1:8'),
+      twin([['B4 C5 D#5 E5 F#5 G5 A5 B5 A5 G5 F#5 E5 D#5 E5 F#5 G5 A5 B5 C6 B5 A5 G5 F#5 D#5 E5:8', H, -2]], { vol: 0.62 })),
+    P('Breath', '4/4', D(KK, 'X...............'), D(CR, 'X...............', { vol: 0.7, verb: 0.3 }), D(SN, 'X...............', { vol: 0.8, verb: 0.2 }),
+      drv('E5:16', { vol: 0.5 }), bass('E1:16', { vol: 1 }), twin([['E5:16', N]], { vol: 0.5 })),
+  );
+  return pats;
+}
+
+// the pad version: 16 patterns
+const PAD_FORM = [
+  ['Intro', ['Intro'], 2], ['Build', ['Pre-chorus'], 1], ['Verse', ['Verse'], 4], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1],
+  ['Verse', ['Verse'], 4], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1],
+  ['Solo', ['Solo 1', 'Solo 2', 'Solo 1', 'Solo 3'], 1], ['Sweeps', ['Sweeps 1', 'Sweeps 2'], 1],
+  // the breakdown has room: the bass alone, the guitars joining, the heaviest pass, then the bass alone again
+  ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2], ['Breakdown', ['Breakdown 1'], 1],
+  ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1], ['Outro', ['Hook 1', 'Hook 2'], 1], ['End', ['End'], 1],
+];
+function harbour() { const all = harbourPats(), use = new Set(PAD_FORM.flatMap((x) => x[1])); return song(168, all.filter((p) => use.has(p.name)), PAD_FORM); }
+
+// the full-length version (19 Dec 2026): room for the solos and the breakdown, and the riff coming back
+export const HARBOUR_FULL_FORM = [
+  ['Intro', ['Intro'], 2], ['Build', ['Pre-chorus'], 1], ['Verse', ['Verse', 'Verse fill'], 2], ['Pre-chorus', ['Pre-chorus'], 1],
+  ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1],
+  ['Verse', ['Verse', 'Verse fill'], 2], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1],
+  ['Bridge', ['Bridge 1', 'Bridge 2'], 2],
+  ['Trade', ['Trade L1', 'Trade L2', 'Trade R1', 'Trade R2'], 2],
+  ['Solo', ['Solo 1', 'Solo 2', 'Solo 1', 'Solo 3'], 1],
+  ['Sweeps', ['Sweeps 1', 'Sweeps 2', 'Sweeps 3', 'Sweeps 4'], 1], ['Climb', ['Climb'], 1], ['Breath', ['Breath'], 2],
+  ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2], ['Breakdown', ['Breakdown 1'], 2],
+  ['Riff', ['Verse', 'Verse fill'], 1], ['Pre-chorus', ['Pre-chorus'], 1],
+  ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 2], ['Outro', ['Hook 1', 'Hook 2'], 1], ['End', ['End'], 1],
+];
+// a song longer than the pad holds, as parts the pad can play one after another: each part at most 16
+// patterns and 24 sections, cut only between sections, so the parts join on a bar line
+export function harbourFull() {
+  const all = harbourPats(), parts = [];
+  let form = [], names = new Set();
+  const flush = () => { if (form.length) parts.push({ ...song(168, all.filter((p) => names.has(p.name)), form), rig: PACK_RIGS['Harbour of Ashes'] }); form = []; names = new Set(); };
+  for (const sec of HARBOUR_FULL_FORM) {
+    const after = new Set([...names, ...sec[1]]);
+    if (after.size > 16 || form.length >= 24) flush();
+    form.push(sec); for (const n of sec[1]) names.add(n);
+  }
+  flush();
+  return parts;
 }
 
 // the rig for each package's song (and the amp the package adds to the pad's "Guitar amp" choice)
