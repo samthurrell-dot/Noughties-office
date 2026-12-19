@@ -365,3 +365,11 @@ way from the breakdown back to the riff felt rushed.
 - `tools/studio/render_long.py` renders each part as `render_nam.py` does (its mixing now `mix_of()`) and
   lays each at its exact time, tails running on under the next part. MP3 `share/songs/studio/harbour-of-ashes-full.mp3`.
 - **Not yet heard.**
+- **Sam on the full length:** a step in the right direction; the solos into the sweeps "really nice". The
+  picked clean chords in the slow bridge sounded odd; the breakdown needs a proper drop and a longer lull
+  (drums, then bass and toms, then guitar, building back up), and the song should carry on from there rather
+  than go back to the chorus.
+- **What changed (16b):** bridge now quiet held chords and strings. After the climb: one held chord, three
+  loops of kick and toms only, two with the bass riff added, then Breakdown 1-3, then "Finale" (the breakdown
+  riff with the twin leads singing a slow tune in thirds) twice, and the last hit. No return to the chorus.
+  About 2 min 49 s. Not yet heard.

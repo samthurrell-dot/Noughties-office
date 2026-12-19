@@ -134,15 +134,15 @@ function harbourPats() {
     P('Verse fill', '4/4 two bars', gallop(false), drv('=E2:2 =E2 =E2 =E2:2 =E2 =E2 G5:2 =E2 =E2 F#5:2 =E2 =E2 =E2:2 =E2 =E2 =E2:2 =E2 =E2 D5:2 C5:2 B5:4'),
       bass('E1:2 E1 E1 E1:2 E1 E1 G1:2 E1 E1 F#1:2 E1 E1 E1:2 E1 E1 E1:2 E1 E1 D2:2 C2:2 B1:4'),
       twin([['.:24 B4 D5 E5 F#5 G5:4', N]], { vol: 0.6 })),
-    // a quiet bridge before the solos: half time, picked clean chords, one lead singing slowly (Am, C | D, B)
+    // a quiet bridge before the solos: half time, held chords and strings, one lead singing slowly (Am, C | D, B)
     P('Bridge 1', '4/4 two bars', D(KK, 'X.......X.......X.......X...X...', { vol: 0.9 }), D(SN, two('........X.......'), { vol: 0.75, verb: 0.3 }),
       D(RD, two('x...x...x...x...'), { vol: 0.35, pan: -0.3 }), D(CR, 'X...............................', { vol: 0.45 }),
-      M('g:', Array(16).fill('Am9').join(' ') + ' ' + Array(16).fill('Cmaj7').join(' '), { vol: 0.5, pan: 0.35, verb: 0.35 }, { low: 52 }),
+      drv('A5:16 C5:16', { vol: 0.34, verb: 0.3 }),   // held chords, quiet (Sam: the picked clean guitar here sounded odd)
       bass('A1:16 C2:16', { vol: 0.85 }), str('Am:16 C:16', { vol: 0.6 }),
       leadL('E5:6 D5:2 C5:4 B4:4 C5:4 D5:4 E5:4 G5:4', { vol: 0.6, pan: -0.2, verb: 0.4 })),
     P('Bridge 2', '4/4 two bars', D(KK, 'X.......X.......X.......X.X.X.X.', { vol: 0.9 }), D(SN, '........X...............X...XXXX', { vol: 0.75, verb: 0.3 }),
       D(RD, two('x...x...x...x...'), { vol: 0.35, pan: -0.3 }),
-      M('g:', Array(16).fill('D').join(' ') + ' ' + Array(16).fill('B7').join(' '), { vol: 0.5, pan: 0.35, verb: 0.35 }, { low: 52 }),
+      drv('D5:16 B5:16', { vol: 0.34, verb: 0.3 }),
       bass('D2:16 B1:16', { vol: 0.85 }), str('D:16 B:16', { vol: 0.6 }),
       leadL('F#5:8 E5:4 D5:4 D#5:16', { vol: 0.6, pan: -0.2, verb: 0.4 })),
     // traded solos: the left player (Em, C | D, B), then the right player answers (Am, C | D, B)
@@ -168,6 +168,25 @@ function harbourPats() {
       twin([['B4 C5 D#5 E5 F#5 G5 A5 B5 A5 G5 F#5 E5 D#5 E5 F#5 G5 A5 B5 C6 B5 A5 G5 F#5 D#5 E5:8', H, -2]], { vol: 0.62 })),
     P('Breath', '4/4', D(KK, 'X...............'), D(CR, 'X...............', { vol: 0.7, verb: 0.3 }), D(SN, 'X...............', { vol: 0.8, verb: 0.2 }),
       drv('E5:16', { vol: 0.5 }), bass('E1:16', { vol: 1 }), twin([['E5:16', N]], { vol: 0.5 })),
+    // the lull after the breath (Sam, 19 Dec: break down properly, stay low longer, then build back up):
+    // drums alone on kick and toms, then the bass comes in with the breakdown riff under them
+    P('Toms', '4/4 two bars', D(KK, 'X.......X.......X.......X.......', { vol: 0.9 }), D(T3, '...x..x....x..x....x..x....x.xx.', { vol: 0.75, pan: 0.4, verb: 0.15 }),
+      D(T2, '....x.......x.......x.......x...', { vol: 0.6, verb: 0.15 }), D('avl/hat-pedal', two('..x...x...x...x.'), { vol: 0.4, pan: 0.3 })),
+    P('Toms and bass', '4/4 two bars', D(KK, 'X..X....X..X....X..X....X..X..X.', { vol: 0.95 }), D(T3, '...x..x....x..x....x..x....xxxxx', { vol: 0.8, pan: 0.4, verb: 0.15 }),
+      D(T2, '....x.......x.......x.......x...', { vol: 0.65, verb: 0.15 }), D('avl/hat-pedal', two('..x...x...x...x.'), { vol: 0.4, pan: 0.3 }),
+      bass('E1:3 E1:1 G1:2 E1:2 A1:2 G1:2 E1:2 D2:2 E1:3 E1:1 G1:2 E1:2 A#1:4 A1:2 G1:2', { vol: 1.1 })),
+    // the end of the song grows out of the breakdown, not the chorus: its riff, heavy, with the twin
+    // leads singing a slow tune over it in thirds, then the last hit
+    P('Finale 1', '4/4 two bars', D(KK, 'X..XX.X.X.X.X.X.X..XX.X.X...X.X.', { vol: 1.1 }), D(SN, two('........X.......'), { vol: 0.95, verb: 0.08 }),
+      D(CR, 'X.......X.......X.......X.......', { vol: 0.6 }),
+      drv('E5:3 E5:1 G5:2 E5:2 A5:2 G5:2 E5:2 D5:2 E5:3 E5:1 G5:2 E5:2 A#5:4 A5:2 G5:2', { vol: 0.5 }),
+      bass('E1:3 E1:1 G1:2 E1:2 A1:2 G1:2 E1:2 D2:2 E1:3 E1:1 G1:2 E1:2 A#1:4 A1:2 G1:2', { vol: 1.15 }),
+      twin([['B4:8 C5:4 D5:4 E5:8 D5:4 B4:4', N]], { vol: 0.62 })),
+    P('Finale 2', '4/4 two bars', D(KK, 'X..XX.X.X.X.X.X.X..XX.X.XxXxXxXx', { vol: 1.1 }), D(SN, '........X...............X...XXXX', { vol: 0.95, verb: 0.08 }),
+      D(CR, 'X.......X.......X.......X.......', { vol: 0.6 }),
+      drv('E5:3 E5:1 G5:2 E5:2 A5:2 G5:2 E5:2 D5:2 E5:3 E5:1 G5:2 E5:2 A#5:4 A5:2 G5:2', { vol: 0.5 }),
+      bass('E1:3 E1:1 G1:2 E1:2 A1:2 G1:2 E1:2 D2:2 E1:3 E1:1 G1:2 E1:2 A#1:4 A1:2 G1:2', { vol: 1.15 }),
+      twin([['G5:8 F#5:4 E5:4 D5:4 E5:4 F#5:4 B4:4', N]], { vol: 0.62 })),
   );
   return pats;
 }
@@ -191,10 +210,11 @@ export const HARBOUR_FULL_FORM = [
   ['Bridge', ['Bridge 1', 'Bridge 2'], 2],
   ['Trade', ['Trade L1', 'Trade L2', 'Trade R1', 'Trade R2'], 2],
   ['Solo', ['Solo 1', 'Solo 2', 'Solo 1', 'Solo 3'], 1],
-  ['Sweeps', ['Sweeps 1', 'Sweeps 2', 'Sweeps 3', 'Sweeps 4'], 1], ['Climb', ['Climb'], 1], ['Breath', ['Breath'], 2],
-  ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2], ['Breakdown', ['Breakdown 1'], 2],
-  ['Riff', ['Verse', 'Verse fill'], 1], ['Pre-chorus', ['Pre-chorus'], 1],
-  ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 2], ['Outro', ['Hook 1', 'Hook 2'], 1], ['End', ['End'], 1],
+  ['Sweeps', ['Sweeps 1', 'Sweeps 2', 'Sweeps 3', 'Sweeps 4'], 1], ['Climb', ['Climb'], 1], ['Breath', ['Breath'], 1],
+  // down to drums, then bass, then guitars, building back up; the song ends on the breakdown's riff
+  ['Lull', ['Toms'], 3], ['Bass in', ['Toms and bass'], 2],
+  ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2],
+  ['Finale', ['Finale 1', 'Finale 2'], 2], ['End', ['End'], 1],
 ];
 // a song longer than the pad holds, as parts the pad can play one after another: each part at most 16
 // patterns and 24 sections, cut only between sections, so the parts join on a bar line
