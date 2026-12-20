@@ -87,6 +87,45 @@ function orchPick(kind, m, len) {
   }
   return [];
 }
+// Philharmonia Orchestra recordings (round 19, 20 Dec 2026): PRIVATE renders only. Their terms allow them in music
+// but not shared as they are, so they live in sounds/private/ (never in git, made by tools/studio/prep_phil.py). When the
+// folder is there the studio pass plays winds, a solo horn and a solo cello on them; when it is not, nothing changes.
+// The live sound never uses them. Index: instrument -> ['<midi>-<p|m|f>-<length a..f>', ...]
+const PRIV_OF = { flute: ['flute', 1, 0], oboe: ['oboe', 1, 0], clar: ['clarinet', 1, 0], horn: ['horn', 1, 0.6], hornS: ['horn', 1, 0.6],
+  cello: ['cello', 0.75, 0.6], celloS: ['cello', 0.75, 0.6], cbass: ['bass', 0.7, 0.5] };   // [recording, its level, level kept on the VSCO section]
+const PRIV_GAIN = { flute: 1.9, oboe: 1.55, clarinet: 1.7, horn: 1.65, cello: 1.3, bass: 1.65 };   // each loud recording matched to the VSCO level (measured 20 Dec)
+const TIER_GAIN = { f: 1, m: 2.2, p: 3 };   // the step's own level already sets how loud: the softer recordings bring their tone, not a second drop
+let PRIV = null;
+const privReady = fetch('sounds/private/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((ix) => {
+  if (!ix) return null;
+  PRIV = {};
+  for (const [inst, keys] of Object.entries(ix)) {
+    const by = (PRIV[inst] = new Map());
+    for (const k of keys) { const [m, t, l] = k.split('-'); const e = by.get(+m) || by.set(+m, {}).get(+m); (e[t] ||= []).push(l); }
+  }
+  return PRIV;
+});
+const LENS = 'abcdef';
+// the Philharmonia file for MIDI m played at strength tier ('p', 'm', 'f') for len seconds (null: short), or null
+function privFile(inst, m, tier, len) {
+  const by = PRIV?.[inst]; if (!by) return null;
+  let best = null;
+  for (const mm of by.keys()) if (Math.abs(mm - m) <= 2 && (best == null || Math.abs(mm - m) < Math.abs(best - m))) best = mm;
+  if (best == null) return null;
+  const e = by.get(best), t = e[tier] ? tier : e.m ? 'm' : Object.keys(e)[0], ls = e[t];
+  const want = len == null || len < 0.35 ? 0 : len < 0.75 ? 1 : len < 1.25 ? 2 : len < 2 ? 3 : 4;
+  const l = ls.filter((x) => LENS.indexOf(x) >= want).sort()[0] || ls.slice().sort().pop();
+  return { url: `sounds/private/${inst}/${best}-${t}-${l}.mp3`, m: best };
+}
+function privUrls(id, pitch = 0) {
+  const kind = id.slice(0, 2); if (!PRIV || !ORCH.includes(kind) || id.endsWith('stop')) return [];
+  const semis = Math.pow(2, pitch / 12), out = new Set();
+  for (const f of id.slice(2).split(',')) for (const len of [1, 0.1]) for (const [inst, mm] of orchPick(kind, midiOf(+f * semis), len)) {
+    const pv = PRIV_OF[inst]; if (!pv) continue;
+    for (const tier of 'pmf') for (const l of [null, 0.5, 1, 1.5, 3]) { const x = privFile(pv[0], Math.round(mm), tier, l); if (x) out.add(x.url); }
+  }
+  return [...out];
+}
 const ORCH_FEEL = {   // fade in, release, level for each kind
   'A:': [0.06, 0.45, 0.55], 'I:': [0.03, 0.35, 0.85], 'L:': [0.03, 0.35, 0.7], 'i:': [0, 0.08, 0.35], 'H:': [0.02, 0.3, 0.42], 'n:': [0, 0.1, 0.6],
   'U:': [0.02, 0.25, 0.5], 'W:': [0.03, 0.25, 0.45], 'Q:': [0.03, 0.25, 0.6], 'Y:': [0.03, 0.25, 0.45], 'J:': [0, 0.6, 0.95], 'Z:': [0, 0.6, 0.75] };   // levels measured to sit together (20 Dec)
@@ -439,6 +478,18 @@ function orch(S, kind, fs, o, base) {
       const fadeIn = !held ? 0 : slur ? 0.06 : len > 1.2 && kind !== 'Z:' ? Math.min(0.35, a + len * 0.12) : a;
       const opts = { ...base, trim: true, rate: Math.pow(2, (m - smp.m) / 12), delay: i * 0.008 + jit, detune: fs.length > 1 ? (i - 1) * 3 : 0, a: fadeIn, r, skip: slur ? 0.09 : 0,
         dur: kind === 'Z:' ? (roll ? len : null) : held ? len : null, gain: g0 * lv * g * (fs.length > 2 ? 0.8 : 1) * (inst !== inst0 ? 1.25 : 1) };
+      const tier = soft || g0 < 0.5 ? 'p' : g0 < 0.8 ? 'm' : 'f';
+      const pv = S._priv && PRIV_OF[inst0], pf = pv && privFile(pv[0], Math.round(m), tier, held ? len : kind === 'n:' || kind === 'i:' ? 0.1 : 1);
+      if (pf) {   // the Philharmonia player, and the VSCO section kept under it (none for the winds)
+        const po = { ...opts, rate: Math.pow(2, (m - pf.m) / 12), gain: g0 * lv * g * pv[1] * PRIV_GAIN[pv[0]] * TIER_GAIN[pf.url.split('-').at(-2)] * (fs.length > 2 ? 0.8 : 1) };
+        const bd = S.buffer?.(pf.url)?.duration ?? 9;
+        if (held && bd < len + 0.15) {   // recording shorter than the note: it fades out as the VSCO section swells in under it
+          po.dur = Math.max(0.2, bd - 0.25); po.r = 0.35;
+          opts.a = Math.max(opts.a, bd * 0.55);
+        } else if (!pv[2]) { S.sample(pf.url, po); continue; }
+        else opts.gain *= pv[2];
+        S.sample(pf.url, po);
+      }
       if (!S.sample(url, opts) && o.at == null) S.load(url).then(() => S.sample(url, opts)).catch(() => {});
     }
   });
@@ -728,6 +779,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
       for (const s of bars) for (const t of state.slots[s].tracks) { kinds.add(t.id.slice(0, 2)); for (const u of urlsFor(t.id, t.pitch)) urls.add(u); }
       for (const x of mixedIds(mix, [...new Set(bars)].map((s) => state.slots[s]))) { kinds.add(x.id.slice(0, 2)); for (const u of urlsFor(x.id, x.pitch)) urls.add(u); }
       if (kinds.has('t:')) kinds.add('T:');
+      if (studio && (await privReady)) { R._priv = true; for (const s of bars) for (const t of state.slots[s].tracks) for (const u of privUrls(t.id, t.pitch)) urls.add(u); for (const x of mixedIds(mix, [...new Set(bars)].map((s) => state.slots[s]))) for (const u of privUrls(x.id, x.pitch)) urls.add(u); }
       if (studio) { R.studio = await createStudio(R, { rig: state.rig, ...(typeof studio === 'object' ? studio : {}) }); for (const u of R.studio.urls(kinds)) urls.add(u); R.studio.prepare(state.slots.flatMap((p) => p.tracks.map((t) => (mix ? mixed(t, mix, sided, false)?.id : null) || t.id))); }
       // tried twice: a busy server can refuse one of a burst of requests, and a file without it is a file missing a sound
       await Promise.all([...urls].map((u) => R.load(u).catch(() => R.load(u)).catch(() => {})).concat(R.ready()));

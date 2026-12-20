@@ -22,6 +22,7 @@
 import { AMP_CHOICES } from './amps.js';
 
 const BASE = 'sounds/studio/';
+const PH_TROMBONE = 0.085;   // Philharmonia trombone files are about 20 dB louder than the studio ones (measured, loud layers)
 let indexP = null;
 const getIndex = () => (indexP ||= fetch(BASE + 'index.json').then((r) => { if (!r.ok) throw new Error('studio index'); return r.json(); }));
 const INST_OF = { 'B:': ['bass', 'upright'], 'G:': ['guitar'], 'g:': ['guitar'], 'N:': ['guitar'], 'C:': ['guitar'], 'D:': ['guitar'], 'R:': ['guitar'], 'S:': ['sax'], 'X:': ['tenor'], 'T:': ['trumpet', 'trombone'], 'K:': ['piano'] };
@@ -61,6 +62,14 @@ export async function createStudio(S, options = {}, seed = 7) {
       if (!L.notes.has(m)) L.notes.set(m, {});
       (L.notes.get(m)[b] ||= []).push(k);
     }
+  }
+  // Philharmonia trombone (round 19): PRIVATE renders only, from sounds/private/ when it is there (see drums.js);
+  // its layers are strength + length, such as 'fe' (loud, long) or 'ma' (medium, a quarter second)
+  const pidx = await fetch('sounds/private/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (pidx?.trombone) {
+    const L = (lib['../private/trombone'] = { notes: new Map(), rel: new Map(), noise: {} });
+    for (const k of pidx.trombone) { const [a, b, c] = k.split('-'); if (!L.notes.has(+a)) L.notes.set(+a, {}); (L.notes.get(+a)[b + c] ||= []).push(k); }
+    idx['../private/trombone'] = pidx.trombone;
   }
   const url = (inst, k) => `${BASE}${inst}/${k}.mp3`;
   // a seeded random number generator (mulberry32)
@@ -385,9 +394,13 @@ export async function createStudio(S, options = {}, seed = 7) {
       for (let k = 0; k < 2; k++) {
         const pan = Math.max(-1, Math.min(1, (o.pan || 0) + (k ? 0.18 : -0.12)));
         const p = part(`brass|${o.vol}|${pan}|${o.verb}`, () => horn(o.vol, pan, o.verb, 'brass'));
-        const smp = pick(inst, m, long ? ['sus', 'v3', 'v4'] : quiet ? ['v1', 'v2'] : lvl > 0.9 ? ['v3', 'v4', 'v2'] : ['v2', 'v1', 'v3']); if (!smp) continue;
+        // the first trombone player is the Philharmonia's when those recordings are here (private renders only)
+        const ph = k === 0 && inst === 'trombone' && lib['../private/trombone'] && m >= 40;
+        const tier = quiet ? 'p' : lvl > 0.9 ? 'f' : 'm', lens = long ? ['e', 'f', 'd', 'c'] : ['a', 'b', 'c'];
+        const smp = ph ? pick('../private/trombone', m, [tier, ...'fmp'.replace(tier, '')].flatMap((t) => lens.map((l) => t + l)))
+          : pick(inst, m, long ? ['sus', 'v3', 'v4'] : quiet ? ['v1', 'v2'] : lvl > 0.9 ? ['v3', 'v4', 'v2'] : ['v2', 'v1', 'v3']); if (!smp) continue;
         note(p.input, smp, at + jit(k ? 14 : 6), { dur: long ? len - 0.03 : 0.35, rel: long ? 0.22 : 0.12, a: long ? (quiet ? 0.12 : 0.03) : 0, det: (k ? 7 : -4) + cents(4), swell: long,
-          vib: long && k === 0 && len > 0.9 ? [9, 5, Math.min(0.5, len * 0.4), true] : null, g: (inst === 'trombone' ? 0.85 : 0.75) * 0.62 * (quiet && long ? 0.8 : 1) });
+          vib: long && k === 0 && len > 0.9 && !ph ? [9, 5, Math.min(0.5, len * 0.4), true] : null, g: (inst === 'trombone' ? 0.85 : 0.75) * 0.62 * (quiet && long ? 0.8 : 1) * (ph ? PH_TROMBONE * { f: 1, m: 2.2, p: 3 }[smp.url.split('-').at(-2)[0]] : 1) });
       }
     });
   }
@@ -413,7 +426,7 @@ export async function createStudio(S, options = {}, seed = 7) {
     // every file the studio pass may use for these kinds of sound, to load before the render
     urls(kinds) {
       const out = new Set([BASE + 'ir/cab-4x12.wav']);
-      for (const k of kinds) for (const inst of libOf(k)) for (const key of idx[inst] || []) out.add(url(inst, key));
+      for (const k of kinds) for (const inst of [...libOf(k), ...(k === 'T:' && lib['../private/trombone'] ? ['../private/trombone'] : [])]) for (const key of idx[inst] || []) out.add(url(inst, key));
       return [...out];
     },
     // fs: the notes in Hz, already at the register the sound plays in

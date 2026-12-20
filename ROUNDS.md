@@ -428,3 +428,11 @@ obviously improves quality; the Bond guitar is still a bit twangy.
 - **Spy guitar** (`spy`): a neck-pickup sound with the tone down: fuller lows, 2-5 kHz cut hard, a gentle
   compressor taking the edge off the pick.
 - **Checked**: before/after solo clips of piano and brass; all four style pieces re-rendered; no page errors. Unheard.
+- **Philharmonia recordings, private renders only** (Sam's OK, 20 Dec). The Philharmonia Orchestra's free
+  samples may be used in music but not shared as they are, so they never go in this public repo:
+  `tools/studio/prep_phil.py` builds them into `sounds/private/` (ignored by git; a prepared copy is kept in
+  Sam's project files, `private-samples/`). When that folder is there, the studio pass plays flute, oboe and
+  clarinet on them, a solo horn and a solo cello over the VSCO sections, double basses, and the first trombone
+  player. Notes longer than a recording hand over to the VSCO section as it fades. Without the folder (the
+  public page, anyone else's copy) nothing changes; the Live sound never uses them. Pitch of the files checked
+  (horn A2 = 110 Hz). Before/after clips per instrument. Unheard.
