@@ -405,3 +405,10 @@ tune, riff and chord pattern is new (`src/os/scores.js`); the style comes from i
   the writing, but brass and winds artificial and the guitar too twangy, its echo sitar-like: `spy` now has
   no echo, a rounder tone with the top cut; the horns double the trombones in the theme (a section, not
   one bright line), brass quieter with more room. Both re-rendered (v2), unheard.
+- **Sam (20 Dec) on the two John Williams pieces:** the writing fits, but the sound "reminds me of RuneScape
+  music"; also wants the same for Black Tie and built into the engine. Changed in `drums.js` `orch()` for every
+  song: soft players' recordings for quiet notes (VSCO soft layers, `orch/*P`, +6 MB); a held line's joined
+  note is slurred (starts past its attack, fades in; `sound.js` sample `skip`); each note a few ms off the
+  beat; long notes swell in. `render_nam.py` renders the orchestra dry and puts it in a generated concert
+  hall (early reflections, ~2.3 s tail darkening as it dies) instead of the plate. Re-rendered, unheard.
+  Sam wants brass, winds and piano polished as carefully as the guitar was: next round.

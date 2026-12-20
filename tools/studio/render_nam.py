@@ -46,6 +46,8 @@ AMPS = {
 # tone after the drive amp, for rhythm and lead, by guitarAmp: fob is darker and thicker, the top rolled off, the low mids up
 DRIVE_FX = {'fob': 'equalizer=f=250:t=q:w=1:g=3,equalizer=f=700:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1:g=-4,lowpass=f=5200,lowpass=f=6500'}
 DRIVE, CLEAN = ['D:', 'R:'], ['G:', 'g:', 'N:', 'C:']
+# the orchestra (drums.js ORCH and its drums): rendered dry and put in a concert hall here, not the small plate
+ORCH = ['A:', 'I:', 'L:', 'i:', 'H:', 'n:', 'U:', 'W:', 'Q:', 'Y:', 'J:', 'Z:', 'orch/']
 SKIP = ['Neon Rain (80s synthwave)']   # the synth version has no studio MP3
 DI_PEAK_DB = -8   # the direct signal's loudest moment, about where a guitar with humbuckers sits
 SR = 48000
@@ -55,7 +57,8 @@ async def render_song(page, song):
     rig = await page.evaluate("(song) => { const { m } = window.__pad; m.loadSong(song); return { ...m.state.rig }; }", song)
     # leads split by side: a twin-lead song has a player on each side, and each goes through the amp on
     # its own (two notes into one high-gain amp would distort into each other)
-    jobs = [('rest', DRIVE + CLEAN, True, True, 0), ('rhy', ['D:'], False, True, 0), ('clean', CLEAN, False, True, 0),
+    has_orch = await page.evaluate("(kinds) => window.__pad.m.state.slots.some((P) => P.tracks.some((t) => kinds.some((k) => t.id.startsWith(k))))", ORCH)
+    jobs = [('rest', DRIVE + CLEAN + (ORCH if has_orch else []), True, True, 0)] + ([('orch', ORCH, False, {'dry': True}, 0)] if has_orch else []) + [ ('rhy', ['D:'], False, True, 0), ('clean', CLEAN, False, True, 0),
             ('leadL', ['R:'], False, True, -1), ('leadR', ['R:'], False, True, 1),
             ('rhyDI', ['D:'], False, {'guitarDI': True}, 0), ('cleanDI', CLEAN, False, {'guitarDI': True}, 0),
             ('leadLDI', ['R:'], False, {'guitarDI': True}, -1), ('leadRDI', ['R:'], False, {'guitarDI': True}, 1)]
@@ -71,7 +74,8 @@ async def render_jobs(page, song, jobs, section=None):
           m.loadSong(song);
           if (sec) m.state.song = sec.map(([nm, i]) => ({ ...m.state.song.filter((y) => y.name === nm)[i || 0], n: 1 }));
           let any = false;
-          for (const P of m.state.slots) for (const t of P.tracks) { let hit = kinds.some((k) => t.id.startsWith(k)); if (hit && side) hit = side < 0 ? t.pan <= 0 : t.pan > 0; t.mute = drop ? hit : !hit; if (!t.mute) any = true; }
+          for (const P of m.state.slots) for (const t of P.tracks) { let hit = kinds.some((k) => t.id.startsWith(k)); if (hit && side) hit = side < 0 ? t.pan <= 0 : t.pan > 0; t.mute = drop ? hit : !hit; if (!t.mute) any = true;
+            if (opts && opts.dry && !t.mute) { t.wet = t.verb; t.verb = 0; } }
           if (!any) return null;
           const buf = await m.render({ studio: opts });
           const bl = mod.toWav(buf); const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
@@ -105,8 +109,27 @@ def fx(x, af):
 _rng = np.random.default_rng(7); _t = np.arange(int(SR * 1.4)) / SR
 ROOM = np.stack([_rng.standard_normal(len(_t)) * np.exp(-_t * 4.5) for _ in range(2)], 1).astype(np.float32)
 ROOM = fx(ROOM, 'lowpass=f=5000,lowpass=f=5000'); ROOM /= np.sqrt((ROOM ** 2).sum(0)).mean()
+HALL = None   # made on first use (fx_mono needs fx)
 def room(x, wet):
     w = np.stack([fftconvolve(x[:, c], ROOM[:, c])[:len(x)] for c in range(2)], 1).astype(np.float32)
+    return x + w * (wet * rms(x) / rms(w))
+
+# a concert hall: early reflections from the walls, then a long tail (about 2.3 s) that darkens as it dies,
+# a little different left and right; the wet level follows how much reverb each part asked for
+def _hall():
+    rng = np.random.default_rng(11); n = int(SR * 3.2); t = np.arange(n) / SR; ir = np.zeros((n, 2), np.float32)
+    for c in range(2):
+        for d, g in zip(rng.uniform(0.012, 0.09, 14), rng.uniform(0.25, 0.6, 14)): ir[int(d * SR), c] += g * rng.choice([-1, 1])
+        lo, mid, hi = (rng.standard_normal(n) for _ in range(3))
+        tail = np.exp(-t * 6.9 / 2.6) * lo + np.exp(-t * 6.9 / 2.1) * mid * 0.8 + np.exp(-t * 6.9 / 1.1) * hi * 0.5
+        tail *= np.clip((t - 0.02) / 0.06, 0, 1)
+        ir[:, c] += (tail * 0.08).astype(np.float32)
+    ir[:, 0] = fx_mono(ir[:, 0], 'lowpass=f=6000,highpass=f=120'); ir[:, 1] = fx_mono(ir[:, 1], 'lowpass=f=6000,highpass=f=120')
+    return ir / np.sqrt((ir ** 2).sum(0)).mean()
+def fx_mono(x, af):
+    return fx(np.stack([x, x], 1), af)[:, 0]
+def hall(x, wet):
+    w = np.stack([fftconvolve(x[:, c], HALL[:, c])[:len(x)] for c in range(2)], 1).astype(np.float32)
     return x + w * (wet * rms(x) / rms(w))
 
 def placed(mono, like):
@@ -133,6 +156,10 @@ def main():
                 drive, clean, cfx, *ld = AMPS.get(rig.get('guitarAmp'), AMPS['british']); ldcap = ld[0] if ld else drive
                 ldR, ldRfx = (ld[1], ld[2]) if len(ld) > 2 else (ldcap, None)   # the right-hand lead player, if different
                 n = min(len(v) for v in R.values()); mix = R['rest'][:n].copy(); used = []
+                if 'orch' in R:
+                    global HALL
+                    if HALL is None: HALL = _hall()
+                    mix += hall(R['orch'][:n], 0.55); used.append('orchestra in the hall')
                 if 'rhy' in R and rms(R['rhy']) > 1e-4:
                     g = fx(amp(drive, R['rhyDI'][:n])[:n], DRIVE_FX.get(rig.get('guitarAmp'))); g *= rms(R['rhy'][:n]) / rms(g); mix += room(g, 0.12); used.append('rhythm: ' + str(drive))
                 for side in ('leadL', 'leadR'):

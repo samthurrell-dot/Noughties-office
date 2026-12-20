@@ -58,6 +58,16 @@ SPEC = [
     ('flute', f'{W}/Flute/susvib', r'LDFlute_susvib_([A-G]#?)(\d)_v(\d)_1\.wav', ['1'], 5.0),
     ('oboe', f'{W}/Oboe/Vib', r'Oboe_Vib_([A-G]#?)(\d)_v(\d)_Main\.wav', ['3', '1'], 5.0),
     ('clar', f'{W}/Clarinet/susLong', r'DCClar_susLong_([A-G]#?)(\d)_v(\d)_rr1_sum\.wav', ['2', '3', '1'], 5.0),
+    # soft recordings of the held sounds (20 Dec, Sam: the orchestra sounded like old game music; quiet
+    # passages now get a soft player's tone, not a loud one turned down)
+    ('vlnsP', f'{S}/Violin Section/susVib', r'VlnEns_susVib_([A-G]#?)(\d)_v(\d)\.wav', ['1'], 5.0),
+    ('vlaP', f'{S}/Viola Section/susvib', r'ViolaEns_susvib_([A-G]#?)(\d)_v(\d)_1\.wav', ['1'], 5.0),
+    ('celloP', f'{S}/Cello Section/susvib', r'susvib_([A-G]#?)(\d)_v(\d)_1\.wav', ['1'], 5.0),
+    ('cbassP', f'{S}/Solo Contrabass/SusVib', r'BKCtbss_SusVib_([A-G]#?)(\d)_v(\d)_rr1\.wav', ['1'], 5.0),
+    ('hornP', f'{B}/F Horn/sus', r'MOHorn_sus_([A-G]#?)(\d)_v(\d)_1\.wav', ['1'], 5.0),
+    ('tubaP', f'{B}/Tuba/sus', r'Tuba3_sus_([A-G]#?)(\d)_v(\d)_rr1_Mid\.wav', ['1'], 4.0),
+    ('oboeP', f'{W}/Oboe/Vib', r'Oboe_Vib_([A-G]#?)(\d)_v(\d)_Main\.wav', ['1'], 5.0),
+    ('clarP', f'{W}/Clarinet/susLong', r'DCClar_susLong_([A-G]#?)(\d)_v(\d)_rr1_sum\.wav', ['1'], 5.0),
     ('harp', f'{VC}/Chordophones/Composite Chordophones/Concert Harp', r'KSHarp_([A-G]#?)(\d)_(mf)1\.wav', ['mf'], 4.0),
     ('timp', f'{V}/Percussion/Timpani', r'Timpani(\d)_Hit_v(\d)_rr1_Sum\.wav', [], 3.5),
     ('timpR', f'{V}/Percussion/Timpani/Rolls', r'Timpani(\d)_Roll_v(\d)_rr1_Sum\.wav', [], 5.0),

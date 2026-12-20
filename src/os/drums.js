@@ -50,6 +50,10 @@ const NOTES = { bass: 'E1 G1 As1 Cs2 E2 G2 As2 Cs3 E3 G3 As3 Cs4 E4 G4 As4 Cs5',
   'orch/cello': 'C2 E2 G2 B2 D3 F3 A3 C4 E4 G4 B4 D5 F5', 'orch/celloS': 'C2 E2 G2 B2 D3 F3 A3 C4 E4 G4 B4 D5 F5', 'orch/cbass': 'Fs1 G1 As1 C2 D2 E2 Fs2 Gs2 A2 Cs3 E3 Gs3 B3',
   'orch/horn': 'A1 C2 Ds2 G2 As2 D3 F3 A3 C4 D5 F5', 'orch/hornS': 'A1 C2 Ds2 G2 As2 D3 F3 A3 C4 D5 F5', 'orch/tuba': 'F1 As1 Ds2 F2 As2 D3 F3 As3 D4',
   'orch/flute': 'C4 E4 A4 C5 E5 A5 C6 E6 A6 C7', 'orch/oboe': 'As3 D4 F4 As4 D5 F5 As5 D6 F6', 'orch/clar': 'D3 F3 As3 D4 F4 As4 D5 F5 As5 D6 Fs6',
+  // soft players' recordings of the held sounds, for quiet notes (20 Dec)
+  'orch/vlnsP': 'G3 A3 B3 D4 Fs4 A4 C5 E5 G5 B5 D6', 'orch/vlaP': 'C3 D3 E3 G3 B3 D4 F4 A4 C5 E5 G5 B5 D6', 'orch/celloP': 'C2 E2 G2 B2 D3 F3 A3 C4 E4 G4 B4 D5 F5',
+  'orch/cbassP': 'Fs1 G1 As1 C2 D2 E2 Fs2 Gs2 A2 Cs3 E3 Gs3 B3', 'orch/hornP': 'A1 C2 Ds2 G2 As2 D3 F3 A3 C4 D5 F5', 'orch/tubaP': 'F1 As1 Ds2 F2 As2 D3 F3 As3 D4',
+  'orch/oboeP': 'As3 D4 F4 As4 D5 F5 As5 D6 F6', 'orch/clarP': 'D3 F3 As3 D4 F4 As4 D5 F5 As5 D6 Fs6',
   'orch/harp': 'B1 D2 F2 A2 E3 G3 B3 D4 F4 A4 C5 E5 G5 B5 D6 F6 A6 B6', 'orch/timp': 'F2 B2 Cs3 D3 F3', 'orch/timpR': 'Fs2 C3 D3 Ds3 F3' };
 const SEMI = { C: 0, Cs: 1, D: 2, Ds: 3, E: 4, F: 5, Fs: 6, G: 7, Gs: 8, A: 9, As: 10, B: 11 };
 const SAMPLED = Object.fromEntries(Object.entries(NOTES).map(([k, v]) => [k, v.split(' ').map((n) => ({ n, m: 12 * (+n.slice(-1) + 1) + SEMI[n.slice(0, -1)] }))]));
@@ -376,7 +380,7 @@ function urlsFor(id, pitch = 0) {
   if (id.endsWith('stop')) return [];
   if (ORCH.includes(kind)) {
     const semis = Math.pow(2, pitch / 12), ms = id.slice(2).split(',').map((f) => midiOf(+f * semis)), out = new Set();
-    for (const m of ms) for (const len of [1, 0.1]) for (const [inst, mm] of orchPick(kind, m, len)) out.add(`sounds/orch/${inst}/${nearest('orch/' + inst, mm).n}.mp3`);
+    for (const m of ms) for (const len of [1, 0.1]) for (const [inst, mm] of orchPick(kind, m, len)) for (const x of [inst, inst + 'P']) if (SAMPLED['orch/' + x]) out.add(`sounds/orch/${x}/${nearest('orch/' + x, mm).n}.mp3`);
     return [...out];
   }
   if (BAND[kind]) {
@@ -418,12 +422,23 @@ function band(S, kind, fs, o, base) {
 // hold to the next note of their part, short ones and the harp ring out as recorded
 function orch(S, kind, fs, o, base) {
   const g0 = o.gain ?? 1, len = o.len, [a, r, lv] = ORCH_FEEL[kind], held = len != null && len >= 0.22 && kind !== 'i:' && kind !== 'n:' && kind !== 'J:';
-  const roll = kind === 'Z:' && len != null && len >= 0.45;
+  const roll = kind === 'Z:' && len != null && len >= 0.45, at = o.at ?? null;
+  // played, not triggered (20 Dec; Sam: the orchestra sounded like old game music):
+  // - quiet notes (a soft step or a low track level) use the soft player's recording, with its darker tone
+  // - a held line's next note, joined to the last, is slurred: it starts past its attack and fades in
+  // - each player is a few milliseconds off the beat, never the same twice; long notes swell in
+  const soft = g0 < 0.5 && held;
+  const st = (S._orch ||= { ends: new Map(), n: 0 });
+  const part = `${kind}|${base.pan}`, start = at ?? 0, slur = held && at != null && ORCH_ONE.includes(kind) && Math.abs((st.ends.get(part) ?? -9) - start) < 0.03;
+  if (held && at != null) st.ends.set(part, start + len);
   fs.forEach((f, i) => {
-    for (const [inst, m, g] of orchPick(kind, midiOf(f), len)) {
+    for (const [inst0, m, g] of orchPick(kind, midiOf(f), len)) {
+      const inst = soft && SAMPLED['orch/' + inst0 + 'P'] ? inst0 + 'P' : inst0;
       const key = 'orch/' + inst, smp = nearest(key, m), url = `sounds/${key}/${smp.n}.mp3`;
-      const opts = { ...base, trim: true, rate: Math.pow(2, (m - smp.m) / 12), delay: i * 0.008, detune: fs.length > 1 ? (i - 1) * 3 : 0, a: held ? a : 0, r,
-        dur: kind === 'Z:' ? (roll ? len : null) : held ? len : null, gain: g0 * lv * g * (fs.length > 2 ? 0.8 : 1) };
+      st.n = (st.n * 1103515245 + 12345) % 2147483648; const jit = (st.n / 2147483648) * (kind === 'Z:' ? 0.004 : 0.014);
+      const fadeIn = !held ? 0 : slur ? 0.06 : len > 1.2 && kind !== 'Z:' ? Math.min(0.35, a + len * 0.12) : a;
+      const opts = { ...base, trim: true, rate: Math.pow(2, (m - smp.m) / 12), delay: i * 0.008 + jit, detune: fs.length > 1 ? (i - 1) * 3 : 0, a: fadeIn, r, skip: slur ? 0.09 : 0,
+        dur: kind === 'Z:' ? (roll ? len : null) : held ? len : null, gain: g0 * lv * g * (fs.length > 2 ? 0.8 : 1) * (inst !== inst0 ? 1.25 : 1) };
       if (!S.sample(url, opts) && o.at == null) S.load(url).then(() => S.sample(url, opts)).catch(() => {});
     }
   });
