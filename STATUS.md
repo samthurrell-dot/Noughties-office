@@ -47,6 +47,9 @@ Last updated: 20 Dec 2026
   pads with the song's own sounds and Record, and `window.drumpad` commands for AI models
   (`docs/drumpad-for-models.md`). Unheard by Sam.
 
+- [x] Round 19 (20 Dec): studio piano is VCSL's Steinway B (3 strengths), studio brass plays as a two-player section,
+  spy guitar darker, brass in the hall with the orchestra. Other songs' studio MP3s not yet re-rendered with the new
+  piano/brass. Unheard by Sam. Same branch, PR 11.
 - [x] Round 18 (20 Dec): an orchestra on the drum pad (`sounds/orch/`, new kinds, `/` stop mark) and four style
   pieces in `src/os/scores.js`: Applause for the Understudy (Fall Out Boy style), Black Tie, Cold Steel (Bond
   style), Duel on the Bridge of Sparks and The Last Light of Aurelia (John Williams style). Studio MP3s in
