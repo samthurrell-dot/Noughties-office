@@ -7,8 +7,7 @@
 # Usage: phil_sustain.py <repo>
 import os, sys, json, subprocess, numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(__file__)); from tuning import cents_off, dec
-REPO = sys.argv[1]; OUT = f'{REPO}/sounds/private'; SR = 44100; LONG = 8.0
-ix = json.load(open(f'{OUT}/index.json')); tune = {}
+REPO = sys.argv[1] if __name__ == "__main__" else "."; OUT = f'{REPO}/sounds/private'; SR = 44100; LONG = 8.0
 def env_of(x, w=882):
     n = len(x) // w; return np.sqrt((x[:n * w].reshape(n, w) ** 2).mean(1) + 1e-12), w
 def hold(x):
@@ -32,26 +31,28 @@ def hold(x):
     if k > 10:
         f = np.linspace(0, 1, k); out[-k:] = out[-k:] * np.cos(f * np.pi / 2) + rel[:k] * np.sin(f * np.pi / 2); out = np.concatenate([out, rel[k:]])
     return out
-for inst, keys in ix.items():
-    if inst.startswith('_'): continue
-    by = {}
-    for k in keys:
-        m, t, l = k.split('-'); by.setdefault((int(m), t), []).append(l)
-        if l == 'z': continue
-    made = 0
-    for (m, t), ls in sorted(by.items()):
-        ls = [l for l in ls if l != 'z']
-        for l in ls:   # tuning of every recording
-            c = cents_off(dec(f'{OUT}/{inst}/{m}-{t}-{l}.mp3'), 440 * 2 ** ((m - 69) / 12))
-            if c is not None and abs(c) < 60: tune[f'{inst}/{m}-{t}-{l}'] = round(c, 1)
-        src = max(ls); x = dec(f'{OUT}/{inst}/{m}-{t}-{src}.mp3'); y = hold(x)
-        if y is None: continue
-        c = tune.get(f'{inst}/{m}-{t}-{src}')
-        if c is not None: tune[f'{inst}/{m}-{t}-z'] = c
-        sf.write('/tmp/phz.wav', np.clip(y, -0.99, 0.99).astype(np.float32), SR, subtype='PCM_16')
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', '/tmp/phz.wav', '-codec:a', 'libmp3lame', '-b:a', '96k', f'{OUT}/{inst}/{m}-{t}-z.mp3'], check=True)
-        if f'{m}-{t}-z' not in keys: keys.append(f'{m}-{t}-z')
-        made += 1
-    print(inst, 'held notes', made, flush=True)
-ix['_tune'] = tune
-json.dump(ix, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))
+if __name__ == '__main__':
+    ix = json.load(open(f'{OUT}/index.json')); tune = {}
+    for inst, keys in ix.items():
+        if inst.startswith('_'): continue
+        by = {}
+        for k in keys:
+            m, t, l = k.split('-'); by.setdefault((int(m), t), []).append(l)
+            if l == 'z': continue
+        made = 0
+        for (m, t), ls in sorted(by.items()):
+            ls = [l for l in ls if l != 'z']
+            for l in ls:   # tuning of every recording
+                c = cents_off(dec(f'{OUT}/{inst}/{m}-{t}-{l}.mp3'), 440 * 2 ** ((m - 69) / 12))
+                if c is not None and abs(c) < 60: tune[f'{inst}/{m}-{t}-{l}'] = round(c, 1)
+            src = max(ls); x = dec(f'{OUT}/{inst}/{m}-{t}-{src}.mp3'); y = hold(x)
+            if y is None: continue
+            c = tune.get(f'{inst}/{m}-{t}-{src}')
+            if c is not None: tune[f'{inst}/{m}-{t}-z'] = c
+            sf.write('/tmp/phz.wav', np.clip(y, -0.99, 0.99).astype(np.float32), SR, subtype='PCM_16')
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', '/tmp/phz.wav', '-codec:a', 'libmp3lame', '-b:a', '96k', f'{OUT}/{inst}/{m}-{t}-z.mp3'], check=True)
+            if f'{m}-{t}-z' not in keys: keys.append(f'{m}-{t}-z')
+            made += 1
+        print(inst, 'held notes', made, flush=True)
+    ix['_tune'] = tune
+    json.dump(ix, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))

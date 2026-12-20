@@ -449,3 +449,8 @@ sound artificial, and the oboe sounds plucked, "like a string being plucked".
   studio pass now puts each recording back in tune as it plays (`sounds/orch/tune.json`,
   `sounds/studio/tune.json`, made by `tools/studio/orch_tune.py`; Philharmonia in its private index). Live sound unchanged.
 - Clips and re-renders in project files `style-pieces-20dec/philharmonia/v2/`. Unheard.
+- **Iowa recordings** (`sounds/iowa/`, in this repo; free without restriction): Sam fetched them on his PC.
+  `tools/studio/prep_iowa.py` cuts each run of notes into single notes, names each by its measured pitch and
+  drops any note two pitch checks disagree on (109 of 680). Studio pass only: held notes play Iowa's real long
+  notes first (Philharmonia's for short notes when that private folder is there); first trumpet player is the
+  Iowa trumpet; a solo violin leads the violin section's lines; Iowa tuba under the VSCO tuba. Unheard.

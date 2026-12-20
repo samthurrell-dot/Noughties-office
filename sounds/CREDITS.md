@@ -60,3 +60,9 @@ VSCO 2 names its notes an octave low; the files here are named by the note that 
 - `studio/piano/` (round 19, 20 Dec 2026): **Grand Piano, Steinway B** from the **Versilian Community Sample Library (VCSL)**,
   **CC0**, https://github.com/sgossner/VCSL . Sustain pedal down, close mics, three strengths, a note every whole tone,
   stereo MP3s cut to a few seconds (`tools/studio/prep_piano.py`).
+
+## sounds/iowa/ (round 20, 20 Dec 2026)
+University of Iowa Electronic Music Studios, Musical Instrument Samples (theremin.music.uiowa.edu/MIS.html):
+trumpet, tenor trombone, horn, tuba, flute, oboe, B-flat clarinet, violin, viola, cello and double bass, bowed
+and sustained, at pp, mf and ff. The studios state the recordings may be downloaded and used for any projects
+without restriction. Cut into single notes, every other semitone, by tools/studio/prep_iowa.py.

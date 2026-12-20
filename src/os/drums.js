@@ -87,48 +87,56 @@ function orchPick(kind, m, len) {
   }
   return [];
 }
-// Philharmonia Orchestra recordings (round 19, 20 Dec 2026): PRIVATE renders only. Their terms allow them in music
-// but not shared as they are, so they live in sounds/private/ (never in git, made by tools/studio/prep_phil.py). When the
-// folder is there the studio pass plays winds, a solo horn and a solo cello on them; when it is not, nothing changes.
-// The live sound never uses them. Index: instrument -> ['<midi>-<p|m|f>-<length a..f>', ...]
+// Better recordings for the studio pass (the Live sound never uses them), each folder: instrument ->
+// ['<midi>-<p|m|f>-<length>', ...] plus '_tune' (cents out of tune, put right as they play):
+// - sounds/iowa/ (round 20): University of Iowa recordings, free without restriction, in this repo
+//   (tools/studio/prep_iowa.py). Long notes as really played; every other semitone; held versions only ('z').
+// - sounds/private/ (round 19): Philharmonia Orchestra recordings, PRIVATE renders only. Their terms allow them
+//   in music but not shared as they are, so the folder is never in git (tools/studio/prep_phil.py, phil_sustain.py).
+//   Real short notes (lengths a-f) and held versions ('z'). Without the folder nothing changes.
+// A held note plays the Iowa recording first (a real long note), a short one the Philharmonia's (a real short note).
+// [recording, its level, level kept on the VSCO section under it, kinds it plays in (all if none)]
 const PRIV_OF = { flute: ['flute', 1, 0], oboe: ['oboe', 1, 0], clar: ['clarinet', 1, 0], horn: ['horn', 1, 0.6], hornS: ['horn', 1, 0.6],
-  cello: ['cello', 0.75, 0.6], celloS: ['cello', 0.75, 0.6], cbass: ['bass', 0.7, 0.5] };   // [recording, its level, level kept on the VSCO section]
-const PRIV_GAIN = { flute: 1.9, oboe: 1.55, clarinet: 1.7, horn: 1.65, cello: 1.3, bass: 1.65 };   // each loud recording matched to the VSCO level (measured 20 Dec)
+  cello: ['cello', 0.75, 0.6], celloS: ['cello', 0.75, 0.6], cbass: ['bass', 0.7, 0.5], tuba: ['tuba', 1, 0.35],
+  vlns: ['violin', 0.6, 0.8, ['I:']], vla: ['viola', 0.6, 0.8, ['I:']] };   // a solo violin leading the violin section's line, not in its chords
+const PRIV_GAIN = { flute: 1.9, oboe: 1.55, clarinet: 1.7, horn: 1.65, cello: 1.5, bass: 1.65, tuba: 2.3, violin: 0.86, viola: 1.6 };   // each loud recording matched to the VSCO level (measured 20 Dec)
 const TIER_GAIN = { f: 1, m: 2.2, p: 3 };   // the step's own level already sets how loud: the softer recordings bring their tone, not a second drop
-let PRIV = null, PRIV_TUNE = {}, ORCH_TUNE = {};
+let ORCH_TUNE = {};
 // how far each VSCO recording is out of tune, in cents (measured by tools/studio/orch_tune.py), put right as it plays
 const orchTuneReady = fetch('sounds/orch/tune.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((t) => (ORCH_TUNE = t));
-const privReady = fetch('sounds/private/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((ix) => {
+const LIBS = { iowa: null, private: null };
+const libLoad = (name) => fetch(`sounds/${name}/index.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((ix) => {
   if (!ix) return null;
-  PRIV = {};
-  PRIV_TUNE = ix._tune || {};
+  const lib = { tune: ix._tune || {}, by: {} };
   for (const [inst, keys] of Object.entries(ix)) {
     if (inst.startsWith('_')) continue;
-    const by = (PRIV[inst] = new Map());
+    const by = (lib.by[inst] = new Map());
     for (const k of keys) { const [m, t, l] = k.split('-'); const e = by.get(+m) || by.set(+m, {}).get(+m); (e[t] ||= []).push(l); }
   }
-  return PRIV;
+  return (LIBS[name] = lib);
 });
+const privReady = Promise.all([libLoad('iowa'), libLoad('private')]).then((ls) => ls.some(Boolean));
 const LENS = 'abcdef';
-// the Philharmonia file for MIDI m played at strength tier ('p', 'm', 'f') for len seconds (null: short), or null.
-// A held note (len Infinity) plays the held version ('z', made by phil_sustain.py): the player's own start and
-// a steady tone for as long as it needs, never a short note fading away (Sam: the oboe sounded plucked)
-function privFile(inst, m, tier, len) {
-  const by = PRIV?.[inst]; if (!by) return null;
+// the file for MIDI m played at strength tier ('p', 'm', 'f') for len seconds (null: short), or null.
+// A held note (len Infinity) plays a held version ('z'): the player's own start and a steady tone for as long
+// as it needs, never a short note fading away (Sam: the oboe sounded plucked)
+function libFile(name, inst, m, tier, len) {
+  const by = LIBS[name]?.by[inst]; if (!by) return null;
   let best = null;
   for (const mm of by.keys()) if (Math.abs(mm - m) <= 2 && (best == null || Math.abs(mm - m) < Math.abs(best - m))) best = mm;
   if (best == null) return null;
   const e = by.get(best), t = e[tier] ? tier : e.m ? 'm' : Object.keys(e)[0], ls = e[t];
-  if (len === Infinity && ls.includes('z')) return { url: `sounds/private/${inst}/${best}-${t}-z.mp3`, m: best, tune: PRIV_TUNE[`${inst}/${best}-${t}-z`] || 0 };
+  const at = (l) => ({ url: `sounds/${name}/${inst}/${best}-${t}-${l}.mp3`, m: best, tune: LIBS[name].tune[`${inst}/${best}-${t}-${l}`] || 0 });
+  if (len === Infinity && ls.includes('z')) return at('z');
   const want = len == null || len < 0.35 ? 0 : len < 0.75 ? 1 : len < 1.25 ? 2 : len < 2 ? 3 : 4;
-  const l = ls.filter((x) => LENS.indexOf(x) >= want).sort()[0] || ls.slice().sort().pop();
-  return { url: `sounds/private/${inst}/${best}-${t}-${l}.mp3`, m: best, tune: PRIV_TUNE[`${inst}/${best}-${t}-${l}`] || 0 };
+  return at(ls.filter((x) => LENS.indexOf(x) >= want).sort()[0] || ls.slice().sort().pop());
 }
+const privFile = (inst, m, tier, len) => (len === Infinity ? ['iowa', 'private'] : ['private', 'iowa']).reduce((f, n) => f || libFile(n, inst, m, tier, len), null);
 function privUrls(id, pitch = 0) {
-  const kind = id.slice(0, 2); if (!PRIV || !ORCH.includes(kind) || id.endsWith('stop')) return [];
+  const kind = id.slice(0, 2); if (!ORCH.includes(kind) || id.endsWith('stop')) return [];
   const semis = Math.pow(2, pitch / 12), out = new Set();
   for (const f of id.slice(2).split(',')) for (const len of [1, 0.1]) for (const [inst, mm] of orchPick(kind, midiOf(+f * semis), len)) {
-    const pv = PRIV_OF[inst]; if (!pv) continue;
+    const pv = PRIV_OF[inst]; if (!pv || (pv[3] && !pv[3].includes(kind))) continue;
     for (const tier of 'pmf') for (const l of [null, 0.5, 1, 1.5, 3, Infinity]) { const x = privFile(pv[0], Math.round(mm), tier, l); if (x) out.add(x.url); }
   }
   return [...out];
@@ -486,7 +494,7 @@ function orch(S, kind, fs, o, base) {
       const opts = { ...base, trim: true, rate: Math.pow(2, (m - smp.m) / 12), delay: i * 0.008 + jit, detune: (fs.length > 1 ? (i - 1) * 3 : 0) - (S._tuned ? ORCH_TUNE[url] || 0 : 0), a: fadeIn, r, skip: slur ? 0.09 : 0,
         dur: kind === 'Z:' ? (roll ? len : null) : held ? len : null, gain: g0 * lv * g * (fs.length > 2 ? 0.8 : 1) * (inst !== inst0 ? 1.25 : 1) };
       const tier = soft || g0 < 0.5 ? 'p' : g0 < 0.8 ? 'm' : 'f';
-      const pv = S._priv && PRIV_OF[inst0], pf = pv && privFile(pv[0], Math.round(m), tier, held ? Infinity : kind === 'n:' || kind === 'i:' ? 0.1 : 1);
+      const pv = S._priv && PRIV_OF[inst0] && (!PRIV_OF[inst0][3] || PRIV_OF[inst0][3].includes(kind)) ? PRIV_OF[inst0] : null, pf = pv && privFile(pv[0], Math.round(m), tier, held ? Infinity : kind === 'n:' || kind === 'i:' ? 0.1 : 1);
       if (pf) {   // the Philharmonia player, and the VSCO section kept under it (none for the winds)
         const po = { ...opts, rate: Math.pow(2, (m - pf.m) / 12), detune: (fs.length > 1 ? (i - 1) * 3 : 0) - pf.tune, gain: g0 * lv * g * pv[1] * PRIV_GAIN[pv[0]] * TIER_GAIN[pf.url.split('-').at(-2)] * (fs.length > 2 ? 0.8 : 1) };
         const bd = S.buffer?.(pf.url)?.duration ?? 9;
