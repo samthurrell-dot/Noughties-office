@@ -10,7 +10,8 @@
 //      one token per step; ":n" makes it last n steps. A note name (E2, F#3, Bb1) for one-note
 //      sounds (bass, sax, leads); a chord name (Dm9, G7alt, Bbmaj7#11, E5, C/G) or "=D3+F3+A3"
 //      for chord sounds. "x" plays the last note or chord again; "." is a rest (a held sound keeps
-//      ringing to its next note, as before). A token ending "_" is soft, otherwise full.
+//      ringing to its next note, as before); "/" stops the held note there (20 Dec 2026). A token ending
+//      "_" is soft, otherwise full.
 //      Each different note or chord becomes its own track, which is how the drum pad plays them.
 //   voicing: { low: lowest note as a MIDI number (default 52, E3), root: true keeps the root at the
 //      bottom (power chords always do), rootless: true leaves the root to the bass (jazz piano) }
@@ -19,6 +20,9 @@
 // g: picked guitar (an octave up), N: clean guitar notes, C: clean guitar chops, D: drive guitar,
 // R: lead guitar, O: organ, E: electric piano, S: sax, T: brass (an octave up), M: big synth lead, b: synth bass,
 // p: synth pad, a: synth arpeggio, l: synth lead, c: synth stab.
+// t: brass stabs (always short). The orchestra (20 Dec 2026), all as written: A: strings (chords), I: violins, L: cellos and basses, i: short
+// strings, H: horns, n: horn stabs, U: tuba, W: flute, Q: oboe, Y: clarinet, J: harp, Z: timpani (long = roll).
+// Orchestral drums: orch/bassdrum, orch/cymbals, orch/swell, orch/snare, orch/roll, orch/gong (and -soft ones).
 //
 // All the songs here are new, written for the drum pad (14 Dec 2026).
 
@@ -100,7 +104,7 @@ function chordMidis(sym, v = {}) {
   return order.map((d) => first + d);
 }
 
-const ONE = ['b:', 'l:', 'M:', 'B:', 'S:', 'X:', 'R:', 'N:'];   // one note at a time
+const ONE = ['b:', 'l:', 'M:', 'B:', 'S:', 'X:', 'R:', 'N:', 'I:', 'L:', 'i:', 'U:', 'W:', 'Q:', 'Y:', 'J:', 'Z:'];   // one note at a time
 const track = (id, steps, o = {}) => ({ id, vol: 0.8, pan: 0, pitch: 0, verb: 0, mute: false, solo: false, ...o, steps });
 export const D = (id, s, o = {}) => track(id, [...s.replace(/[ |]/g, '')].map((c) => ({ x: 1, X: 2 }[c] || 0)), o);
 export function M(kind, str, o = {}, v = {}) {
@@ -110,13 +114,16 @@ export function M(kind, str, o = {}, v = {}) {
     const m = /^(.*?)(?::(\d+))?$/.exec(raw);
     let sym = m[1], lv = 2;
     if (sym.endsWith('_')) { lv = 1; sym = sym.slice(0, -1); }
-    toks.push(sym === '.' || sym === '-' ? null : { sym, lv });
+    toks.push(sym === '.' || sym === '-' ? null : sym === '/' ? { stop: true } : { sym, lv });
     for (let k = 1; k < (+m[2] || 1); k++) toks.push(null);
   }
   const map = new Map();
   let last = null;
   toks.forEach((t, k) => {
     if (!t) return;
+    // "/" ends the note before it here, without a new one (a rest only leaves it ringing): the stop is a
+    // silent track of the part, which the drum pad counts as the part's next note
+    if (t.stop) { const id = kind + 'stop'; if (!map.has(id)) map.set(id, new Array(toks.length).fill(0)); map.get(id)[k] = 2; return; }
     let id = last;
     if (t.sym !== 'x') {
       if (ONE.includes(kind)) id = kind + hz(noteMidi(t.sym));

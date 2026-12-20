@@ -20,8 +20,14 @@ like any other song.
   `avl/ride`, `avl/tom-hi`, `avl/tom-floor` (the real kit). Notes and chords are `<kind>:<Hz,...>`:
   `B:` bass guitar, `K:` piano, `G:` guitar strum, `g:` guitar picking, `D:` drive guitar (power chords),
   `R:` lead guitar, `N:` clean guitar, `V:` strings, `T:` brass, `S:` alto sax, `O:` organ, `E:` electric
-  piano, plus synths (`b:` `p:` `a:` `l:` `M:` `c:`). `drumpad.hz('A2')` gives the Hz. A note holds until
-  the next note of the same kind in that pattern.
+  piano, `t:` brass stabs (always short), plus synths (`b:` `p:` `a:` `l:` `M:` `c:`).
+  **The orchestra** (20 Dec 2026), played as written: `A:` string section (chords), `I:` violins (a line),
+  `L:` cellos with basses an octave below, `i:` short (spiccato) strings, `H:` horns, `n:` horn stabs,
+  `U:` tuba, `W:` flute, `Q:` oboe, `Y:` clarinet, `J:` harp, `Z:` timpani (a long note is a roll); drums
+  `orch/bassdrum`, `orch/cymbals`, `orch/swell`, `orch/snare`, `orch/roll`, `orch/gong` (and `-soft` ones).
+  `drumpad.hz('A2')` gives the Hz. A note holds until the next note of the same kind in that pattern; a
+  track `<kind>:stop` (for example `D:stop`) sounds nothing but ends the held note on its step, for stops
+  and short hits.
 - `drumpad.sounds()` lists every named sound; `drumpad.songs()` the library, which are good examples:
   `drumpad.open('Harbour Lights'); drumpad.describe()`.
 

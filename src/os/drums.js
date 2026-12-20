@@ -11,7 +11,8 @@
 import { createSound } from '../sound.js';
 import { SONG_BOOK as BOOK, LABELS, buildLabels } from './songs.js';
 import { PACK_SONGS } from './packs.js';
-const SONG_BOOK = [...BOOK, ...PACK_SONGS];   // the library, then the band packages' songs
+import { SCORE_SONGS } from './scores.js';
+const SONG_BOOK = [...BOOK, ...PACK_SONGS, ...SCORE_SONGS];   // the library, the band packages' songs, the style pieces (20 Dec 2026)
 import { createStudio } from './studio.js';
 import { AMP_CHOICES } from './amps.js';
 
@@ -42,15 +43,49 @@ const GATED = /^avl\/(snare|tom|clap|sidestick)/;
 // real instruments: the notes recorded for each (the rest are the nearest one, retuned)
 const NOTES = { bass: 'E1 G1 As1 Cs2 E2 G2 As2 Cs3 E3 G3 As3 Cs4 E4 G4 As4 Cs5', piano: 'A1 C2 Ds2 Fs2 A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5 C6 Ds6 Fs6 A6 C7',
   violin: 'G3 A3 C4 E4 G4 A4 C5 E5 G5 A5 C6 E6 G6 A6 C7', guitar: 'Cs2 E2 Fs2 A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5 C6',
-  sax: 'Cs3 E3 G3 As3 Cs4 E4 G4 As4 Cs5 E5 G5 A5', trumpet: 'F3 A3 C4 Ds4 F4 G4 As4 D5 F5 A5 C6' };
+  sax: 'Cs3 E3 G3 As3 Cs4 E4 G4 As4 Cs5 E5 G5 A5', trumpet: 'F3 A3 C4 Ds4 F4 G4 As4 D5 F5 A5 C6',
+  // the orchestra (20 Dec 2026, sounds/orch, made by tools/studio/prep_orch.py): string sections held and
+  // short, horns held and short, tuba, flute, oboe, clarinet, harp and timpani (hits and rolls)
+  'orch/vlns': 'G3 A3 B3 D4 Fs4 A4 C5 E5 G5 B5 D6', 'orch/vlnsS': 'G3 A3 B3 D4 Fs4 A4 C5 E5 G5 B5 D6', 'orch/vla': 'C3 D3 E3 G3 B3 D4 F4 A4 C5 E5 G5 B5 D6',
+  'orch/cello': 'C2 E2 G2 B2 D3 F3 A3 C4 E4 G4 B4 D5 F5', 'orch/celloS': 'C2 E2 G2 B2 D3 F3 A3 C4 E4 G4 B4 D5 F5', 'orch/cbass': 'Fs1 G1 As1 C2 D2 E2 Fs2 Gs2 A2 Cs3 E3 Gs3 B3',
+  'orch/horn': 'A1 C2 Ds2 G2 As2 D3 F3 A3 C4 D5 F5', 'orch/hornS': 'A1 C2 Ds2 G2 As2 D3 F3 A3 C4 D5 F5', 'orch/tuba': 'F1 As1 Ds2 F2 As2 D3 F3 As3 D4',
+  'orch/flute': 'C4 E4 A4 C5 E5 A5 C6 E6 A6 C7', 'orch/oboe': 'As3 D4 F4 As4 D5 F5 As5 D6 F6', 'orch/clar': 'D3 F3 As3 D4 F4 As4 D5 F5 As5 D6 Fs6',
+  'orch/harp': 'B1 D2 F2 A2 E3 G3 B3 D4 F4 A4 C5 E5 G5 B5 D6 F6 A6 B6', 'orch/timp': 'F2 B2 Cs3 D3 F3', 'orch/timpR': 'Fs2 C3 D3 Ds3 F3' };
 const SEMI = { C: 0, Cs: 1, D: 2, Ds: 3, E: 4, F: 5, Fs: 6, G: 7, Gs: 8, A: 9, As: 10, B: 11 };
 const SAMPLED = Object.fromEntries(Object.entries(NOTES).map(([k, v]) => [k, v.split(' ').map((n) => ({ n, m: 12 * (+n.slice(-1) + 1) + SEMI[n.slice(0, -1)] }))]));
 const midiOf = (f) => 69 + 12 * Math.log2(f / 440);
 const nearest = (inst, m) => SAMPLED[inst].reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a));
 // the instrument and the notes (Hz) each real-instrument sound plays: bass, keys (piano), violins
 // (strings), guitar strum, picked guitar, trumpets (brass), sax
-const BAND = { 'B:': 'bass', 'K:': 'piano', 'V:': 'violin', 'G:': 'guitar', 'g:': 'guitar', 'T:': 'trumpet', 'S:': 'sax', 'X:': 'sax', 'D:': 'guitar', 'R:': 'guitar', 'N:': 'guitar', 'C:': 'guitar' };
-const REG = { 'V:': 2, 'T:': 2, 'g:': 2 };   // strings, brass and picking sit an octave above the chord as written
+const BAND = { 'B:': 'bass', 'K:': 'piano', 'V:': 'violin', 'G:': 'guitar', 'g:': 'guitar', 'T:': 'trumpet', 't:': 'trumpet', 'S:': 'sax', 'X:': 'sax', 'D:': 'guitar', 'R:': 'guitar', 'N:': 'guitar', 'C:': 'guitar' };
+const REG = { 'V:': 2, 'T:': 2, 't:': 2, 'g:': 2 };   // strings, brass and picking sit an octave above the chord as written
+// the orchestra's kinds, played as written (no octave shift). Held: A: strings (chords), I: violins (a line),
+// L: cellos with basses an octave below (a line), H: horns, U: tuba, W: flute, Q: oboe, Y: clarinet,
+// Z: timpani (a long note is a roll). Short: i: string spiccato (a line), n: horn stabs (chords). J: harp rings.
+const ORCH = ['A:', 'I:', 'L:', 'i:', 'H:', 'n:', 'U:', 'W:', 'Q:', 'Y:', 'J:', 'Z:'];
+const ORCH_ONE = ['I:', 'L:', 'i:', 'U:', 'W:', 'Q:', 'Y:', 'J:', 'Z:'];
+// which recordings play a note (MIDI m) of an orchestra kind held for len seconds: [instrument, MIDI note, level]
+function orchPick(kind, m, len) {
+  const short = len != null && len < 0.22;
+  switch (kind) {
+    case 'A:': return [[m < 48 ? (short ? 'celloS' : 'cello') : m < 55 ? (short ? 'celloS' : 'vla') : short ? 'vlnsS' : 'vlns', m, 1]];
+    case 'I:': return [[short ? 'vlnsS' : m < 55 ? 'vla' : 'vlns', m, 1]];
+    case 'L:': return short || m - 12 < 30 ? [[short ? 'celloS' : 'cello', m, 1]] : [['cello', m, 1], ['cbass', m - 12, 0.7]];
+    case 'i:': return [[m < 52 ? 'celloS' : 'vlnsS', m, 1]];
+    case 'H:': return [[short ? 'hornS' : 'horn', m, 1]];
+    case 'n:': return [['hornS', m, 1]];
+    case 'U:': return [['tuba', m, 1]];
+    case 'W:': return [['flute', m, 1]];
+    case 'Q:': return [['oboe', m, 1]];
+    case 'Y:': return [['clar', m, 1]];
+    case 'J:': return [['harp', m, 1]];
+    case 'Z:': return [[len != null && len >= 0.45 ? 'timpR' : 'timp', m, 1]];
+  }
+  return [];
+}
+const ORCH_FEEL = {   // fade in, release, level for each kind
+  'A:': [0.06, 0.45, 0.55], 'I:': [0.03, 0.35, 0.85], 'L:': [0.03, 0.35, 0.7], 'i:': [0, 0.08, 0.35], 'H:': [0.02, 0.3, 0.42], 'n:': [0, 0.1, 0.6],
+  'U:': [0.02, 0.25, 0.5], 'W:': [0.03, 0.25, 0.45], 'Q:': [0.03, 0.25, 0.6], 'Y:': [0.03, 0.25, 0.45], 'J:': [0, 0.6, 0.95], 'Z:': [0, 0.6, 0.75] };   // levels measured to sit together (20 Dec)
 
 export const KITS = [
   { id: 'synth', name: 'Studio synth (made in code)', sounds: [['kick', 'Kick'], ['snare', 'Snare'], ['hat', 'Hat'], ['open_hat', 'Open hat'], ['clap', 'Clap'], ['tom_low', 'Low tom'], ['tom_high', 'High tom'], ['rim', 'Rim'], ['cowbell', 'Cowbell']] },
@@ -69,6 +104,12 @@ export const KITS = [
     ...LEADS.map(([n, f]) => ['R:' + f, 'Lead guitar ' + n]),
     ...LEADS.map(([n, f]) => ['N:' + f / 2, 'Clean guitar ' + n]),
     ...CHORDS.map(([n, f]) => ['C:' + f, 'Guitar chop ' + n]), ...CHORDS.map(([n, f]) => ['O:' + f, 'Organ ' + n]), ...CHORDS.map(([n, f]) => ['E:' + f, 'Electric piano ' + n])] },
+  { id: 'orch', name: 'Orchestra: strings, horns, winds, harp, timpani (samples)', sounds: [
+    ['orch/bassdrum', 'Bass drum'], ['orch/bassdrum-soft', 'Bass drum, soft'], ['orch/cymbals', 'Clash cymbals'], ['orch/cymbals-soft', 'Clash cymbals, soft'], ['orch/swell', 'Cymbal swell'],
+    ['orch/snare', 'Concert snare'], ['orch/snare-soft', 'Concert snare, soft'], ['orch/roll', 'Snare roll'], ['orch/gong', 'Gong'],
+    ...[['D', 73.42], ['E', 82.41], ['G', 98], ['A', 110], ['B', 123.47]].map(([n, f]) => ['Z:' + f, 'Timpani ' + n]),
+    ...CHORDS.map(([n, f]) => ['A:' + f, 'Orchestra strings ' + n]), ...CHORDS.map(([n, f]) => ['H:' + f, 'Horns ' + n]), ...CHORDS.map(([n, f]) => ['n:' + f, 'Horn stab ' + n]),
+    ...LEADS.map(([n, f]) => ['I:' + f, 'Violins ' + n]), ...LEADS.map(([n, f]) => ['W:' + f, 'Flute ' + n]), ...LEADS.map(([n, f]) => ['Q:' + f, 'Oboe ' + n])] },
 ];
 const INFO = {};
 for (const k of KITS) for (const [id, name] of k.sounds) INFO[id] = { name, kit: k.id };
@@ -76,8 +117,10 @@ const IN_KITS = new Set(Object.keys(INFO));
 // any note or chord can be a sound, not only those in the lists: "K:146.83,174.61,220,261.63" is a
 // piano chord (D F A C). The songs name the chords they use (Dm7); others are named by their notes.
 const WORD = { 'b:': 'Synth bass', 'c:': 'Stab', 'p:': 'Pad', 'a:': 'Arp', 'l:': 'Lead', 'B:': 'Bass guitar', 'K:': 'Piano', 'V:': 'Strings', 'G:': 'Guitar strum', 'g:': 'Guitar picking',
-  'T:': 'Brass', 'S:': 'Sax', 'X:': 'Tenor sax', 'M:': 'Big lead', 'D:': 'Drive guitar', 'R:': 'Lead guitar', 'N:': 'Clean guitar', 'C:': 'Guitar chop', 'O:': 'Organ', 'E:': 'Electric piano' };
-const KIT_OF_KIND = { 'b:': 'keys', 'c:': 'keys', 'p:': 'neon', 'a:': 'neon', 'l:': 'neon', 'M:': 'neon', 'D:': 'rock', 'R:': 'rock', 'N:': 'rock', 'C:': 'rock', 'O:': 'rock', 'E:': 'rock' };
+  'T:': 'Brass', 'S:': 'Sax', 'X:': 'Tenor sax', 'M:': 'Big lead', 'D:': 'Drive guitar', 'R:': 'Lead guitar', 'N:': 'Clean guitar', 'C:': 'Guitar chop', 'O:': 'Organ', 'E:': 'Electric piano',
+  't:': 'Brass stab', 'A:': 'Orchestra strings', 'I:': 'Violins', 'L:': 'Cellos and basses', 'i:': 'Strings, short', 'H:': 'Horns', 'n:': 'Horn stabs', 'U:': 'Tuba', 'W:': 'Flute', 'Q:': 'Oboe', 'Y:': 'Clarinet', 'J:': 'Harp', 'Z:': 'Timpani' };
+const KIT_OF_KIND = { 'b:': 'keys', 'c:': 'keys', 'p:': 'neon', 'a:': 'neon', 'l:': 'neon', 'M:': 'neon', 'D:': 'rock', 'R:': 'rock', 'N:': 'rock', 'C:': 'rock', 'O:': 'rock', 'E:': 'rock',
+  ...Object.fromEntries(ORCH.map((k) => [k, 'orch'])) };
 const NOTE_NAME = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const noteName = (f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); return NOTE_NAME[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); };
 let labelled = false;
@@ -85,15 +128,16 @@ function info(id) {
   if (INFO[id]) return INFO[id];
   if (typeof id !== 'string') return null;
   const kind = id.slice(0, 2), fs = id.slice(2).split(',').map(Number);
+  if (id.slice(2) === 'stop' && WORD[kind]) return (INFO[id] = { name: `${WORD[kind]}: stop`, kit: KIT_OF_KIND[kind] || 'band' });
   if (!WORD[kind] || !fs.length || fs.length > 7 || fs.some((f) => !Number.isFinite(f) || f < 20 || f > 4200)) return null;
   if (!labelled) { labelled = true; buildLabels(); }
   const name = `${WORD[kind]} ${LABELS.get(id.slice(2)) || fs.map(noteName).join(' ')}`;
   return (INFO[id] = { name, kit: KIT_OF_KIND[kind] || 'band' });
 }
 const kitOf = (id) => info(id)?.kit || 'synth';
-const SHORT = { synth: 'Synth', 'lm-2': 'Linn', 'cr-78': 'CR-78', keys: 'Keys', neon: 'Neon', avl: 'Kit', band: 'Band', rock: 'Rock' };
+const SHORT = { synth: 'Synth', 'lm-2': 'Linn', 'cr-78': 'CR-78', keys: 'Keys', neon: 'Neon', avl: 'Kit', band: 'Band', rock: 'Rock', orch: 'Orch' };
 // these hold until the next note of their kind in the pattern (one player each), not for a fixed time
-const HELD = ['b:', 'p:', 'l:', 'M:', 'B:', 'K:', 'V:', 'G:', 'S:', 'X:', 'D:', 'R:', 'N:', 'O:', 'E:'];
+const HELD = ['b:', 'p:', 'l:', 'M:', 'B:', 'K:', 'V:', 'G:', 'S:', 'X:', 'D:', 'R:', 'N:', 'O:', 'E:', 'A:', 'I:', 'L:', 'H:', 'U:', 'W:', 'Q:', 'Y:', 'Z:'];
 const PICKED = ['a:', 'g:'];   // one note of the chord per step, in turn
 
 // pads 1 to 9 come from the chosen kit; the last seven are always bass notes and chords
@@ -111,7 +155,7 @@ function songPads(state) {
   const count = new Map();
   for (const P of state.slots) for (const t of P.tracks) { const n = t.steps.filter((v) => v).length; if (n) count.set(t.id, (count.get(t.id) || 0) + n); }
   const by = (f) => [...count.entries()].filter(([id]) => f(id)).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  const drums = by((id) => !/^[a-zA-Z]:/.test(id)).slice(0, 8), notes = by((id) => /^[a-zA-Z]:/.test(id));
+  const drums = by((id) => !/^[a-zA-Z]:/.test(id)).slice(0, 8), notes = by((id) => /^[a-zA-Z]:/.test(id) && !id.endsWith('stop'));
   const out = [...drums, ...notes].slice(0, 16);
   for (const id of padIds('synth')) { if (out.length >= 16) break; if (!out.includes(id)) out.push(id); }
   return out;
@@ -254,7 +298,7 @@ function fixSlot(p) {
 export const RIG_CHOICES = {
   bassStyle: { finger: 'Fingers', pick: 'Pick', muted: 'Muted', growl: 'Growl (driven)', upright: 'Upright (double bass)' },
   bassTuning: { standard: 'Standard (E A D G)', dropD: 'Drop D', five: 'Five-string (low B)' },
-  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)', acoustic: 'Acoustic style', blues: 'Blues, two lead players', twinlead: 'Twin-lead metal' },
+  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)', acoustic: 'Acoustic style', blues: 'Blues, two lead players', twinlead: 'Twin-lead metal', spy: 'Spy twang (clean, bright, echo)' },
   guitarTuning: { standard: 'Standard (E)', dropD: 'Drop D', dropC: 'Drop C' },
 };
 const RIG_DEFAULT = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' };
@@ -288,6 +332,9 @@ function loadState(read = true) {
 // an offline one rendering a file)
 function sound(S, id, o = {}) {
   if (!S.on) return;
+  if (id.endsWith('stop')) return;   // a stop sounds nothing: it only ends the part's note before it
+  // brass stabs: the brass, always short (a held T: note rings on to the next one, rests and all)
+  if (id.startsWith('t:')) { sound(S, 'T:' + id.slice(2), { ...o, len: 0.12 }); return; }
   const semis = Math.pow(2, (o.pitch || 0) / 12), fs = id.slice(2).split(',').map((f) => +f * semis);
   const base = { at: o.at, gain: o.gain, pan: o.pan, verb: o.verb || 0 };
   switch (id.slice(0, 2)) {
@@ -305,6 +352,7 @@ function sound(S, id, o = {}) {
   // a studio render plays guitar, sax and brass on its own, fuller instruments (studio.js)
   if (S.studio && S.studio.takes(kind)) { S.studio.play(kind, fs.map((f) => f * (REG[kind] || 1)), o); return; }
   if (BAND[kind]) { band(S, kind, fs, o, base); return; }
+  if (ORCH.includes(kind)) { orch(S, kind, fs, o, base); return; }
   if (id.includes('/')) {
     const url = sampleUrl(id, o);
     // a pad pressed before its sample has loaded still sounds, a moment late
@@ -325,6 +373,12 @@ function sampleUrl(id, o) {
 // every file a sound can use, to load before it plays
 function urlsFor(id, pitch = 0) {
   const kind = id.slice(0, 2);
+  if (id.endsWith('stop')) return [];
+  if (ORCH.includes(kind)) {
+    const semis = Math.pow(2, pitch / 12), ms = id.slice(2).split(',').map((f) => midiOf(+f * semis)), out = new Set();
+    for (const m of ms) for (const len of [1, 0.1]) for (const [inst, mm] of orchPick(kind, m, len)) out.add(`sounds/orch/${inst}/${nearest('orch/' + inst, mm).n}.mp3`);
+    return [...out];
+  }
   if (BAND[kind]) {
     const semis = Math.pow(2, pitch / 12), fs = id.slice(2).split(',').map((f) => +f * semis * (REG[kind] || 1));
     if (kind === 'g:') fs.push(fs[0] * 2);
@@ -360,6 +414,20 @@ function band(S, kind, fs, o, base) {
     case 'C:': fs.forEach((f, i) => play(f, { dur: 0.09, r: 0.04, delay: i * 0.006, cut: 4500, g: 1.3 })); return;
   }
 }
+// one note or chord on the orchestra: each note on its section's nearest recording, retuned; held notes
+// hold to the next note of their part, short ones and the harp ring out as recorded
+function orch(S, kind, fs, o, base) {
+  const g0 = o.gain ?? 1, len = o.len, [a, r, lv] = ORCH_FEEL[kind], held = len != null && len >= 0.22 && kind !== 'i:' && kind !== 'n:' && kind !== 'J:';
+  const roll = kind === 'Z:' && len != null && len >= 0.45;
+  fs.forEach((f, i) => {
+    for (const [inst, m, g] of orchPick(kind, midiOf(f), len)) {
+      const key = 'orch/' + inst, smp = nearest(key, m), url = `sounds/${key}/${smp.n}.mp3`;
+      const opts = { ...base, trim: true, rate: Math.pow(2, (m - smp.m) / 12), delay: i * 0.008, detune: fs.length > 1 ? (i - 1) * 3 : 0, a: held ? a : 0, r,
+        dur: kind === 'Z:' ? (roll ? len : null) : held ? len : null, gain: g0 * lv * g * (fs.length > 2 ? 0.8 : 1) };
+      if (!S.sample(url, opts) && o.at == null) S.load(url).then(() => S.sample(url, opts)).catch(() => {});
+    }
+  });
+}
 // ---- the mixer: a song's tracks gathered into groups (all the rhythm guitar, the bass, the kick...),
 // each with its own mute, solo, level, place, reverb, instrument, octave and amp. It sits over the
 // patterns without changing them; an empty mix plays exactly as before.
@@ -367,10 +435,11 @@ const DRUM_GROUPS = [['kick', 'Kick', /kick/], ['snare', 'Snare and claps', /sna
   ['toms', 'Toms', /tom|conga|bongo/], ['cymbals', 'Cymbals', /crash|ride|cymbal/], ['perc', 'Percussion', /./]];
 export const MIX_NAMES = { 'D:': 'Rhythm guitar', 'R:': 'Lead guitar', 'N:': 'Clean guitar line', 'G:': 'Strummed guitar', 'g:': 'Picked guitar', 'C:': 'Guitar chops',
   'B:': 'Bass guitar', 'b:': 'Synth bass', 'K:': 'Piano', 'V:': 'Strings', 'T:': 'Brass', 'S:': 'Alto sax', 'X:': 'Tenor sax', 'O:': 'Organ', 'E:': 'Electric piano',
-  'p:': 'Synth pad', 'a:': 'Arpeggio', 'l:': 'Synth lead', 'M:': 'Big synth lead', 'c:': 'Synth stabs' };
+  'p:': 'Synth pad', 'a:': 'Arpeggio', 'l:': 'Synth lead', 'M:': 'Big synth lead', 'c:': 'Synth stabs',
+  't:': 'Brass stabs', 'A:': 'Orchestra strings', 'I:': 'Violins', 'L:': 'Cellos and basses', 'i:': 'Short strings', 'H:': 'Horns', 'n:': 'Horn stabs', 'U:': 'Tuba', 'W:': 'Flute', 'Q:': 'Oboe', 'Y:': 'Clarinet', 'J:': 'Harp', 'Z:': 'Timpani' };
 // what each group can be played on instead: a line, chords, or bass
-const LINE = ['R:', 'N:', 'S:', 'X:', 'M:', 'l:'], BASSES = ['B:', 'b:'];
-export const SWAPS = { line: ['R:', 'N:', 'S:', 'X:', 'T:', 'K:', 'E:', 'O:', 'V:', 'M:', 'l:'], chord: ['D:', 'G:', 'g:', 'C:', 'K:', 'E:', 'O:', 'V:', 'T:', 'p:', 'a:', 'c:'], bass: BASSES };
+const LINE = ['R:', 'N:', 'S:', 'X:', 'M:', 'l:', 'I:', 'i:', 'W:', 'Q:', 'Y:', 'J:'], BASSES = ['B:', 'b:', 'L:', 'U:'];
+export const SWAPS = { line: ['R:', 'N:', 'S:', 'X:', 'T:', 'K:', 'E:', 'O:', 'V:', 'M:', 'l:', 'I:', 'H:', 'W:', 'Q:', 'Y:', 'J:'], chord: ['D:', 'G:', 'g:', 'C:', 'K:', 'E:', 'O:', 'V:', 'T:', 'p:', 'a:', 'c:', 't:', 'A:', 'H:', 'n:'], bass: BASSES };
 export const swapsFor = (kind) => (BASSES.includes(kind) ? SWAPS.bass : LINE.includes(kind) ? SWAPS.line : SWAPS.chord);
 const SIDED = ['R:', 'N:'];   // single-line guitars split by side, so twin leads are two tracks
 const sidesOf = (slots) => { const s = {}; for (const P of slots) for (const t of P.tracks) { const k = t.id.slice(0, 2); if (SIDED.includes(k) && Math.abs(t.pan) > 0.15) (s[k] ||= new Set()).add(Math.sign(t.pan)); } return new Set(Object.keys(s).filter((k) => s[k].size > 1)); };
@@ -446,9 +515,11 @@ export function toWav(buf) {
 // channel 10 with the standard drum notes; tempo, time signatures and section names as markers.
 const GM = { 'b:': [38, 'Synth bass'], 'c:': [62, 'Synth stabs'], 'p:': [89, 'Synth pad'], 'a:': [80, 'Synth arpeggio'], 'l:': [81, 'Synth lead'], 'M:': [81, 'Big lead'],
   'B:': [33, 'Bass guitar'], 'K:': [0, 'Piano'], 'V:': [48, 'Strings'], 'G:': [27, 'Guitar strum'], 'g:': [27, 'Guitar picking'], 'T:': [61, 'Brass'], 'S:': [65, 'Sax'], 'X:': [66, 'Tenor sax'],
-  'D:': [29, 'Drive guitar'], 'R:': [30, 'Lead guitar'], 'N:': [27, 'Clean guitar'], 'C:': [27, 'Guitar chop'], 'O:': [16, 'Organ'], 'E:': [4, 'Electric piano'] };
+  'D:': [29, 'Drive guitar'], 'R:': [30, 'Lead guitar'], 'N:': [27, 'Clean guitar'], 'C:': [27, 'Guitar chop'], 'O:': [16, 'Organ'], 'E:': [4, 'Electric piano'],
+  't:': [61, 'Brass stabs'], 'A:': [48, 'Orchestra strings'], 'I:': [40, 'Violins'], 'L:': [42, 'Cellos and basses'], 'i:': [45, 'Short strings'], 'H:': [60, 'Horns'], 'n:': [60, 'Horn stabs'],
+  'U:': [58, 'Tuba'], 'W:': [73, 'Flute'], 'Q:': [68, 'Oboe'], 'Y:': [71, 'Clarinet'], 'J:': [46, 'Harp'], 'Z:': [47, 'Timpani'] };
 // a drum's General MIDI note, from its name (any kit)
-const DRUM_NOTES = [[/kick/, 36], [/side|stick|rim/, 37], [/snare/, 38], [/clap/, 39], [/pedal/, 44], [/open|half/, 46], [/cabasa/, 69], [/guiro-long/, 74], [/guiro/, 73], [/hat/, 42],
+const DRUM_NOTES = [[/bassdrum/, 35], [/gong/, 52], [/swell/, 55], [/roll/, 38], [/kick/, 36], [/side|stick|rim/, 37], [/snare/, 38], [/clap/, 39], [/pedal/, 44], [/open|half/, 46], [/cabasa/, 69], [/guiro-long/, 74], [/guiro/, 73], [/hat/, 42],
   [/tom.*(floor|ll|l$|low)/, 43], [/tom.*(mid|m$)/, 47], [/tom/, 50], [/crash|cymbal/, 49], [/cow/, 56], [/bell/, 53], [/ride/, 51], [/tamb/, 54],
   [/bongo-h/, 60], [/bongo/, 61], [/conga-(hh|h)/, 62], [/conga/, 64], [/shaker|maraca/, 70]];
 const drumNote = (id) => { const n = id.replace(/^.*\//, '').replace('open_hat', 'open'); for (const [re, k] of DRUM_NOTES) if (re.test(n)) return k; return 37; };
@@ -476,13 +547,14 @@ export function toMidi(state, bars, marks = []) {
       for (let k = 0; k < n; k++) {
         const v = tr.steps[k]; if (!v) continue;
         const vel = Math.max(1, Math.min(127, Math.round((v === 2 ? 112 : 80) * Math.min(1.15, tr.vol / 0.8))));
+        if (tr.id.endsWith('stop')) continue;   // it ends the note before it (below), nothing more
         if (!GM[kind]) { const dn = drumNote(tr.id); put('drums', at(k), 1, [0x99, dn, vel]); put('drums', at(k) + 12, 0, [0x89, dn, 0]); continue; }
         let e = k + 1;
         if (HELD.includes(kind)) while (e < n && !live.some((u) => u.id.startsWith(kind) && u.steps[e])) e++;
-        const end = HELD.includes(kind) ? at(e) - 3 : at(k) + (kind === 'c:' ? 6 : kind === 'T:' ? 2 : 1) * SIX - 3;
+        const end = HELD.includes(kind) ? at(e) - 3 : at(k) + (kind === 'c:' ? 6 : kind === 'T:' ? 2 : kind === 'J:' ? 8 : 1) * SIX - 3;
         let fs = tr.id.slice(2).split(',').map((f) => +f * semis * (REG[kind] || 1));
         if (PICKED.includes(kind)) { let c = 0; for (let x = 0; x < k; x++) if (tr.steps[x]) c++; const ns = [...fs, fs[0] * 2]; fs = [ns[c % ns.length] * (kind === 'a:' ? 2 : 1)]; }
-        else if (['b:', 'B:', 'l:', 'M:', 'S:', 'X:', 'R:', 'N:'].includes(kind)) fs = [fs[0]];
+        else if (['b:', 'B:', 'l:', 'M:', 'S:', 'X:', 'R:', 'N:', ...ORCH_ONE].includes(kind)) fs = [fs[0]];
         else if (kind === 'G:') fs = [fs[0] / 2, ...fs];
         for (const f of fs) note(kind, chan(kind), Math.round(midiOf(f)), vel, at(k), end);
       }
@@ -640,6 +712,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
       const urls = new Set(), kinds = new Set();
       for (const s of bars) for (const t of state.slots[s].tracks) { kinds.add(t.id.slice(0, 2)); for (const u of urlsFor(t.id, t.pitch)) urls.add(u); }
       for (const x of mixedIds(mix, [...new Set(bars)].map((s) => state.slots[s]))) { kinds.add(x.id.slice(0, 2)); for (const u of urlsFor(x.id, x.pitch)) urls.add(u); }
+      if (kinds.has('t:')) kinds.add('T:');
       if (studio) { R.studio = await createStudio(R, { rig: state.rig, ...(typeof studio === 'object' ? studio : {}) }); for (const u of R.studio.urls(kinds)) urls.add(u); R.studio.prepare(state.slots.flatMap((p) => p.tracks.map((t) => (mix ? mixed(t, mix, sided, false)?.id : null) || t.id))); }
       // tried twice: a busy server can refuse one of a burst of requests, and a file without it is a file missing a sound
       await Promise.all([...urls].map((u) => R.load(u).catch(() => R.load(u)).catch(() => {})).concat(R.ready()));

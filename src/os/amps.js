@@ -26,6 +26,7 @@ export const FX = {
   // no amp: the direct guitar shaped like a flat-top's body (there are no acoustic recordings yet)
   acoustic: [{ highpass: 90 }, { peak: [110, 1.2, 4] }, { peak: [230, 1, 2] }, { peak: [2500, 1, -3] }, { highshelf: [7000, 5] }, { comp: [-20, 2.5, 0.008, 0.15, 1.5] }],
   neck: [{ lowshelf: [160, 2] }, { lowpass: 3500 }],   // a neck pickup, rolled back: a second player's rounder lead
+  spy: [{ highpass: 90 }, { peak: [900, 0.9, 3] }, { highshelf: [3500, 2] }],   // the spy-film twang: bright, a push in the middle (20 Dec)
 };
 
 export const AMP_CHOICES = {
@@ -39,6 +40,7 @@ export const AMP_CHOICES = {
   jazz: { name: 'Warm jazz: JVM clean, dark', cap: 'jvmClean', fx: 'jazz', preview: { A: 'jazz', clean: true } },
   acoustic: { name: 'Acoustic style: no amp, body shaped', fx: 'acoustic', preview: { A: 'acoustic', clean: true } },   // Sam's pick for Long Way Round, 19 Dec
   hgNeck: { name: 'Neck lead: Marshall JVM (OD2), rounder', cap: 'jvmOd2', fx: 'neck', preview: { A: 'highgain' } },
+  spy: { name: 'Spy twang: JVM clean, bright', cap: 'jvmClean', fx: 'spy', preview: { A: 'british', clean: true } },
   none: { name: 'No amp model (the older studio amp)' },
 };
 
@@ -52,7 +54,8 @@ export const SONG_AMPS = {
   jazz: ['crunch', 'jazz'],
   acoustic: ['crunch', 'acoustic'],
   blues: ['crunch', 'clean', 'crunch', 'hgNeck'],   // two lead players: left Bugera 6262 crunch, right a rounder Marshall (Sam, 19 Dec)
-  twinlead: ['metal', 'clean', 'hg'],   // the twin-lead metal package: rhythm through the pedal and 6262 lead, leads Marshall
+  twinlead: ['metal', 'clean', 'hg'],
+  spy: ['crunch', 'spy'],   // Black Tie, Cold Steel (20 Dec): the low riff on a bright clean amp   // the twin-lead metal package: rhythm through the pedal and 6262 lead, leads Marshall
 };
 export const DRIVE_KINDS = ['D:', 'R:'], CLEAN_KINDS = ['G:', 'g:', 'N:', 'C:'];
 export const GUITAR_KINDS = [...DRIVE_KINDS, ...CLEAN_KINDS];

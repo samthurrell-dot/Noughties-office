@@ -374,3 +374,28 @@ version play in the pad; make live playing and song building more intuitive; let
   Bar 2 (or the half nearest its middle beat); mute, solo and remove are in the row's menu, so steps fill
   the width. Desktop and the room's panel unchanged. Checked: bar 2 edits land on steps 17-32; no errors.
 
+
+## Round 18: four style pieces and an orchestra (20 Dec 2026)
+Sam asked for an instrumental in the style of Fall Out Boy that would fit on Folie à Deux, a Bond-style
+action theme, and two John Williams-style cues: a fight scene and an operatic, emotional track. Every
+tune, riff and chord pattern is new (`src/os/scores.js`); the style comes from instruments and habits.
+- **Added an orchestra** (`sounds/orch/`, CC0 recordings from VSCO 2 CE and VCSL, made by
+  `tools/studio/prep_orch.py`, 10 MB): new kinds `A:` strings, `I:` violins, `L:` cellos and basses,
+  `i:` short strings, `H:` horns, `n:` horn stabs, `U:` tuba, `W:` flute, `Q:` oboe, `Y:` clarinet, `J:` harp,
+  `Z:` timpani (long notes roll), drums `orch/bassdrum`, `cymbals`, `swell`, `snare`, `roll`, `gong`.
+  They play the same in Live and Studio, are in the mixer, the MIDI export and a new pad kit "Orchestra".
+  Levels were measured per kind and set to sit together. `t:` is brass that is always short.
+- **Added a stop mark**: `/` in a line ends the held note before it (a rest only lets it ring). It is a
+  silent `<kind>:stop` track, so it works for every held sound, old songs unchanged.
+- **The pieces**: *Applause for the Understudy* (pop-punk, 160 bpm, A major: glam stomp riff with brass
+  stabs, palm-muted verses, big chorus with piano, piano-and-strings bridge, stop-start, F-G lift);
+  *Black Tie, Cold Steel* (spy action, 138 bpm, E minor: twangy low guitar riff, strings creeping
+  E-C-C#-C, brass theme in octaves, chase, minor chord with major 7th and 9th to end; new amp choice
+  `spy`); *Duel on the Bridge of Sparks* (fight cue, 144 bpm, D minor: galloping low strings, racing
+  spiccato, horn fanfare, tutti hits, woodwind breath, climb into the theme); *The Last Light of Aurelia*
+  (66 bpm, G minor to G major: harp, oboe aria, swelling strings and horns, A flat major turn, brass peak).
+- **Checked**: every song renders in the page with no errors or missing files; group levels measured
+  (the tune 3-6 dB over its backing). Studio MP3s in `share/songs/studio/`. All unheard by Sam.
+- **Weakest:** no choir (no free recordings found), so "operatic" rests on the oboe and violins; the
+  orchestra has one strength of recording per note, so loud and soft differ by level, not tone; the
+  16-pattern limit keeps the cues short (1:40 to 2:05).

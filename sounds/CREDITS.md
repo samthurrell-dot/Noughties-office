@@ -47,3 +47,13 @@ All trimmed to their start, cut to a few seconds, levelled per instrument and sa
   takes, muted notes, release noises, pick scrapes. CC0. https://github.com/sfzinstruments/karoryfer.growlybass
 - `upright/`: **Meatbass** by Karoryfer Samples, a 1958 double bass, plucked at four strengths, two
   takes, with knocks. Open source, royalty free. https://github.com/sfzinstruments/karoryfer.meatbass
+
+## The orchestra (`sounds/orch/`) – 20 Dec 2026
+Made by `tools/studio/prep_orch.py`: trimmed to their start, cut to a few seconds, each instrument's notes set
+to one loudness, saved as mono MP3s (one recording per note) and WAV for the drums.
+- From **VSCO 2 Community Edition** by Versilian Studios (Sam Gossner), **CC0**, https://github.com/sgossner/VSCO-2-CE :
+  violin section (held with vibrato, and spiccato), viola section, cello section (held and spiccato), solo
+  double bass, F horn (held and staccato), tuba, flute, oboe, clarinet, timpani (hits and rolls, five drums),
+  concert bass drum, clash cymbals, suspended cymbal swell, concert snare and roll, gong.
+- `harp/`: **Concert Harp** from the **Versilian Community Sample Library (VCSL)**, **CC0**, https://github.com/sgossner/VCSL
+VSCO 2 names its notes an octave low; the files here are named by the note that sounds.

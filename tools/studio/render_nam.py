@@ -38,7 +38,8 @@ AMPS = {
   'acoustic': (B6262, None, 'highpass=f=90,equalizer=f=110:t=q:w=1.2:g=4,equalizer=f=230:t=q:w=1:g=2,equalizer=f=2500:t=q:w=1:g=-3,'
                'highshelf=f=7000:g=5,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=150:makeup=1.5'),
   'blues': (B6262, JVM_CL, None, B6262, JVM_OD2, 'lowshelf=f=160:g=2,lowpass=f=3500'),   # two lead players: left 6262 crunch, right a rounder Marshall (neck pickup)
-  'twinlead': ((OD808, B6262_LD), JVM_CL, None, JVM_OD2),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
+  'twinlead': ((OD808, B6262_LD), JVM_CL, None, JVM_OD2),
+  'spy': (B6262, JVM_CL, 'highpass=f=90,equalizer=f=900:t=q:w=0.9:g=3,highshelf=f=3500:g=2,aecho=0.8:0.7:120:0.25'),   # spy-film twang: bright clean with a slapback (20 Dec)          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
 }
 DRIVE, CLEAN = ['D:', 'R:'], ['G:', 'g:', 'N:', 'C:']
 SKIP = ['Neon Rain (80s synthwave)']   # the synth version has no studio MP3
@@ -138,7 +139,7 @@ def main():
                     # clean amps barely distort, so the clean parts share one amp, each side on its own
                     g = fx(amp(clean, R['cleanDI'][:n])[:n], cfx); g *= rms(R['clean'][:n]) / rms(g); mix += room(g, 0.3); used.append('clean: ' + str(clean))
                 sf.write(f'{TMP}/mix.wav', mix, SR)
-                fn = song.lower().replace('(', '').replace(')', '').strip().replace(' ', '-') + os.environ.get('RENDER_SUFFIX', '')
+                fn = song.lower().replace('(', '').replace(')', '').replace(',', '').strip().replace(' ', '-') + os.environ.get('RENDER_SUFFIX', '')
                 # the loudness and ceiling of the earlier studio MP3s (about -11 LUFS, peaks near -1.3 dB)
                 subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f'{TMP}/mix.wav', '-af', 'alimiter=limit=0.84:attack=3:release=60:level=false,loudnorm=I=-11:TP=-1.3:LRA=11', '-ar', '44100', '-b:a', '160k', f'share/songs/studio/{fn}.mp3'], check=True)
                 print(f'{song} [{rig.get("guitarAmp")}] -> share/songs/studio/{fn}.mp3; ' + ('; '.join(u.replace('Phillipe P ', '').split('-NoDrive')[0].split('-Cab')[0] for u in used) or 'no guitar'), flush=True)

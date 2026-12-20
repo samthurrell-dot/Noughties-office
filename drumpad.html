@@ -293,7 +293,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const $ = (id) => document.getElementById(id);
 const sound = createSound();
 const m = createDrumMachine(sound);
-const GENRE_COLOUR = { 'Prog rock': '#9b7be0', 'Math rock': '#5fbf77', 'J-rock': '#e0645a', 'Complex jazz': '#e9a54c', Synthwave: '#e05aa6' };
+const GENRE_COLOUR = { 'Prog rock': '#9b7be0', 'Math rock': '#5fbf77', 'J-rock': '#e0645a', 'Complex jazz': '#e9a54c', Synthwave: '#e05aa6', 'Pop-punk': '#e0645a', 'Film score': '#c9a84c' };
 
 // ---- sound: browsers only start audio after a tap, so the first Play or pad tap turns it on
 function setSound(on) {
@@ -327,8 +327,8 @@ const mp3 = (n) => (n.startsWith('Neon Rain') ? (n.includes('real') ? 'share/neo
 const PIXEL = { 'Last Train Home': 'last-train-home', 'Tapping on Glass': 'tapping-on-glass' };
 const studioMp3 = (n) => 'share/songs/studio/' + n.toLowerCase().replace(/[()]/g, '').replace(/[^a-z0-9]+/g, '-') + '.mp3';
 const clock = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-// the newest songs (December 2026) go first, marked New; Harbour of Ashes is the newest
-const NEW = ['Harbour of Ashes', 'Rusty Gate', 'Paper Boats', 'Sunday Kitchen', 'Harbour Lights', 'Long Way Round'];
+// the newest songs (December 2026) go first, marked New; the four style pieces (20 Dec) are the newest
+const NEW = ['Applause for the Understudy', 'Black Tie, Cold Steel', 'Duel on the Bridge of Sparks', 'The Last Light of Aurelia', 'Harbour of Ashes', 'Rusty Gate', 'Paper Boats', 'Sunday Kitchen', 'Harbour Lights', 'Long Way Round'];
 const ORDER = [...NEW.filter((n) => SONG_LIST.some((s) => s.name === n)).map((n) => SONG_LIST.find((s) => s.name === n)), ...SONG_LIST.filter((s) => !NEW.includes(s.name))];
 const genres = ['All', 'New', ...new Set(ORDER.map((s) => s.genre))];
 let genre = 'All', current = null;
