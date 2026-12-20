@@ -24,7 +24,7 @@ import { AMP_CHOICES } from './amps.js';
 const BASE = 'sounds/studio/';
 let indexP = null;
 const getIndex = () => (indexP ||= fetch(BASE + 'index.json').then((r) => { if (!r.ok) throw new Error('studio index'); return r.json(); }));
-const INST_OF = { 'B:': ['bass', 'upright'], 'G:': ['guitar'], 'g:': ['guitar'], 'N:': ['guitar'], 'C:': ['guitar'], 'D:': ['guitar'], 'R:': ['guitar'], 'S:': ['sax'], 'X:': ['tenor'], 'T:': ['trumpet', 'trombone'] };
+const INST_OF = { 'B:': ['bass', 'upright'], 'G:': ['guitar'], 'g:': ['guitar'], 'N:': ['guitar'], 'C:': ['guitar'], 'D:': ['guitar'], 'R:': ['guitar'], 'S:': ['sax'], 'X:': ['tenor'], 'T:': ['trumpet', 'trombone'], 'K:': ['piano'] };
 export const STUDIO_KINDS = Object.keys(INST_OF);
 // options, for listening tests and choices: alto: 'sax' (Weresax, dynamic mic) or 'saxc' (condenser
 // mic); tenor: 'tenor' (VCSL, plain, vibrato added) or 'tenorv' (VCSL with the player's own
@@ -375,13 +375,31 @@ export async function createStudio(S, options = {}, seed = 7) {
     if (best == null) return;
     note(dest, { url: url('bass', take(L.rel.get(best), 'brel' + best)), rate: 2 ** ((m - best) / 12) }, at, { dur: 0.5, rel: 0.1, g });
   }
+  // brass: a section, not one player per note (round 19, Sam: the brass sounded artificial). Each note is two
+  // players a few cents and milliseconds apart, on different takes, one a little left of the other; held notes
+  // swell and the first player adds a slow vibrato late in the note; quiet tracks use the softer recordings
   function brass(ms, o, at, lvl, len) {
-    const p = part(`brass|${o.vol}|${o.pan}|${o.verb}`, () => horn(o.vol, o.pan, o.verb, 'brass'));
-    const long = len != null && len >= 0.55;
+    const long = len != null && len >= 0.55, quiet = (o.gain ?? 1) < 0.5;
     ms.forEach((m) => {
       const inst = m >= 58 ? 'trumpet' : 'trombone';
-      const smp = pick(inst, m, long ? ['sus', 'v3', 'v4'] : lvl > 0.9 ? ['v3', 'v4', 'v2'] : ['v2', 'v1', 'v3']); if (!smp) return;
-      note(p.input, smp, at + jit(8), { dur: long ? len - 0.03 : 0.35, rel: long ? 0.15 : 0.12, a: long ? 0.025 : 0, det: cents(6), swell: long, g: inst === 'trombone' ? 0.85 : 0.75 });
+      for (let k = 0; k < 2; k++) {
+        const pan = Math.max(-1, Math.min(1, (o.pan || 0) + (k ? 0.18 : -0.12)));
+        const p = part(`brass|${o.vol}|${pan}|${o.verb}`, () => horn(o.vol, pan, o.verb, 'brass'));
+        const smp = pick(inst, m, long ? ['sus', 'v3', 'v4'] : quiet ? ['v1', 'v2'] : lvl > 0.9 ? ['v3', 'v4', 'v2'] : ['v2', 'v1', 'v3']); if (!smp) continue;
+        note(p.input, smp, at + jit(k ? 14 : 6), { dur: long ? len - 0.03 : 0.35, rel: long ? 0.22 : 0.12, a: long ? (quiet ? 0.12 : 0.03) : 0, det: (k ? 7 : -4) + cents(4), swell: long,
+          vib: long && k === 0 && len > 0.9 ? [9, 5, Math.min(0.5, len * 0.4), true] : null, g: (inst === 'trombone' ? 0.85 : 0.75) * 0.62 * (quiet && long ? 0.8 : 1) });
+      }
+    });
+  }
+  // ---- the piano: VCSL's Steinway B (round 19), sustain pedal down, three strengths. The strength of the
+  // step and the track's level choose the recording (a soft note is a softer, darker sound, not a loud one
+  // turned down); notes of a chord land a few milliseconds apart, the hand never quite together
+  function piano(ms, o, at, len) {
+    const p = part(`piano|${o.vol}|${o.pan}|${o.verb}`, () => { const input = gain(1); chain(input, biq('highpass', 30), gain(0.55)).connect(S.strip(o.vol, o.pan, o.verb)); return { input }; });
+    const v = o.gain ?? 0.8, lay = v > 0.62 ? ['f', 'm'] : v > 0.38 ? ['m', 'f'] : ['p', 'm'], g = { f: 1, m: 0.78, p: 0.6 }[lay[0]];
+    [...ms].sort((a, b) => a - b).forEach((m, i) => {
+      const smp = pick('piano', m, lay); if (!smp) return;
+      note(p.input, smp, at + i * 0.006 + jit(4), { dur: Math.max(0.15, (len ?? 1.2) - 0.02), rel: 0.35, det: cents(2), g: g / Math.max(1, v) });
     });
   }
 
@@ -404,6 +422,7 @@ export async function createStudio(S, options = {}, seed = 7) {
       if (kind === 'S:' || kind === 'X:') sax(kind, ms, o, at, lvl, o.len);
       else if (kind === 'T:') brass(ms, o, at, lvl, o.len);
       else if (kind === 'B:') bass(ms, o, at, lvl, o.len);
+      else if (kind === 'K:') piano(ms, o, at, o.len);
       else guitar(kind, ms, o, at, lvl, o.len);
     },
   };

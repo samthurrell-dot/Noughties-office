@@ -27,7 +27,7 @@ export const FX = {
   acoustic: [{ highpass: 90 }, { peak: [110, 1.2, 4] }, { peak: [230, 1, 2] }, { peak: [2500, 1, -3] }, { highshelf: [7000, 5] }, { comp: [-20, 2.5, 0.008, 0.15, 1.5] }],
   neck: [{ lowshelf: [160, 2] }, { lowpass: 3500 }],   // a neck pickup, rolled back: a second player's rounder lead
   dark: [{ peak: [250, 1, 3] }, { peak: [700, 1, 2] }, { peak: [3200, 1, -4] }, { lowpass: 5200 }],   // thick and dark pop-punk drive (20 Dec)
-  spy: [{ highpass: 80 }, { lowshelf: [200, 2] }, { peak: [700, 1, 2] }, { peak: [2800, 1, -4] }, { lowpass: 4500 }],   // spy-film guitar, round, no echo (Sam, 20 Dec: less twang)
+  spy: [{ highpass: 70 }, { lowshelf: [160, 4] }, { peak: [500, 1, 2] }, { peak: [3000, 1.5, -8] }, { lowpass: 2800 }, { comp: [-22, 3, 0.002, 0.12, 2] }],   // spy-film guitar, round, no echo (Sam, 20 Dec: less twang)
 };
 
 export const AMP_CHOICES = {

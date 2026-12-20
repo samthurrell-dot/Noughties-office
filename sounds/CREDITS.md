@@ -57,3 +57,6 @@ to one loudness, saved as mono MP3s (one recording per note) and WAV for the dru
   concert bass drum, clash cymbals, suspended cymbal swell, concert snare and roll, gong.
 - `harp/`: **Concert Harp** from the **Versilian Community Sample Library (VCSL)**, **CC0**, https://github.com/sgossner/VCSL
 VSCO 2 names its notes an octave low; the files here are named by the note that sounds.
+- `studio/piano/` (round 19, 20 Dec 2026): **Grand Piano, Steinway B** from the **Versilian Community Sample Library (VCSL)**,
+  **CC0**, https://github.com/sgossner/VCSL . Sustain pedal down, close mics, three strengths, a note every whole tone,
+  stereo MP3s cut to a few seconds (`tools/studio/prep_piano.py`).

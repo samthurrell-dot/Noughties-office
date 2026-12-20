@@ -412,3 +412,19 @@ tune, riff and chord pattern is new (`src/os/scores.js`); the style comes from i
   beat; long notes swell in. `render_nam.py` renders the orchestra dry and puts it in a generated concert
   hall (early reflections, ~2.3 s tail darkening as it dies) instead of the plate. Re-rendered, unheard.
   Sam wants brass, winds and piano polished as carefully as the guitar was: next round.
+
+## Round 19: better recordings and polish for piano, brass and the spy guitar (20 Dec 2026)
+Sam: the orchestra changes "definitely improved things"; go ahead with new recordings and anything that
+obviously improves quality; the Bond guitar is still a bit twangy.
+- **Looked for better free recordings** reachable here (CC0/CC-BY, on GitHub): the clear win is VCSL's
+  Steinway B concert grand (CC0, three strengths). No better free brass, winds or strings than VSCO 2 CE
+  turned up (Sonatina is CC Sampling Plus, outside Sam's licence rule; the good free trumpets are on hosts
+  this workspace cannot reach). Karoryfer's War Tuba (CC0) is a candidate for later.
+- **Piano** (studio pass only; the Live sound keeps its piano): `K:` now plays the Steinway, the step's
+  strength and track level choosing soft, medium or hard recordings, chord notes a few ms apart.
+- **Brass** (studio): every note is two players on different takes, a few cents and ms apart and spread a
+  little left and right; held notes swell, the first player adds a slow late vibrato; quiet parts use the
+  soft recordings. In songs with an orchestra the brass goes in the concert hall with it.
+- **Spy guitar** (`spy`): a neck-pickup sound with the tone down: fuller lows, 2-5 kHz cut hard, a gentle
+  compressor taking the edge off the pick.
+- **Checked**: before/after solo clips of piano and brass; all four style pieces re-rendered; no page errors. Unheard.

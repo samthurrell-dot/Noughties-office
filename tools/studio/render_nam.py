@@ -41,13 +41,15 @@ AMPS = {
   'twinlead': ((OD808, B6262_LD), JVM_CL, None, JVM_OD2),
   'fob': (JVM_OD2, JVM_CL, None, JVM_OD2),                          # pop-punk, thick and dark (Sam, 20 Dec: Applause too clean and bright)
   # spy-film guitar: Sam (20 Dec) found the first try too twangy, its slapback echo sitar-like; now no echo, rounder, top rolled off
-  'spy': (B6262, JVM_CL, 'highpass=f=80,lowshelf=f=200:g=2,equalizer=f=700:t=q:w=1:g=2,equalizer=f=2800:t=q:w=1:g=-4,lowpass=f=4500'),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
+  # round 19, Sam: still twangy. Now the neck pickup with the tone knob down: fuller lows, the 2-5 kHz bite cut hard, a gentle compressor softening the pick
+  'spy': (B6262, JVM_CL, 'highpass=f=70,lowshelf=f=160:g=4,equalizer=f=500:t=q:w=1:g=2,equalizer=f=3000:t=q:w=1.5:g=-8,lowpass=f=2800,lowpass=f=3500,acompressor=threshold=-22dB:ratio=3:attack=2:release=120:makeup=2'),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
 }
 # tone after the drive amp, for rhythm and lead, by guitarAmp: fob is darker and thicker, the top rolled off, the low mids up
 DRIVE_FX = {'fob': 'equalizer=f=250:t=q:w=1:g=3,equalizer=f=700:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1:g=-4,lowpass=f=5200,lowpass=f=6500'}
 DRIVE, CLEAN = ['D:', 'R:'], ['G:', 'g:', 'N:', 'C:']
 # the orchestra (drums.js ORCH and its drums): rendered dry and put in a concert hall here, not the small plate
 ORCH = ['A:', 'I:', 'L:', 'i:', 'H:', 'n:', 'U:', 'W:', 'Q:', 'Y:', 'J:', 'Z:', 'orch/']
+HALL_TOO = ['T:', 't:']   # in a song with an orchestra, the brass sits in the hall with it (round 19)
 SKIP = ['Neon Rain (80s synthwave)']   # the synth version has no studio MP3
 DI_PEAK_DB = -8   # the direct signal's loudest moment, about where a guitar with humbuckers sits
 SR = 48000
@@ -58,7 +60,7 @@ async def render_song(page, song):
     # leads split by side: a twin-lead song has a player on each side, and each goes through the amp on
     # its own (two notes into one high-gain amp would distort into each other)
     has_orch = await page.evaluate("(kinds) => window.__pad.m.state.slots.some((P) => P.tracks.some((t) => kinds.some((k) => t.id.startsWith(k))))", ORCH)
-    jobs = [('rest', DRIVE + CLEAN + (ORCH if has_orch else []), True, True, 0)] + ([('orch', ORCH, False, {'dry': True}, 0)] if has_orch else []) + [ ('rhy', ['D:'], False, True, 0), ('clean', CLEAN, False, True, 0),
+    jobs = [('rest', DRIVE + CLEAN + (ORCH + HALL_TOO if has_orch else []), True, True, 0)] + ([('orch', ORCH + HALL_TOO, False, {'dry': True}, 0)] if has_orch else []) + [ ('rhy', ['D:'], False, True, 0), ('clean', CLEAN, False, True, 0),
             ('leadL', ['R:'], False, True, -1), ('leadR', ['R:'], False, True, 1),
             ('rhyDI', ['D:'], False, {'guitarDI': True}, 0), ('cleanDI', CLEAN, False, {'guitarDI': True}, 0),
             ('leadLDI', ['R:'], False, {'guitarDI': True}, -1), ('leadRDI', ['R:'], False, {'guitarDI': True}, 1)]
@@ -155,7 +157,7 @@ def main():
                 if os.environ.get('RENDER_AMP'): rig['guitarAmp'] = os.environ['RENDER_AMP']   # try another amp for a listening test
                 drive, clean, cfx, *ld = AMPS.get(rig.get('guitarAmp'), AMPS['british']); ldcap = ld[0] if ld else drive
                 ldR, ldRfx = (ld[1], ld[2]) if len(ld) > 2 else (ldcap, None)   # the right-hand lead player, if different
-                n = min(len(v) for v in R.values()); mix = R['rest'][:n].copy(); used = []
+                n = min(len(v) for v in R.values()); mix = R['rest'][:n].copy() if 'rest' in R else np.zeros_like(next(iter(R.values()))[:n]); used = []
                 if 'orch' in R:
                     global HALL
                     if HALL is None: HALL = _hall()
