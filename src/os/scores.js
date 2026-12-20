@@ -124,9 +124,10 @@ function understudy() {
 function blackTie() {
   const twang = (s, o = {}) => M('N:', s, { vol: 0.85, pan: -0.15, verb: 0.3, ...o });
   const bass = (s, o = {}) => M('B:', s, { vol: 0.7, ...o });
-  const stab = (s, o = {}) => M('t:', s, { vol: 1.1, pan: 0.15, verb: 0.3, ...o });
-  // the theme on brass: T: plays an octave above as written, so '=B2+B3' is trombones on B3, trumpets on B4
-  const brass = (s, o = {}) => M('T:', s, { vol: 0.95, pan: 0.1, verb: 0.35, ...o });
+  const stab = (s, o = {}) => M('t:', s, { vol: 1.1, pan: 0.15, verb: 0.45, ...o });
+  // the theme on brass: T: plays an octave above as written, so '=B2+B3' is trombones on B3, trumpets on B4;
+  // the horns double the trombones in the theme (Sam, 20 Dec: the brass sounded artificial; a section blends)
+  const brass = (s, o = {}) => M('T:', s, { vol: 0.8, pan: 0.15, verb: 0.5, ...o });
   const horns = (s, o = {}) => M('H:', line(s), { vol: 0.6, pan: -0.3, verb: 0.45, ...o });
   const strings = (s, o = {}) => M('A:', s, { vol: 0.62, pan: -0.15, verb: 0.45, ...o });
   const spic = (s, o = {}) => M('i:', s, { vol: 0.7, pan: -0.35, verb: 0.3, ...o });
@@ -156,13 +157,13 @@ function blackTie() {
       low('E2:2 /:6 E2:2 /:6 C2:2 /:2 C2:2 /:2 B1:4 /:4'), timp('E2:2 .:1 E2:1 .:4 E2:2 .:6 C3:4 B2:4 /:4 B2:4', { vol: 0.85 }),
       D(KK, 'X..X....X...X...X...X...X.......', { vol: 1 }), D(CR, 'X.......X.......X.......X.......', { vol: 0.55 }), D(SN, '...X........X...............XXXX', { vol: 0.85 })),
     // the theme: trombones and trumpets in octaves, horns holding the chords, strings ticking on the line
-    P('Theme 1', '4/4 two bars', brass('=B2+B3:10 =E3+E4:2 =D#3+D#4:2 =E3+E4:2 =C3+C4:12 =B2+B3:2 =A2+A3:2'), horns('=E3+G3:16 =E3+G3:16'),
+    P('Theme 1', '4/4 two bars', brass('=B2+B3:10 =E3+E4:2 =D#3+D#4:2 =E3+E4:2 =C3+C4:12 =B2+B3:2 =A2+A3:2'), horns('B3:10 E4:2 D#4:2 E4:2 C4:12 B3:2 A3:2', { vol: 0.9 }), strings(LINE, { vol: 0.45 }),
       spic(`${rep('B3', 8)} ${rep('C4', 8)}`), low('E2:32'), bass(`${rep('E1', 4, 4)} ${rep('E1', 4, 4)}`), beat(true), timp('E2:4 .:12 E2:4 .:12')),
-    P('Theme 2', '4/4 two bars', brass('=C#3+C#4:10 =E3+E4:2 =D#3+D#4:2 =E3+E4:2 =C3+C4:8 =B2+B3:4 =G2+G3:4'), horns('=E3+A3:16 =E3+G3:16'),
+    P('Theme 2', '4/4 two bars', brass('=C#3+C#4:10 =E3+E4:2 =D#3+D#4:2 =E3+E4:2 =C3+C4:8 =B2+B3:4 =G2+G3:4'), horns('C#4:10 E4:2 D#4:2 E4:2 C4:8 B3:4 G3:4', { vol: 0.9 }), strings(LINE, { vol: 0.45 }),
       spic(`${rep('C#4', 8)} ${rep('C4', 8)}`), low('E2:32'), bass(`${rep('E1', 4, 4)} ${rep('E1', 4, 4)}`), beat(false), timp('E2:4 .:12 E2:4 .:12')),
-    P('Theme 3', '4/4 two bars', brass('=A2+A3:6 =C3+C4:2 =E3+E4:8 =D#3+D#4:6 =C3+C4:2 =B2+B3:8'), horns('=C3+A3:16 =B2+D#3+A3:16'), strings('Am:16 B7:16', { vol: 0.48 }),
+    P('Theme 3', '4/4 two bars', brass('=A2+A3:6 =C3+C4:2 =E3+E4:8 =D#3+D#4:6 =C3+C4:2 =B2+B3:8'), horns('A3:6 C4:2 E4:8 D#4:6 C4:2 B3:8', { vol: 0.9 }), strings('Am:16 B7:16', { vol: 0.48 }),
       spic(`${rep('A3', 8)} ${rep('B3', 8)}`), low('A2:16 B1:16'), bass(`${rep('A1', 4, 4)} ${rep('B1', 4, 4)}`), beat(false), timp('A2:4 .:12 B2:4 .:12')),
-    P('Theme 4', '4/4 two bars', brass('=G3+G4:6 =F#3+F#4:2 =E3+E4:4 =B2+B3:4 =C3+C4:4 =B2+B3:4 =A2+A3:4 =D#3+D#4:4'), horns('=E3+G3:16 =E3+G3:8 =D#3+F#3:8'),
+    P('Theme 4', '4/4 two bars', brass('=G3+G4:6 =F#3+F#4:2 =E3+E4:4 =B2+B3:4 =C3+C4:4 =B2+B3:4 =A2+A3:4 =D#3+D#4:4'), horns('G4:6 F#4:2 E4:4 B3:4 C4:4 B3:4 A3:4 D#4:4', { vol: 0.9 }),
       strings('Em:16 C:8 B7:8', { vol: 0.5 }), spic(`${rep('G3', 8)} ${rep('C4', 4)} ${rep('B3', 4)}`), low('E2:16 C2:8 B1:8'),
       bass(`${rep('E1', 4, 4)} ${rep('C2', 2, 4)} ${rep('B1', 2, 4)}`), beat(false), timp('E2:4 .:12 C3:4 .:4 B2:2 B2:2 B2:2 B2:2'),
       D(SN, '........................x.x.xxXX', { vol: 0.7 })),
@@ -347,7 +348,7 @@ function aurelia() {
 
 // the rig for each piece (the orchestral ones have no guitar or bass guitar, so theirs is only a default)
 export const SCORE_RIGS = {
-  'Applause for the Understudy': { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' },
+  'Applause for the Understudy': { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'fob', guitarTuning: 'standard' },
   'Black Tie, Cold Steel': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'spy', guitarTuning: 'standard' },
   'Duel on the Bridge of Sparks': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' },
   'The Last Light of Aurelia': { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' },

@@ -399,3 +399,9 @@ tune, riff and chord pattern is new (`src/os/scores.js`); the style comes from i
 - **Weakest:** no choir (no free recordings found), so "operatic" rests on the oboe and violins; the
   orchestra has one strength of recording per note, so loud and soft differ by level, not tone; the
   16-pattern limit keeps the cues short (1:40 to 2:05).
+- **Sam's first listen (20 Dec):** Applause "pretty good, but a bit too clean and bright to be Fall Out Boy":
+  new amp choice `fob` (Marshall JVM OD2, more gain, low mids up, top rolled off; render_nam DRIVE_FX, mixer
+  `hgDark`); share of the mix above 3 kHz fell from 20% to 14%. Black Tie "very much like a Bond song" in
+  the writing, but brass and winds artificial and the guitar too twangy, its echo sitar-like: `spy` now has
+  no echo, a rounder tone with the top cut; the horns double the trombones in the theme (a section, not
+  one bright line), brass quieter with more room. Both re-rendered (v2), unheard.

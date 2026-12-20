@@ -39,8 +39,12 @@ AMPS = {
                'highshelf=f=7000:g=5,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=150:makeup=1.5'),
   'blues': (B6262, JVM_CL, None, B6262, JVM_OD2, 'lowshelf=f=160:g=2,lowpass=f=3500'),   # two lead players: left 6262 crunch, right a rounder Marshall (neck pickup)
   'twinlead': ((OD808, B6262_LD), JVM_CL, None, JVM_OD2),
-  'spy': (B6262, JVM_CL, 'highpass=f=90,equalizer=f=900:t=q:w=0.9:g=3,highshelf=f=3500:g=2,aecho=0.8:0.7:120:0.25'),   # spy-film twang: bright clean with a slapback (20 Dec)          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
+  'fob': (JVM_OD2, JVM_CL, None, JVM_OD2),                          # pop-punk, thick and dark (Sam, 20 Dec: Applause too clean and bright)
+  # spy-film guitar: Sam (20 Dec) found the first try too twangy, its slapback echo sitar-like; now no echo, rounder, top rolled off
+  'spy': (B6262, JVM_CL, 'highpass=f=80,lowshelf=f=200:g=2,equalizer=f=700:t=q:w=1:g=2,equalizer=f=2800:t=q:w=1:g=-4,lowpass=f=4500'),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
 }
+# tone after the drive amp, for rhythm and lead, by guitarAmp: fob is darker and thicker, the top rolled off, the low mids up
+DRIVE_FX = {'fob': 'equalizer=f=250:t=q:w=1:g=3,equalizer=f=700:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1:g=-4,lowpass=f=5200,lowpass=f=6500'}
 DRIVE, CLEAN = ['D:', 'R:'], ['G:', 'g:', 'N:', 'C:']
 SKIP = ['Neon Rain (80s synthwave)']   # the synth version has no studio MP3
 DI_PEAK_DB = -8   # the direct signal's loudest moment, about where a guitar with humbuckers sits
@@ -130,11 +134,11 @@ def main():
                 ldR, ldRfx = (ld[1], ld[2]) if len(ld) > 2 else (ldcap, None)   # the right-hand lead player, if different
                 n = min(len(v) for v in R.values()); mix = R['rest'][:n].copy(); used = []
                 if 'rhy' in R and rms(R['rhy']) > 1e-4:
-                    g = amp(drive, R['rhyDI'][:n])[:n]; g *= rms(R['rhy'][:n]) / rms(g); mix += room(g, 0.12); used.append('rhythm: ' + str(drive))
+                    g = fx(amp(drive, R['rhyDI'][:n])[:n], DRIVE_FX.get(rig.get('guitarAmp'))); g *= rms(R['rhy'][:n]) / rms(g); mix += room(g, 0.12); used.append('rhythm: ' + str(drive))
                 for side in ('leadL', 'leadR'):
                     if side in R and rms(R[side]) > 1e-4:
                         cap = ldR if side == 'leadR' else ldcap
-                        mix += lead_through(cap, R[side + 'DI'][:n], R[side][:n], ldRfx if side == 'leadR' else None); used.append(side + ': ' + str(cap))
+                        mix += lead_through(cap, R[side + 'DI'][:n], R[side][:n], ldRfx if side == 'leadR' else DRIVE_FX.get(rig.get('guitarAmp'))); used.append(side + ': ' + str(cap))
                 if 'clean' in R and rms(R['clean']) > 1e-4:
                     # clean amps barely distort, so the clean parts share one amp, each side on its own
                     g = fx(amp(clean, R['cleanDI'][:n])[:n], cfx); g *= rms(R['clean'][:n]) / rms(g); mix += room(g, 0.3); used.append('clean: ' + str(clean))

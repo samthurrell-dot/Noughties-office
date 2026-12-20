@@ -298,7 +298,7 @@ function fixSlot(p) {
 export const RIG_CHOICES = {
   bassStyle: { finger: 'Fingers', pick: 'Pick', muted: 'Muted', growl: 'Growl (driven)', upright: 'Upright (double bass)' },
   bassTuning: { standard: 'Standard (E A D G)', dropD: 'Drop D', five: 'Five-string (low B)' },
-  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)', acoustic: 'Acoustic style', blues: 'Blues, two lead players', twinlead: 'Twin-lead metal', spy: 'Spy twang (clean, bright, echo)' },
+  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)', acoustic: 'Acoustic style', blues: 'Blues, two lead players', twinlead: 'Twin-lead metal', spy: 'Spy guitar (clean, round)', fob: 'Pop-punk (thick, dark drive)' },
   guitarTuning: { standard: 'Standard (E)', dropD: 'Drop D', dropC: 'Drop C' },
 };
 const RIG_DEFAULT = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' };
