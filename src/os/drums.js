@@ -95,34 +95,41 @@ const PRIV_OF = { flute: ['flute', 1, 0], oboe: ['oboe', 1, 0], clar: ['clarinet
   cello: ['cello', 0.75, 0.6], celloS: ['cello', 0.75, 0.6], cbass: ['bass', 0.7, 0.5] };   // [recording, its level, level kept on the VSCO section]
 const PRIV_GAIN = { flute: 1.9, oboe: 1.55, clarinet: 1.7, horn: 1.65, cello: 1.3, bass: 1.65 };   // each loud recording matched to the VSCO level (measured 20 Dec)
 const TIER_GAIN = { f: 1, m: 2.2, p: 3 };   // the step's own level already sets how loud: the softer recordings bring their tone, not a second drop
-let PRIV = null;
+let PRIV = null, PRIV_TUNE = {}, ORCH_TUNE = {};
+// how far each VSCO recording is out of tune, in cents (measured by tools/studio/orch_tune.py), put right as it plays
+const orchTuneReady = fetch('sounds/orch/tune.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((t) => (ORCH_TUNE = t));
 const privReady = fetch('sounds/private/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((ix) => {
   if (!ix) return null;
   PRIV = {};
+  PRIV_TUNE = ix._tune || {};
   for (const [inst, keys] of Object.entries(ix)) {
+    if (inst.startsWith('_')) continue;
     const by = (PRIV[inst] = new Map());
     for (const k of keys) { const [m, t, l] = k.split('-'); const e = by.get(+m) || by.set(+m, {}).get(+m); (e[t] ||= []).push(l); }
   }
   return PRIV;
 });
 const LENS = 'abcdef';
-// the Philharmonia file for MIDI m played at strength tier ('p', 'm', 'f') for len seconds (null: short), or null
+// the Philharmonia file for MIDI m played at strength tier ('p', 'm', 'f') for len seconds (null: short), or null.
+// A held note (len Infinity) plays the held version ('z', made by phil_sustain.py): the player's own start and
+// a steady tone for as long as it needs, never a short note fading away (Sam: the oboe sounded plucked)
 function privFile(inst, m, tier, len) {
   const by = PRIV?.[inst]; if (!by) return null;
   let best = null;
   for (const mm of by.keys()) if (Math.abs(mm - m) <= 2 && (best == null || Math.abs(mm - m) < Math.abs(best - m))) best = mm;
   if (best == null) return null;
   const e = by.get(best), t = e[tier] ? tier : e.m ? 'm' : Object.keys(e)[0], ls = e[t];
+  if (len === Infinity && ls.includes('z')) return { url: `sounds/private/${inst}/${best}-${t}-z.mp3`, m: best, tune: PRIV_TUNE[`${inst}/${best}-${t}-z`] || 0 };
   const want = len == null || len < 0.35 ? 0 : len < 0.75 ? 1 : len < 1.25 ? 2 : len < 2 ? 3 : 4;
   const l = ls.filter((x) => LENS.indexOf(x) >= want).sort()[0] || ls.slice().sort().pop();
-  return { url: `sounds/private/${inst}/${best}-${t}-${l}.mp3`, m: best };
+  return { url: `sounds/private/${inst}/${best}-${t}-${l}.mp3`, m: best, tune: PRIV_TUNE[`${inst}/${best}-${t}-${l}`] || 0 };
 }
 function privUrls(id, pitch = 0) {
   const kind = id.slice(0, 2); if (!PRIV || !ORCH.includes(kind) || id.endsWith('stop')) return [];
   const semis = Math.pow(2, pitch / 12), out = new Set();
   for (const f of id.slice(2).split(',')) for (const len of [1, 0.1]) for (const [inst, mm] of orchPick(kind, midiOf(+f * semis), len)) {
     const pv = PRIV_OF[inst]; if (!pv) continue;
-    for (const tier of 'pmf') for (const l of [null, 0.5, 1, 1.5, 3]) { const x = privFile(pv[0], Math.round(mm), tier, l); if (x) out.add(x.url); }
+    for (const tier of 'pmf') for (const l of [null, 0.5, 1, 1.5, 3, Infinity]) { const x = privFile(pv[0], Math.round(mm), tier, l); if (x) out.add(x.url); }
   }
   return [...out];
 }
@@ -476,12 +483,12 @@ function orch(S, kind, fs, o, base) {
       const key = 'orch/' + inst, smp = nearest(key, m), url = `sounds/${key}/${smp.n}.mp3`;
       st.n = (st.n * 1103515245 + 12345) % 2147483648; const jit = (st.n / 2147483648) * (kind === 'Z:' ? 0.004 : 0.014);
       const fadeIn = !held ? 0 : slur ? 0.06 : len > 1.2 && kind !== 'Z:' ? Math.min(0.35, a + len * 0.12) : a;
-      const opts = { ...base, trim: true, rate: Math.pow(2, (m - smp.m) / 12), delay: i * 0.008 + jit, detune: fs.length > 1 ? (i - 1) * 3 : 0, a: fadeIn, r, skip: slur ? 0.09 : 0,
+      const opts = { ...base, trim: true, rate: Math.pow(2, (m - smp.m) / 12), delay: i * 0.008 + jit, detune: (fs.length > 1 ? (i - 1) * 3 : 0) - (S._tuned ? ORCH_TUNE[url] || 0 : 0), a: fadeIn, r, skip: slur ? 0.09 : 0,
         dur: kind === 'Z:' ? (roll ? len : null) : held ? len : null, gain: g0 * lv * g * (fs.length > 2 ? 0.8 : 1) * (inst !== inst0 ? 1.25 : 1) };
       const tier = soft || g0 < 0.5 ? 'p' : g0 < 0.8 ? 'm' : 'f';
-      const pv = S._priv && PRIV_OF[inst0], pf = pv && privFile(pv[0], Math.round(m), tier, held ? len : kind === 'n:' || kind === 'i:' ? 0.1 : 1);
+      const pv = S._priv && PRIV_OF[inst0], pf = pv && privFile(pv[0], Math.round(m), tier, held ? Infinity : kind === 'n:' || kind === 'i:' ? 0.1 : 1);
       if (pf) {   // the Philharmonia player, and the VSCO section kept under it (none for the winds)
-        const po = { ...opts, rate: Math.pow(2, (m - pf.m) / 12), gain: g0 * lv * g * pv[1] * PRIV_GAIN[pv[0]] * TIER_GAIN[pf.url.split('-').at(-2)] * (fs.length > 2 ? 0.8 : 1) };
+        const po = { ...opts, rate: Math.pow(2, (m - pf.m) / 12), detune: (fs.length > 1 ? (i - 1) * 3 : 0) - pf.tune, gain: g0 * lv * g * pv[1] * PRIV_GAIN[pv[0]] * TIER_GAIN[pf.url.split('-').at(-2)] * (fs.length > 2 ? 0.8 : 1) };
         const bd = S.buffer?.(pf.url)?.duration ?? 9;
         if (held && bd < len + 0.15) {   // recording shorter than the note: it fades out as the VSCO section swells in under it
           po.dur = Math.max(0.2, bd - 0.25); po.r = 0.35;
@@ -779,6 +786,7 @@ export function createDrumMachine(S, { keep = true } = {}) {
       for (const s of bars) for (const t of state.slots[s].tracks) { kinds.add(t.id.slice(0, 2)); for (const u of urlsFor(t.id, t.pitch)) urls.add(u); }
       for (const x of mixedIds(mix, [...new Set(bars)].map((s) => state.slots[s]))) { kinds.add(x.id.slice(0, 2)); for (const u of urlsFor(x.id, x.pitch)) urls.add(u); }
       if (kinds.has('t:')) kinds.add('T:');
+      if (studio) { await orchTuneReady; R._tuned = true; }   // studio pass only: the Live sound stays as it was
       if (studio && (await privReady)) { R._priv = true; for (const s of bars) for (const t of state.slots[s].tracks) for (const u of privUrls(t.id, t.pitch)) urls.add(u); for (const x of mixedIds(mix, [...new Set(bars)].map((s) => state.slots[s]))) for (const u of privUrls(x.id, x.pitch)) urls.add(u); }
       if (studio) { R.studio = await createStudio(R, { rig: state.rig, ...(typeof studio === 'object' ? studio : {}) }); for (const u of R.studio.urls(kinds)) urls.add(u); R.studio.prepare(state.slots.flatMap((p) => p.tracks.map((t) => (mix ? mixed(t, mix, sided, false)?.id : null) || t.id))); }
       // tried twice: a busy server can refuse one of a burst of requests, and a file without it is a file missing a sound

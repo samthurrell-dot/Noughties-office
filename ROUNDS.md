@@ -436,3 +436,16 @@ obviously improves quality; the Bond guitar is still a bit twangy.
   player. Notes longer than a recording hand over to the VSCO section as it fades. Without the folder (the
   public page, anyone else's copy) nothing changes; the Live sound never uses them. Pitch of the files checked
   (horn A2 = 110 Hz). Before/after clips per instrument. Unheard.
+
+## Round 20: held notes and tuning for winds and brass (20 Dec 2026)
+Sam on the Philharmonia versions: some instruments sound real, the strings especially, but together they still
+sound artificial, and the oboe sounds plucked, "like a string being plucked".
+- **Plucked oboe**: the Philharmonia's longest oboe notes last about 1.5 s, so a long note was a short note
+  fading away. `tools/studio/phil_sustain.py` makes a held version of every note and strength (8 s: the
+  player's own start, the steady middle repeated with joins lined up on the waveform, the player's own end).
+  Held notes now always use it; short stabs keep the short recordings.
+- **Out of tune together**: measured every recording (`tools/studio/tuning.py`). Philharmonia horns were about
+  15 cents sharp, trombones 13 sharp, clarinet 6 flat; some VSCO notes and studio trumpets 5-17 cents out. The
+  studio pass now puts each recording back in tune as it plays (`sounds/orch/tune.json`,
+  `sounds/studio/tune.json`, made by `tools/studio/orch_tune.py`; Philharmonia in its private index). Live sound unchanged.
+- Clips and re-renders in project files `style-pieces-20dec/philharmonia/v2/`. Unheard.

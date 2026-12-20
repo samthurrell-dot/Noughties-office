@@ -66,6 +66,9 @@ export async function createStudio(S, options = {}, seed = 7) {
   // Philharmonia trombone (round 19): PRIVATE renders only, from sounds/private/ when it is there (see drums.js);
   // its layers are strength + length, such as 'fe' (loud, long) or 'ma' (medium, a quarter second)
   const pidx = await fetch('sounds/private/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  // how far each brass recording is out of tune, in cents (made as tools/studio/orch_tune.py does), put right as it plays
+  const TUNE = { ...(await fetch(BASE + 'tune.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))) };
+  for (const [k, c] of Object.entries(pidx?._tune || {})) if (k.startsWith('trombone/')) TUNE[`${BASE}../private/${k}.mp3`] = c;
   if (pidx?.trombone) {
     const L = (lib['../private/trombone'] = { notes: new Map(), rel: new Map(), noise: {} });
     for (const k of pidx.trombone) { const [a, b, c] = k.split('-'); if (!L.notes.has(+a)) L.notes.set(+a, {}); (L.notes.get(+a)[b + c] ||= []).push(k); }
@@ -396,10 +399,10 @@ export async function createStudio(S, options = {}, seed = 7) {
         const p = part(`brass|${o.vol}|${pan}|${o.verb}`, () => horn(o.vol, pan, o.verb, 'brass'));
         // the first trombone player is the Philharmonia's when those recordings are here (private renders only)
         const ph = k === 0 && inst === 'trombone' && lib['../private/trombone'] && m >= 40;
-        const tier = quiet ? 'p' : lvl > 0.9 ? 'f' : 'm', lens = long ? ['e', 'f', 'd', 'c'] : ['a', 'b', 'c'];
+        const tier = quiet ? 'p' : lvl > 0.9 ? 'f' : 'm', lens = long ? ['z', 'e', 'f', 'd', 'c'] : ['a', 'b', 'c'];
         const smp = ph ? pick('../private/trombone', m, [tier, ...'fmp'.replace(tier, '')].flatMap((t) => lens.map((l) => t + l)))
           : pick(inst, m, long ? ['sus', 'v3', 'v4'] : quiet ? ['v1', 'v2'] : lvl > 0.9 ? ['v3', 'v4', 'v2'] : ['v2', 'v1', 'v3']); if (!smp) continue;
-        note(p.input, smp, at + jit(k ? 14 : 6), { dur: long ? len - 0.03 : 0.35, rel: long ? 0.22 : 0.12, a: long ? (quiet ? 0.12 : 0.03) : 0, det: (k ? 7 : -4) + cents(4), swell: long,
+        note(p.input, smp, at + jit(k ? 14 : 6), { dur: long ? len - 0.03 : 0.35, rel: long ? 0.22 : 0.12, a: long ? (quiet ? 0.12 : 0.03) : 0, det: (k ? 7 : -4) + cents(4) - (TUNE[smp.url] || 0), swell: long,
           vib: long && k === 0 && len > 0.9 && !ph ? [9, 5, Math.min(0.5, len * 0.4), true] : null, g: (inst === 'trombone' ? 0.85 : 0.75) * 0.62 * (quiet && long ? 0.8 : 1) * (ph ? PH_TROMBONE * { f: 1, m: 2.2, p: 3 }[smp.url.split('-').at(-2)[0]] : 1) });
       }
     });
