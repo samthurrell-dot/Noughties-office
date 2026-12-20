@@ -224,6 +224,7 @@
   .lvst button { border: 0; background: var(--raise); color: var(--soft); padding: 8px 11px; font: 600 12.5px system-ui, sans-serif; cursor: pointer; min-height: 36px; }
   .lvst button.on { background: var(--accent); color: #1c1a17; }
   footer { color: var(--soft); font-size: 12.5px; margin: 26px 0 10px; line-height: 1.5; }
+  footer .credits { margin: 8px 0; } footer .credits summary { cursor: pointer; } footer .credits ul { margin: 6px 0 6px 18px; padding: 0; } footer .credits li { margin: 3px 0; }
   @media (hover: hover) { .tname:hover { background: #3e3a47; } .sec:hover { background: #423e4b; } .tx:hover { color: #fff; background: #4a2c2c; } }
   @media (max-width: 560px) {
     h1 { font-size: 21px; }
@@ -268,8 +269,19 @@
   <div id="pad"></div>
   </section>
 
-  <footer>Songs written for the drum pad, December 2026. Drums: AVL Drumkits (Glen MacArthur, CC-BY-SA 3.0); LinnDrum and CR-78 samples (public domain); bass, guitar, piano, strings,
-    brass and sax from tonejs-instruments (CC-BY 3.0); plate reverb by Greg Hopkins. Organ, electric piano and synths are made in code. Full credits in <a href="sounds/CREDITS.md">sounds/CREDITS.md</a>.
+  <footer>Songs written for the drum pad, December 2026.
+    <details class="credits"><summary><b>Credits, sources and licences</b>: thank you to the people who recorded these instruments and gave them away</summary>
+    <ul>
+      <li><a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2 Community Edition</a> and the <a href="https://github.com/sgossner/VCSL">Versilian Community Sample Library</a> by Versilian Studios (Sam Gossner), CC0: the orchestra, studio trumpets and trombones, Steinway piano, harp, tenor sax.</li>
+      <li><a href="https://theremin.music.uiowa.edu/MIS.html">University of Iowa Musical Instrument Samples</a>, Electronic Music Studios, free to use without restriction: studio brass, winds, solo strings, cello and bass.</li>
+      <li><a href="https://www.karoryfer.com">Karoryfer Samples</a> (D. Smolken): <a href="https://github.com/sfzinstruments/karoryfer.emilyguitar">Emilyguitar</a>, <a href="https://github.com/sfzinstruments/karoryfer.growlybass">Growlybass</a>, <a href="https://github.com/sfzinstruments/karoryfer.weresax">Weresax</a> (CC0) and <a href="https://github.com/sfzinstruments/karoryfer.meatbass">Meatbass</a>: studio guitar, bass, upright bass, alto sax.</li>
+      <li><a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a> by Nicholaus P. Brosowsky, CC-BY 3.0: the Live sound's bass, guitar, piano, strings, trumpet and sax.</li>
+      <li><a href="http://www.bandshed.net/avldrumkits/">AVL Drumkits</a> by Glen MacArthur, CC-BY-SA 3.0: the real drum kit. LinnDrum and CR-78 samples (public domain) and the EMT 140 plate by Greg Hopkins (CC-BY), via <a href="https://github.com/oramics/sampled">oramics/sampled</a>.</li>
+      <li>Amp captures by Phillipe P (<a href="https://github.com/pelennor2170/NAM_models">NAM_models</a>, GPL v3), played with <a href="https://github.com/sdatkinson/neural-amp-modeler">Neural Amp Modeler</a> by Steven Atkinson (MIT): every studio guitar tone.</li>
+      <li>Private renders only, never on this page: <a href="https://philharmonia.co.uk/">Philharmonia Orchestra</a> sound samples, free for music but not to be shared as they are, so they are not in this repo.</li>
+      <li>Organ, electric piano, synths, the guitar cabinet and the concert hall are made in code here.</li>
+    </ul>
+    Everything, with licences and what was changed: <a href="CREDITS.md">CREDITS.md</a> and <a href="sounds/CREDITS.md">sounds/CREDITS.md</a>. Please visit, use, support and credit these projects.</details>
     For programs and AI models: the page answers to <code>window.drumpad</code> commands, to build and play songs without clicking (<a href="docs/drumpad-for-models.md">guide</a>).</footer>
 </main>
 

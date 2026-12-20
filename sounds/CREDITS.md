@@ -66,3 +66,10 @@ University of Iowa Electronic Music Studios, Musical Instrument Samples (theremi
 trumpet, tenor trombone, horn, tuba, flute, oboe, B-flat clarinet, violin, viola, cello and double bass, bowed
 and sustained, at pp, mf and ff. The studios state the recordings may be downloaded and used for any projects
 without restriction. Cut into single notes, every other semitone, by tools/studio/prep_iowa.py.
+
+## Not in this repo: Philharmonia Orchestra sound samples (round 19, 20 Dec 2026)
+Used only on a private copy for the studio MP3s made for Sam, never on the public page. Their terms allow them in
+music but not shared as they are. Source: philharmonia.co.uk, via github.com/skratchdot/philharmonia-samples.
+Prepared by tools/studio/prep_phil.py and phil_sustain.py into sounds/private/ (ignored by git).
+
+Amp captures (tools/studio/nam/): see tools/studio/nam/README.md. Full list of every source: ../CREDITS.md.
