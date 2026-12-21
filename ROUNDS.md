@@ -374,3 +374,83 @@ version play in the pad; make live playing and song building more intuitive; let
   Bar 2 (or the half nearest its middle beat); mute, solo and remove are in the row's menu, so steps fill
   the width. Desktop and the room's panel unchanged. Checked: bar 2 edits land on steps 17-32; no errors.
 
+
+## Round 18: four style pieces and an orchestra (20 Dec 2026)
+Sam asked for an instrumental in the style of Fall Out Boy that would fit on Folie à Deux, a Bond-style
+action theme, and two John Williams-style cues: a fight scene and an operatic, emotional track. Every
+tune, riff and chord pattern is new (`src/os/scores.js`); the style comes from instruments and habits.
+- **Added an orchestra** (`sounds/orch/`, CC0 recordings from VSCO 2 CE and VCSL, made by
+  `tools/studio/prep_orch.py`, 10 MB): new kinds `A:` strings, `I:` violins, `L:` cellos and basses,
+  `i:` short strings, `H:` horns, `n:` horn stabs, `U:` tuba, `W:` flute, `Q:` oboe, `Y:` clarinet, `J:` harp,
+  `Z:` timpani (long notes roll), drums `orch/bassdrum`, `cymbals`, `swell`, `snare`, `roll`, `gong`.
+  They play the same in Live and Studio, are in the mixer, the MIDI export and a new pad kit "Orchestra".
+  Levels were measured per kind and set to sit together. `t:` is brass that is always short.
+- **Added a stop mark**: `/` in a line ends the held note before it (a rest only lets it ring). It is a
+  silent `<kind>:stop` track, so it works for every held sound, old songs unchanged.
+- **The pieces**: *Applause for the Understudy* (pop-punk, 160 bpm, A major: glam stomp riff with brass
+  stabs, palm-muted verses, big chorus with piano, piano-and-strings bridge, stop-start, F-G lift);
+  *Black Tie, Cold Steel* (spy action, 138 bpm, E minor: twangy low guitar riff, strings creeping
+  E-C-C#-C, brass theme in octaves, chase, minor chord with major 7th and 9th to end; new amp choice
+  `spy`); *Duel on the Bridge of Sparks* (fight cue, 144 bpm, D minor: galloping low strings, racing
+  spiccato, horn fanfare, tutti hits, woodwind breath, climb into the theme); *The Last Light of Aurelia*
+  (66 bpm, G minor to G major: harp, oboe aria, swelling strings and horns, A flat major turn, brass peak).
+- **Checked**: every song renders in the page with no errors or missing files; group levels measured
+  (the tune 3-6 dB over its backing). Studio MP3s in `share/songs/studio/`. All unheard by Sam.
+- **Weakest:** no choir (no free recordings found), so "operatic" rests on the oboe and violins; the
+  orchestra has one strength of recording per note, so loud and soft differ by level, not tone; the
+  16-pattern limit keeps the cues short (1:40 to 2:05).
+- **Sam's first listen (20 Dec):** Applause "pretty good, but a bit too clean and bright to be Fall Out Boy":
+  new amp choice `fob` (Marshall JVM OD2, more gain, low mids up, top rolled off; render_nam DRIVE_FX, mixer
+  `hgDark`); share of the mix above 3 kHz fell from 20% to 14%. Black Tie "very much like a Bond song" in
+  the writing, but brass and winds artificial and the guitar too twangy, its echo sitar-like: `spy` now has
+  no echo, a rounder tone with the top cut; the horns double the trombones in the theme (a section, not
+  one bright line), brass quieter with more room. Both re-rendered (v2), unheard.
+- **Sam (20 Dec) on the two John Williams pieces:** the writing fits, but the sound "reminds me of RuneScape
+  music"; also wants the same for Black Tie and built into the engine. Changed in `drums.js` `orch()` for every
+  song: soft players' recordings for quiet notes (VSCO soft layers, `orch/*P`, +6 MB); a held line's joined
+  note is slurred (starts past its attack, fades in; `sound.js` sample `skip`); each note a few ms off the
+  beat; long notes swell in. `render_nam.py` renders the orchestra dry and puts it in a generated concert
+  hall (early reflections, ~2.3 s tail darkening as it dies) instead of the plate. Re-rendered, unheard.
+  Sam wants brass, winds and piano polished as carefully as the guitar was: next round.
+
+## Round 19: better recordings and polish for piano, brass and the spy guitar (20 Dec 2026)
+Sam: the orchestra changes "definitely improved things"; go ahead with new recordings and anything that
+obviously improves quality; the Bond guitar is still a bit twangy.
+- **Looked for better free recordings** reachable here (CC0/CC-BY, on GitHub): the clear win is VCSL's
+  Steinway B concert grand (CC0, three strengths). No better free brass, winds or strings than VSCO 2 CE
+  turned up (Sonatina is CC Sampling Plus, outside Sam's licence rule; the good free trumpets are on hosts
+  this workspace cannot reach). Karoryfer's War Tuba (CC0) is a candidate for later.
+- **Piano** (studio pass only; the Live sound keeps its piano): `K:` now plays the Steinway, the step's
+  strength and track level choosing soft, medium or hard recordings, chord notes a few ms apart.
+- **Brass** (studio): every note is two players on different takes, a few cents and ms apart and spread a
+  little left and right; held notes swell, the first player adds a slow late vibrato; quiet parts use the
+  soft recordings. In songs with an orchestra the brass goes in the concert hall with it.
+- **Spy guitar** (`spy`): a neck-pickup sound with the tone down: fuller lows, 2-5 kHz cut hard, a gentle
+  compressor taking the edge off the pick.
+- **Checked**: before/after solo clips of piano and brass; all four style pieces re-rendered; no page errors. Unheard.
+- **Philharmonia recordings, private renders only** (Sam's OK, 20 Dec). The Philharmonia Orchestra's free
+  samples may be used in music but not shared as they are, so they never go in this public repo:
+  `tools/studio/prep_phil.py` builds them into `sounds/private/` (ignored by git; a prepared copy is kept in
+  Sam's project files, `private-samples/`). When that folder is there, the studio pass plays flute, oboe and
+  clarinet on them, a solo horn and a solo cello over the VSCO sections, double basses, and the first trombone
+  player. Notes longer than a recording hand over to the VSCO section as it fades. Without the folder (the
+  public page, anyone else's copy) nothing changes; the Live sound never uses them. Pitch of the files checked
+  (horn A2 = 110 Hz). Before/after clips per instrument. Unheard.
+
+## Round 20: held notes and tuning for winds and brass (20 Dec 2026)
+Sam on the Philharmonia versions: some instruments sound real, the strings especially, but together they still
+sound artificial, and the oboe sounds plucked, "like a string being plucked".
+- **Plucked oboe**: the Philharmonia's longest oboe notes last about 1.5 s, so a long note was a short note
+  fading away. `tools/studio/phil_sustain.py` makes a held version of every note and strength (8 s: the
+  player's own start, the steady middle repeated with joins lined up on the waveform, the player's own end).
+  Held notes now always use it; short stabs keep the short recordings.
+- **Out of tune together**: measured every recording (`tools/studio/tuning.py`). Philharmonia horns were about
+  15 cents sharp, trombones 13 sharp, clarinet 6 flat; some VSCO notes and studio trumpets 5-17 cents out. The
+  studio pass now puts each recording back in tune as it plays (`sounds/orch/tune.json`,
+  `sounds/studio/tune.json`, made by `tools/studio/orch_tune.py`; Philharmonia in its private index). Live sound unchanged.
+- Clips and re-renders in project files `style-pieces-20dec/philharmonia/v2/`. Unheard.
+- **Iowa recordings** (`sounds/iowa/`, in this repo; free without restriction): Sam fetched them on his PC.
+  `tools/studio/prep_iowa.py` cuts each run of notes into single notes, names each by its measured pitch and
+  drops any note two pitch checks disagree on (109 of 680). Studio pass only: held notes play Iowa's real long
+  notes first (Philharmonia's for short notes when that private folder is there); first trumpet player is the
+  Iowa trumpet; a solo violin leads the violin section's lines; Iowa tuba under the VSCO tuba. Unheard.

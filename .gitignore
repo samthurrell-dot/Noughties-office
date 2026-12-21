@@ -1,1 +1,4 @@
 __pycache__/
+
+# Philharmonia recordings: private renders only, never in the public repo (their terms)
+sounds/private/

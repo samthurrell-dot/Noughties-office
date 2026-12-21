@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 19 Dec 2026
+Last updated: 20 Dec 2026
 
 ## Done
 - [x] **Round 14, NOT yet the main room**: it is on branch `wip/light2`, with a copy in `next/` on `main` for Sam to
@@ -46,6 +46,19 @@ Last updated: 19 Dec 2026
 - [x] Round 16: `drumpad.html` in tabs (Songs, Mix, Play live, Build), Live / Studio switch on the player,
   pads with the song's own sounds and Record, and `window.drumpad` commands for AI models
   (`docs/drumpad-for-models.md`). Unheard by Sam.
+
+- [x] Round 20 (20 Dec): held notes and tuning for every recording; Iowa recordings (`sounds/iowa/`, public) for
+  trumpet, trombone, horn, tuba, winds, solo violin/viola, cello, bass in the studio pass. Public studio MP3s in
+  `share/songs/studio/` not yet re-rendered with them. Unheard by Sam. PR 11.
+- [x] Round 19 (20 Dec): studio piano is VCSL's Steinway B (3 strengths), studio brass plays as a two-player section,
+  spy guitar darker, brass in the hall with the orchestra. Other songs' studio MP3s not yet re-rendered with the new
+  piano/brass. Unheard by Sam. Same branch, PR 11.
+  Then Philharmonia recordings for PRIVATE renders only (`sounds/private/`, never committed; rebuild with
+  `tools/studio/prep_phil.py` from github.com/skratchdot/philharmonia-samples, or unpack Sam's project-files copy).
+- [x] Round 18 (20 Dec): an orchestra on the drum pad (`sounds/orch/`, new kinds, `/` stop mark) and four style
+  pieces in `src/os/scores.js`: Applause for the Understudy (Fall Out Boy style), Black Tie, Cold Steel (Bond
+  style), Duel on the Bridge of Sparks and The Last Light of Aurelia (John Williams style). Studio MP3s in
+  `share/songs/studio/`. Unheard by Sam. Branch `claude/project-thread-yuage0`. See ROUNDS.md.
 
 ## In progress
 - Round 14, twin-lead metal package (branch `claude/project-thread-ffq22r`): song "Harbour of Ashes"
