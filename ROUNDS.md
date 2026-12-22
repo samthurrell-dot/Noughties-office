@@ -395,3 +395,7 @@ Changed: form longer (about 3:34: two-bar sections doubled, sweeps repeated, lon
 (straight beat, eighth-note chugs) opens each verse; the gallop comes in halfway. Hook 1 now straight, gallop
 saved for Hook 2. render_long.py now saves stems and mix_styles.py makes six album-style mixes
 (docs/mix-styles.md). Unheard.
+Round 17b (22 Dec): Sam's CD rips measured (tools/studio/measure.py, averages in album_targets.json). Five
+album mixes now matched to them (mix_styles.match: mid tone and side width per band, up to 6 dB; limiter to the
+album loudness); Sounding the Seventh Trumpet mix added. Gaps found: too harsh at 2-4 kHz, scooped at 1-2 kHz,
+too much sub, narrow low mids, not loud enough. Unheard.

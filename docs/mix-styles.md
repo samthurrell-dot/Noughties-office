@@ -1,7 +1,9 @@
 # Harbour of Ashes: a mix in the style of each main Avenged Sevenfold album
 
-Made 22 Dec 2026 for Sam. These mixes are based on album credits, interviews and general metal mixing
-advice. I haven't measured the actual records, and nobody has heard these mixes yet. The settings are in
+Made 22 Dec 2026 for Sam. The first versions were based on album credits, interviews and general metal
+mixing advice. Later the same day Sam uploaded CD rips, so five mixes are now matched to measurements of the
+real songs (see "Measured from the records" below). Hail to the King and The Stage are still guesses, because
+there were no rips of those albums. Nobody has heard any of these mixes yet. The settings are in
 `tools/studio/mix_styles.py`, and the separate tracks (stems) come from `tools/studio/render_long.py`.
 
 ## How to read the settings
@@ -34,7 +36,51 @@ advice. I haven't measured the actual records, and nobody has heard these mixes 
 
 The plain mix (v5) uses only the shared settings, at -11 LUFS.
 
+## Measured from the records (22 Dec, Sam's CD rips)
+Measured with `tools/studio/measure.py`. Tone is the share of energy in each band, taken from the loudest half
+of each song so quiet intros don't skew it. Width is the side level against the mid level in dB: closer to 0
+means wider. The averages per album are in `tools/studio/album_targets.json` (numbers only; no audio goes in
+the repo). The rips are 128 to 260 kbps MP3s, so the top band (8 to 16 kHz) is a little less reliable.
+
+| Album | Songs measured | Loudness | Loudness range |
+|---|---|---|---|
+| Sounding the Seventh Trumpet | The Art of Subconscious Illusion, Turn the Other Way | -6.4 LUFS | 2.8 |
+| Waking the Fallen | Chapter Four, Unholy Confessions, Second Heartbeat | -7.2 | 2.0 |
+| City of Evil | Trashed and Scattered, Blinded in Chains, Beast and the Harlot, Bat Country | about -6.7 * | 3.1 |
+| Avenged Sevenfold (2007) | Almost Easy, Critical Acclaim | not reliable * | 1.7 |
+| Nightmare | Welcome to the Family | -7.6 | 1.5 |
+| My plain mix (v5), for comparison | | -11.3 | 6.7 |
+
+\* Bat Country, Almost Easy and Critical Acclaim measured 6 to 8 dB quieter than the rest, with the same
+peak-to-average ratio. That points to the volume being turned down when they were ripped, not a different
+master. So City of Evil uses the three loud songs, and the 2007 mix is set to -8 LUFS as a guess.
+
+What the records do that my first mixes didn't:
+| What I measured | Records | My first mixes | What you hear |
+|---|---|---|---|
+| Loudness | -6 to -8 LUFS | -8 to -12 | The records are much louder and more squashed |
+| Loudness range | 1.5 to 3 | 4 to 7 | The records hardly change level; everything stays in your face |
+| Deep sub-bass (20 to 60 Hz) | -12 to -17 dB on the early albums, about -8.5 on the 2007 album and Nightmare | -8 to -9 | My mixes had too much rumble for the early-album styles |
+| Low (60 to 120 Hz) | -4 to -7 | -8 to -9 | The records' weight sits in the kick and bass punch, not the rumble |
+| Upper mids (1 to 2 kHz) | -8 to -12 | about -12.5 | My guitars were too scooped |
+| Presence (2 to 4 kHz) | -7.4 to -11 | -5 to -8 | My mixes were harsher, the most consistent gap |
+| Low-mid width (120 to 250 Hz) | -4 to -10 | -10 to -13 | The records' rhythm guitars sound wider and fuller lower down |
+| Upper width | Waking the Fallen and Seventh Trumpet very wide (about -2); City of Evil narrower (about -5.5) | | The early records spread the guitars further apart |
+
+### How the measured mixes are made
+Each mix keeps its stem settings from the tables below, then `match()` in `mix_styles.py` bends the whole mix
+towards that album's averages. It changes the mid (centre) signal's tone and the side signal's level in each
+band, by up to 6 dB per band, with a smooth zero-phase EQ, three passes. Below 120 Hz the side is never turned
+up, so the bass stays centred. Then a limiter (-1 dBFS ceiling) pushes the song to the album's loudness.
+
+Result after matching: tone within about 1.5 dB of the album in most bands. Nightmare's top band is still
+about 4 dB short, because its stem settings darken the top and the match stops at 6 dB. The loudness range is
+3.6 to 4.7, still more than the records, partly because Harbour of Ashes has a long quiet section.
+
 ## Each album, setting by setting
+
+### Sounding the Seventh Trumpet (2001): the first album
+Uses the Waking the Fallen stem settings below, then is matched to the measurements (loudness -6.4 LUFS).
 
 ### Waking the Fallen (2003): raw and mid-heavy
 Background: produced by Andrew Murdock on about a $30,000 budget. The band have said it isn't their best-produced record.
@@ -48,7 +94,7 @@ Background: produced by Andrew Murdock on about a $30,000 budget. The band have 
 | Leads | +2 dB at 1.5 kHz | Nasal, pushy leads |
 | Strings | Level -3 dB | Strings in the background |
 | Master | High-pass 40 Hz; compressor -18 dB threshold, 3:1, 10 ms attack, 150 ms release | Less sub, quite squashed |
-| Result | -10.3 LUFS, LRA 5.9 | Rough, boxy, less polished than the others |
+| Result | First version -10.3 LUFS; measured version -7.6 LUFS, LRA 4.7 | Rough, boxy, less polished than the others |
 
 ### City of Evil (2005): bright, loud, leads up front
 Background: produced by Mudrock and mixed by Andy Wallace. Long songs, traded solos, fast double kick, strings and choir.
@@ -62,7 +108,7 @@ Background: produced by Mudrock and mixed by Andy Wallace. Long songs, traded so
 | Leads | Echo at 330 ms (15%), level +2.5 dB, room 0.1 | Big leads with a trail, clearly on top |
 | Strings | Level +2 dB | Orchestral parts easy to hear |
 | Master | Compressor -20 dB, 4:1, 5 ms attack, 100 ms release | Dense, pumping slightly, very loud |
-| Result | -8.3 LUFS, LRA 5.4 | The loudest and brightest; exciting but tiring |
+| Result | First version -8.3 LUFS; measured version -7.0, LRA 4.3 | The loudest and brightest; exciting but tiring |
 
 ### Avenged Sevenfold (2007): polished and wide
 Background: produced by the band, engineered by Fred Archambault and Dave Schiffman, mixed by Andy Wallace. Lots of strings and orchestration.
@@ -76,7 +122,7 @@ Background: produced by the band, engineered by Fred Archambault and Dave Schiff
 | Leads | Level +1, room 0.05 | Clear, slightly forward |
 | Strings | Level +3 dB, room 0.1 | Orchestra clearly part of the song |
 | Master | Compressor -20 dB, 2.5:1, 10 ms attack, 150 ms release | Glued but not crushed |
-| Result | -9.4 LUFS, LRA 5.1 | Big, wide, glossy |
+| Result | First version -9.4 LUFS; measured version -8.2, LRA 4.2 | Big, wide, glossy |
 
 ### Nightmare (2010): darker and thicker
 Background: produced by Mike Elizondo and mixed by Andy Wallace. A dark, heavy record.
@@ -90,7 +136,7 @@ Background: produced by Mike Elizondo and mixed by Andy Wallace. A dark, heavy r
 | Leads | Low-pass 7 kHz, level +0.5, room 0.1 | Warmer, less piercing |
 | Strings | Low-pass 6 kHz, level +2, room 0.15 | Dark, moody orchestra |
 | Master | High shelf -2 dB from 8 kHz; compressor -20 dB, 3:1 | Darkest overall tone, dense |
-| Result | -9.4 LUFS, LRA 4.0 | Heavy and brooding; the least variation in level |
+| Result | First version -9.4 LUFS; measured version -7.9, LRA 4.2 | Heavy and brooding; the least variation in level |
 
 ### Hail to the King (2013): roomy, riff-led, classic rock drums
 Background: produced by Mike Elizondo and mixed by Andy Wallace. Described as "bare bones" and riff-led, influenced by Black Sabbath and Led Zeppelin.
@@ -121,13 +167,13 @@ Background: produced by Joe Barresi and mixed by Andy Wallace and Josh Wilbur. R
 
 ## Comparing them fairly
 The mixes are set to different loudness levels on purpose, to copy each album's mastering. A louder file
-always sounds "better" at first, so match the volume by ear before judging tone. The Stage is about 4 dB
-quieter than City of Evil.
+always sounds "better" at first, so match the volume by ear before judging tone. The measured mixes are
+about 3 to 5 dB louder than The Stage.
 
 ## What to tell me
 For any mix, it helps to know which part is wrong (kick, snare, cymbals, bass, rhythm, leads, strings) and in
 which direction: too boomy, muddy, boxy, harsh, fizzy, thin, dull, too dry or too roomy, too narrow or too wide,
-too squashed. If you upload CD rips, I can measure the real albums and set these numbers to match.
+too squashed. Rips of Hail to the King or The Stage would let me measure those two as well.
 
 ## Sources
 - Wikipedia: Andy Wallace (producer); City of Evil; Hail to the King; The Stage; Nightmare (via Wikiwand)

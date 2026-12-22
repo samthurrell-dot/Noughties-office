@@ -1,0 +1,154 @@
+{
+ "sounding-the-seventh-trumpet": {
+  "songs": [
+   "The Art of Subconscious Illusion",
+   "Turn the Other Way"
+  ],
+  "lufs": -6.4,
+  "lra": 2.8,
+  "tone": {
+   "sub": -11.9,
+   "low": -4.4,
+   "lowmid": -7.6,
+   "mud": -10.6,
+   "mid": -10.2,
+   "upmid": -10.2,
+   "pres": -10.3,
+   "bite": -16.9,
+   "air": -22.7
+  },
+  "width": {
+   "sub": -19.8,
+   "low": -9.2,
+   "lowmid": -4.3,
+   "mud": -5.3,
+   "mid": -6.2,
+   "upmid": -5.2,
+   "pres": -2.4,
+   "bite": -3.5,
+   "air": -3.9
+  }
+ },
+ "waking-the-fallen": {
+  "songs": [
+   "Chapter Four",
+   "Unholy Confessions",
+   "Second Heartbeat"
+  ],
+  "lufs": -7.2,
+  "lra": 2.0,
+  "tone": {
+   "sub": -15.8,
+   "low": -5.2,
+   "lowmid": -6.6,
+   "mud": -11.3,
+   "mid": -9.3,
+   "upmid": -9.7,
+   "pres": -9.5,
+   "bite": -16.1,
+   "air": -25.8
+  },
+  "width": {
+   "sub": -14.2,
+   "low": -5.9,
+   "lowmid": -4.1,
+   "mud": -3.3,
+   "mid": -6.4,
+   "upmid": -3.8,
+   "pres": -2.3,
+   "bite": -2.1,
+   "air": -3.7
+  }
+ },
+ "city-of-evil": {
+  "songs": [
+   "Bat Country",
+   "Trashed  Scattered",
+   "Blinded In Chains",
+   "Beast and the Harlot"
+  ],
+  "lufs": -8.7,
+  "lra": 3.1,
+  "tone": {
+   "sub": -14.6,
+   "low": -6.7,
+   "lowmid": -7.8,
+   "mud": -10.9,
+   "mid": -9.0,
+   "upmid": -8.3,
+   "pres": -8.2,
+   "bite": -13.4,
+   "air": -18.9
+  },
+  "width": {
+   "sub": -24.8,
+   "low": -12.7,
+   "lowmid": -7.9,
+   "mud": -6.5,
+   "mid": -6.5,
+   "upmid": -5.4,
+   "pres": -5.5,
+   "bite": -6.4,
+   "air": -9.9
+  }
+ },
+ "avenged-sevenfold-2007": {
+  "songs": [
+   "Almost Easy",
+   "Critical Acclaim"
+  ],
+  "lufs": -13.9,
+  "lra": 1.7,
+  "tone": {
+   "sub": -8.5,
+   "low": -6.1,
+   "lowmid": -6.7,
+   "mud": -11.6,
+   "mid": -10.3,
+   "upmid": -11.7,
+   "pres": -11.2,
+   "bite": -14.1,
+   "air": -18.7
+  },
+  "width": {
+   "sub": -24.0,
+   "low": -11.8,
+   "lowmid": -5.6,
+   "mud": -4.8,
+   "mid": -6.4,
+   "upmid": -5.0,
+   "pres": -3.8,
+   "bite": -6.0,
+   "air": -12.6
+  }
+ },
+ "nightmare": {
+  "songs": [
+   "Welcome to the Family"
+  ],
+  "lufs": -7.6,
+  "lra": 1.5,
+  "tone": {
+   "sub": -8.5,
+   "low": -5.6,
+   "lowmid": -8.3,
+   "mud": -12.3,
+   "mid": -9.1,
+   "upmid": -10.9,
+   "pres": -9.4,
+   "bite": -13.4,
+   "air": -19.3
+  },
+  "width": {
+   "sub": -29.8,
+   "low": -11.7,
+   "lowmid": -4.2,
+   "mud": -5.2,
+   "mid": -7.3,
+   "upmid": -4.9,
+   "pres": -3.7,
+   "bite": -5.7,
+   "air": -9.1
+  }
+ }
+}

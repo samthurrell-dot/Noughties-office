@@ -100,3 +100,4 @@ Last updated: 19 Dec 2026
 Full song v5 (share/songs/studio/harbour-of-ashes-full.mp3) and six album-style mixes in
 share/songs/studio/mixes/. Waiting for Sam's ears. Stems in /tmp only (314 MB, not in git):
 rerun tools/studio/render_long.py to make them again. PR 7 open, merge only with Sam's OK.
+Round 17b: five mixes matched to Sam's CD rips (measure.py, album_targets.json); rips themselves stay out of git.
