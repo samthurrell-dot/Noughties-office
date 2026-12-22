@@ -335,7 +335,16 @@ function neonRainBand() {
   return { tempo: 116, swing: 0, slots, song: neonRain().song.map((x) => ({ ...x })) };
 }
 const SONGS = { 'Neon Rain (80s synthwave)': neonRain, 'Neon Rain (real band)': () => ({ ...neonRainBand(), rig: { bassStyle: 'pick', bassTuning: 'standard', guitarAmp: 'clean', guitarTuning: 'standard' } }) };
-for (const s of SONG_BOOK) SONGS[s.name] = s.make;
+// the bass guitar brought down in the guitar-led songs (Sam, 22 Dec: he likes a loud bass, but in Last Train Home
+// and the other rock songs it was too far forward for the song). Measured bass against the whole studio mix:
+// Last Train Home -4.4 dB, Cathedral -5.5, Paper Boats -3.8, Rusty Gate -4.0, Harbour of Ashes -2.5 (bass-led
+// by design, so only a little). Seven Wrong Doors and Lydian Clockwork are being rewritten and set their own.
+const BASS_TRIM = { 'Last Train Home': 0.6, 'Cathedral of Gears': 0.75, 'The Lantern Keeper': 0.75, 'Tapping on Glass': 0.8, 'Paper Boats': 0.7,
+  'Rusty Gate': 0.7, 'Summer Static': 0.85, 'Neon Rain (real band)': 0.8, 'Harbour of Ashes': 0.85, 'Applause for the Understudy': 0.75 };
+for (const s of SONG_BOOK) {
+  const k = BASS_TRIM[s.name], make = s.make;
+  SONGS[s.name] = !k ? make : () => { const x = make(); for (const P of x.slots) for (const t of P.tracks) if (t.id.startsWith('B:')) t.vol = +((t.vol ?? 1) * k).toFixed(3); return x; };
+}
 // every song with its genre and a line about it, for the song library on the drum pad page
 export const SONG_LIST = [
   { name: 'Neon Rain (80s synthwave)', genre: 'Synthwave', about: 'The first song: a night drive in A minor, all synths and a LinnDrum.' },

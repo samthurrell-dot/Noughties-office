@@ -565,14 +565,17 @@ export function saxSection(lead, chords, { kinds = ['S:', 'S:', 'S:', 'S:'], dro
 // ---------------------------------------------------------------------------------------------
 // BIG BAND · "Clocking In" · B-flat, swing at 220 bpm
 // An original riff blues for a swing band: four saxes in close harmony on the tune, trumpets and
-// trombones answering, rhythm guitar strumming every beat, walking bass, piano, a busy kit; a sax
+// trombones answering, walking bass, piano, a busy kit (rhythm guitar and two saxes taken out 22 Dec); a sax
 // solo over held brass, the tune again and a big last chord. Made to test the studio pass.
 function clockingIn() {
-  const saxes = (lead, chords) => saxSection(lead, chords, SECTION);
+  // Sam (22 Dec): four saxes all on the tune together did not sound right, and the guitar strumming every beat
+  // (a single chord clinking away) added nothing. Now the tune is the lead alto with one tenor under it
+  // (the third voice of the four, quieter); the guitar is gone
+  const saxes = (lead, chords) => saxSection(lead, chords, SECTION).filter((_, i) => i === 0 || i === 2).map((tr, i) => (i ? tr.map((t) => ({ ...t, vol: +(t.vol * 0.75).toFixed(3) })) : tr));
   const brass = (s, vol = 0.6) => M('T:', s, { vol, pan: 0.2, verb: 0.3 }, { rootless: true, low: 44 });
   const walk = (s) => M('B:', s, { vol: 0.95 });
   const pno = (s) => M('K:', s, { vol: 0.55, pan: -0.3, verb: 0.2 }, { rootless: true, low: 50 });
-  const four = (a, b) => M('G:', `${a}:3 x:3 x:3 x:3 ${b}:3 x:3 x:3 x:3`, { vol: 0.55, pan: -0.45, verb: 0.1 }, { low: 48 });   // a strum on every beat
+  const four = () => [];   // the rhythm guitar, taken out (see above)
   const kit = (comp, crash, fill) => [D(RD, 'x..X.xx..X.x x..X.xx..X.x', { vol: 1, pan: 0.3 }), D(HP, '...x.....x.. ...x.....x..', { vol: 0.75 }),
     D(KK, 'x..x..x..x.. x..x..x..x..', { vol: 0.32 }), D(SN, comp, { vol: 0.62 }), crash ? D(CR, 'X........... ............', { vol: 0.55 }) : [],
     fill ? [D(T1, '............ ......xx....', { vol: 0.7, pan: L }), D(T3, '............ ........xxX.', { vol: 0.8, pan: Rt }), D(KK, '............ ...........X', { vol: 0.9 })] : []];
