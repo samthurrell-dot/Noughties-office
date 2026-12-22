@@ -56,3 +56,5 @@ if __name__ == '__main__':
         print(inst, 'held notes', made, flush=True)
     ix['_tune'] = tune
     json.dump(ix, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))
+# Later (22 Dec): held notes whose recording only gets loud after half a second (a player's crescendo) were taken
+# out of the index by hand with the same test as prep_iowa.py (Sam heard a late low swell in Aurelia).

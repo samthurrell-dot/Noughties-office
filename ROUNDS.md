@@ -454,3 +454,14 @@ sound artificial, and the oboe sounds plucked, "like a string being plucked".
   drops any note two pitch checks disagree on (109 of 680). Studio pass only: held notes play Iowa's real long
   notes first (Philharmonia's for short notes when that private folder is there); first trumpet player is the
   Iowa trumpet; a solo violin leads the violin section's lines; Iowa tuba under the VSCO tuba. Unheard.
+
+## Round 20b: Sam's listening notes, 22 Dec 2026
+Sam: Duel "pretty incredible... like a live performance"; Black Tie "much more like a live performance"; Aurelia
+lovely but a low swell sometimes comes in unexpectedly; Black Tie's kick too muffled, cymbals muted, guitar not real.
+- **Aurelia swell**: many Iowa double bass and cello notes were cut with the quiet before the note, so the note
+  arrived 0.5-1.5 s late as a swell. `prep_iowa.py` now starts each note at the note, and drops any held note
+  that only gets loud after half a second (Iowa and Philharmonia). Low end at those moments 14 dB lower.
+- **Black Tie drums**: the kit's punchier kick (`kick-metal`) and brighter crash (`crash-bright`), as on Harbour of Ashes.
+- **Black Tie guitar**: four more amps to choose from (`spyTwin`, `spyVox`, `spyJcm`, `spyPlain` in render_nam.py;
+  Fender Twin, Vox AC15 and JCM2000 captures added to tools/studio/nam). Clips in project files
+  style-pieces-20dec/fixes-22dec/guitar-clips. Waiting for Sam's pick.

@@ -24,7 +24,7 @@ This page lists every recording library, amp capture and tool the drum pad uses:
 
 | What | Used for | By | Licence | Where to find it |
 |---|---|---|---|---|
-| **NAM amp captures**: Marshall JVM (OD2 and clean), Bugera 6262, 333 and 1990, Maxon OD808 | Every studio guitar tone | Phillipe P | GNU GPL v3 (see `tools/studio/nam/COPYING`) | [github.com/pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models) |
+| **NAM amp captures**: Marshall JVM (OD2 and clean), JCM2000 clean, Bugera 6262, 333 and 1990, Fender Twin Reverb, Vox AC15, Maxon OD808 | Every studio guitar tone | Phillipe P, Tim R | GNU GPL v3 (see `tools/studio/nam/COPYING`) | [github.com/pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models) |
 | **Neural Amp Modeler** | The software that plays those captures | Steven Atkinson and contributors | MIT | [github.com/sdatkinson/neural-amp-modeler](https://github.com/sdatkinson/neural-amp-modeler), [neuralampmodeler.com](https://www.neuralampmodeler.com) |
 
 ## Used for private renders only

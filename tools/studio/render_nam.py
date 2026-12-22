@@ -22,7 +22,11 @@ B333_CL = 'Phillipe P Bug333-Clean-Cab-ESR0,007.nam'           # Bugera 333 clea
 # lead channels, for the twin-lead metal package (15 Dec 2026, not yet heard by Sam)
 B1990_LD = 'Phillipe P Bug1990-Lead-NoDrive-Cab-ESR0,011.nam'   # Bugera 1990 lead channel (a 5150-style amp)
 B6262_LD = 'Phillipe P Bugera6262-Lead-NoDrive-Cab-ESR0,009.nam'  # Bugera 6262 lead channel
-OD808 = 'Phillipe P Maxon-OD808-Feather-ESR0,001.nam'            # a Maxon OD808 overdrive pedal (no amp), to go in front of an amp
+OD808 = 'Phillipe P Maxon-OD808-Feather-ESR0,001.nam'
+# clean amps tried for the spy guitar (22 Dec, Sam: still doesn't sound real), from the same NAM_models collection (GPL v3)
+TWIN = 'Tim R Fender TwinVerb Norm Bright.nam'                  # Fender Twin Reverb, normal channel, bright on (Tim R)
+AC15 = 'Phillipe P VOXAC15-TopBoost.nam'                         # Vox AC15, top boost channel
+JCM_CL = 'Tim R JCM2000 Clean.nam'                               # Marshall JCM2000 clean channel (Tim R)            # a Maxon OD808 overdrive pedal (no amp), to go in front of an amp
 # guitarAmp -> (drive capture for D:, clean capture for G:/g:/N:/C:, ffmpeg filter after the clean amp[, lead capture for R:])
 # a capture can be a tuple: a pedal then an amp, run one after the other
 COMP = 'acompressor=threshold=-24dB:ratio=4:attack=4:release=120:makeup=2'
@@ -42,6 +46,9 @@ AMPS = {
   'fob': (JVM_OD2, JVM_CL, None, JVM_OD2),                          # pop-punk, thick and dark (Sam, 20 Dec: Applause too clean and bright)
   # spy-film guitar: Sam (20 Dec) found the first try too twangy, its slapback echo sitar-like; now no echo, rounder, top rolled off
   # round 19, Sam: still twangy. Now the neck pickup with the tone knob down: fuller lows, the 2-5 kHz bite cut hard, a gentle compressor softening the pick
+  # candidates for Sam to pick from (22 Dec): each amp as it is, only a little room
+  'spyTwin': (B6262, TWIN, 'lowpass=f=6000'), 'spyVox': (B6262, AC15, 'lowpass=f=6000'), 'spyJcm': (B6262, JCM_CL, 'lowpass=f=6000'),
+  'spyPlain': (B6262, JVM_CL, None),
   'spy': (B6262, JVM_CL, 'highpass=f=70,lowshelf=f=160:g=4,equalizer=f=500:t=q:w=1:g=2,equalizer=f=3000:t=q:w=1.5:g=-8,lowpass=f=2800,lowpass=f=3500,acompressor=threshold=-22dB:ratio=3:attack=2:release=120:makeup=2'),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
 }
 # tone after the drive amp, for rhythm and lead, by guitarAmp: fob is darker and thicker, the top rolled off, the low mids up

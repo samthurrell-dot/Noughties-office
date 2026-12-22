@@ -122,6 +122,8 @@ function understudy() {
 // in octaves, a chase with spiccato strings and timpani, and a last minor chord with the major seventh
 // and ninth in it, left ringing on the guitar.
 function blackTie() {
+  // the kit's punchier kick and brighter crash (Sam, 22 Dec: kick too muffled, cymbals muted, next to the orchestra)
+  const KK = 'avl/kick-metal', CR = 'avl/crash-bright';
   const twang = (s, o = {}) => M('N:', s, { vol: 0.85, pan: -0.15, verb: 0.3, ...o });
   const bass = (s, o = {}) => M('B:', s, { vol: 0.7, ...o });
   const stab = (s, o = {}) => M('t:', s, { vol: 1.1, pan: 0.15, verb: 0.45, ...o });

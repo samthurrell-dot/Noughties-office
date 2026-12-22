@@ -41,6 +41,10 @@ def split(x, segs, n):
     if len(cut) < n - 1: return segs
     edges = [0] + sorted(cut) + [m]
     return [(a + edges[k] * w + int(0.03 * SR), a + edges[k + 1] * w) for k in range(n)]
+def onset(seg):
+    """from 10 ms before the note first reaches a quarter of its loudest"""
+    w = 441; n = len(seg) // w; e = np.sqrt((seg[:n * w].reshape(n, w) ** 2).mean(1)); i = int(np.argmax(e > 0.25 * e.max()))
+    return seg[max(0, i - 1) * w:]
 def pitch(seg, lo, hi):   # the candidate note whose harmonics carry the most energy
     S = np.abs(np.fft.rfft(seg[:min(len(seg), SR)] * np.hanning(min(len(seg), SR)), 1 << 17)); fr = np.fft.rfftfreq(1 << 17, 1 / SR); best = None
     for m in range(lo - 1, hi + 2):
@@ -65,6 +69,7 @@ for inst, (folder, pre) in INST.items():
             seg = x[max(0, a - 220):b]; m = lo + k if seq else pitch(seg, lo, hi)
             if seq and pitch(seg, lo, hi) % 12 != m % 12: print('  skip', name, m, flush=True); continue   # the cut and the pitch disagree
             if m % 2: continue   # every other semitone
+            seg = onset(seg)   # start at the note itself, not the quiet before it (Sam heard late low swells, 22 Dec)
             key = (m, TIER[dyn])
             if key not in got or len(seg) > got[key][0]: got[key] = (len(seg), seg)
     keys = []
@@ -94,7 +99,9 @@ for inst, keys in list(index.items()):
     for k in list(keys):
         m = int(k.split('-')[0]); x = load(f'{OUT}/{inst}/{k}.mp3')[int(0.3 * SR):int(2.3 * SR)].astype(np.float32)
         f0 = librosa.yin(x, fmin=max(25, librosa.midi_to_hz(m - 8)), fmax=librosa.midi_to_hz(m + 8), sr=SR, frame_length=4096)
-        if abs(np.median(librosa.hz_to_midi(f0)) - m) > 0.4 or abs(tune.get(f'{inst}/{k}', 99)) > 25:
+        w = 2205; y = load(f'{OUT}/{inst}/{k}.mp3'); nn = len(y) // w; e = 20 * np.log10(np.sqrt((y[:nn * w].reshape(nn, w) ** 2).mean(1)) + 1e-9)
+        late = e[8:40].max() - e[2:8].max()   # a note that only arrives after half a second
+        if abs(np.median(librosa.hz_to_midi(f0)) - m) > 0.4 or abs(tune.get(f'{inst}/{k}', 99)) > 25 or late > 6:
             keys.remove(k); tune.pop(f'{inst}/{k}', None); os.remove(f'{OUT}/{inst}/{k}.mp3'); drop.append(f'{inst}/{k}')
 print('dropped', len(drop), drop)
 json.dump(index, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))
