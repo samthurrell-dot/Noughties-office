@@ -17,9 +17,15 @@ from render_nam import render_jobs, stems_of, TMP, SR
 import mix_styles
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-OUT = ARGS[0] if ARGS else 'share/songs/studio/harbour-of-ashes-full.mp3'
-NAME = 'Harbour of Ashes (full)'
-STEM_DIR = f'{TMP}/stems'
+# --song=<slug>: one of the album-style songs (src/os/albumsongs.js), mixed only in its album's style
+SONG = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--song=')), None)
+OUT = ARGS[0] if ARGS else (f'share/songs/studio/album-songs/{SONG}.mp3' if SONG else 'share/songs/studio/harbour-of-ashes-full.mp3')
+NAME = SONG or 'Harbour of Ashes (full)'
+STEM_DIR = f'{TMP}/stems' + (f'-{SONG}' if SONG else '')
+# the song's parts, its fade and the album mix it is made for (none: the plain mix and every album style)
+GET = ("const k = await import('./src/os/albumsongs.js'), s = k.ALBUM_SONGS[name]; const parts = s.parts(), fade = s.fade, style = s.style;" if SONG else
+       "const k = await import('./src/os/packs.js'); const parts = k.harbourFull(), fade = k.HARBOUR_FULL_FADE || 0, style = null;")
+STYLE = [None]
 GTR = ['D:', 'R:', 'G:', 'g:', 'N:', 'C:']
 JOBS = [('kick', ['avl/kick'], False, True, 0), ('snare', ['avl/snare', 'avl/sidestick'], False, True, 0),
         ('kit', ['avl/kick', 'avl/snare', 'avl/sidestick', 'B:', 'V:'] + GTR, True, True, 0),   # cymbals, toms, hats
@@ -36,11 +42,10 @@ def main():
             pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto('http://localhost:8765/drumpad.html'); await pg.wait_for_timeout(800)
             # each part becomes a song the pad can load; its musical length (no lead-in, no tail) in seconds
-            lens, fade = await pg.evaluate("""async (name) => { const d = await import('./src/os/drums.js'), k = await import('./src/os/packs.js');
-              const parts = k.harbourFull();
+            lens, fade, STYLE[0] = await pg.evaluate("""async (name) => { const d = await import('./src/os/drums.js'); """ + GET + """
               return [parts.map((pt, i) => { d.SONGS[`${name} ${i + 1}`] = () => pt;
                 const st = 15 / pt.tempo;   // a sixteenth (every pattern here counts in sixteenths)
-                return pt.song.reduce((a, x) => a + x.n * x.p.reduce((b, j) => b + d.lenOf(pt.slots[j].sig) * st, 0), 0); }), k.HARBOUR_FULL_FADE || 0]; }""", NAME)
+                return pt.song.reduce((a, x) => a + x.n * x.p.reduce((b, j) => b + d.lenOf(pt.slots[j].sig) * st, 0), 0); }), fade, style]; }""", NAME)
             stems, at = {}, 0.0
             for i, L in enumerate(lens):
                 song = f'{NAME} {i + 1}'
@@ -67,6 +72,9 @@ def main():
     stems = asyncio.run(go())
     os.makedirs(STEM_DIR, exist_ok=True)
     for k, y in stems.items(): sf.write(f'{STEM_DIR}/{k}.wav', y, SR)
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    if STYLE[0]:   # an album-style song: its album's mix only
+        mix_styles.mix_style(stems, STYLE[0], OUT); return
     mix = sum(stems.values())
     mix_styles.master(mix, [], -11, OUT)
     print('->', OUT, f'{len(mix) / SR:.1f} s', flush=True)
