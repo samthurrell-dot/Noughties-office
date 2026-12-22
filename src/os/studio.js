@@ -22,9 +22,11 @@
 import { AMP_CHOICES } from './amps.js';
 
 const BASE = 'sounds/studio/';
+// Iowa and Philharmonia brass are normalised louder than the studio recordings: [short notes, held notes] (measured 20 Dec)
+const BETTER_GAIN = { trombone: [0.085, 0.085], trumpet: [0.18, 0.9] };
 let indexP = null;
 const getIndex = () => (indexP ||= fetch(BASE + 'index.json').then((r) => { if (!r.ok) throw new Error('studio index'); return r.json(); }));
-const INST_OF = { 'B:': ['bass', 'upright'], 'G:': ['guitar'], 'g:': ['guitar'], 'N:': ['guitar'], 'C:': ['guitar'], 'D:': ['guitar'], 'R:': ['guitar'], 'S:': ['sax'], 'X:': ['tenor'], 'T:': ['trumpet', 'trombone'] };
+const INST_OF = { 'B:': ['bass', 'upright'], 'G:': ['guitar'], 'g:': ['guitar'], 'N:': ['guitar'], 'C:': ['guitar'], 'D:': ['guitar'], 'R:': ['guitar'], 'S:': ['sax'], 'X:': ['tenor'], 'T:': ['trumpet', 'trombone'], 'K:': ['piano'] };
 export const STUDIO_KINDS = Object.keys(INST_OF);
 // options, for listening tests and choices: alto: 'sax' (Weresax, dynamic mic) or 'saxc' (condenser
 // mic); tenor: 'tenor' (VCSL, plain, vibrato added) or 'tenorv' (VCSL with the player's own
@@ -60,6 +62,21 @@ export async function createStudio(S, options = {}, seed = 7) {
       if (b === 'rel') { if (!L.rel.has(m)) L.rel.set(m, []); L.rel.get(m).push(k); continue; }
       if (!L.notes.has(m)) L.notes.set(m, {});
       (L.notes.get(m)[b] ||= []).push(k);
+    }
+  }
+  // Better brass recordings (see drums.js): Iowa trumpet and trombone (round 20, in this repo, held notes only, 'z')
+  // and the Philharmonia trombone (round 19, PRIVATE renders only, sounds/private/ when it is there). Their layers
+  // are strength + length, such as 'fz' (loud, held) or 'ma' (medium, a quarter second)
+  // how far each recording is out of tune, in cents (tools/studio/orch_tune.py), put right as it plays (note())
+  const TUNE = { ...(await fetch(BASE + 'tune.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))) };
+  for (const name of ['iowa', 'private']) {
+    const x = await fetch(`sounds/${name}/index.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!x) continue;
+    for (const [k, c] of Object.entries(x._tune || {})) TUNE[`${BASE}../${name}/${k}.mp3`] = c;
+    for (const inst of ['trumpet', 'trombone']) {
+      if (!x[inst]) continue;
+      const key = `../${name}/${inst}`, L = (lib[key] = { notes: new Map(), rel: new Map(), noise: {} });
+      for (const k of x[inst]) { const [a, b, c] = k.split('-'); if (!L.notes.has(+a)) L.notes.set(+a, {}); (L.notes.get(+a)[b + c] ||= []).push(k); }
+      idx[key] = x[inst];
     }
   }
   const url = (inst, k) => `${BASE}${inst}/${k}.mp3`;
@@ -176,6 +193,7 @@ export async function createStudio(S, options = {}, seed = 7) {
     const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = smp.rate;
     const start = S.onset(b) + off, whole = (b.duration - start) / smp.rate;
     const end = at + Math.min(dur, Math.max(0.03, whole - rel));
+    det -= TUNE[smp.url] || 0;   // each recording put back in tune (measured, sounds/studio/tune.json)
     s.detune.setValueAtTime(det + (glide ? glide[0] : 0), at);
     if (glide) s.detune.setTargetAtTime(det, at + 0.005, glide[1] / 3);
     if (vib && dur > vib[2] + 0.1) {
@@ -375,13 +393,38 @@ export async function createStudio(S, options = {}, seed = 7) {
     if (best == null) return;
     note(dest, { url: url('bass', take(L.rel.get(best), 'brel' + best)), rate: 2 ** ((m - best) / 12) }, at, { dur: 0.5, rel: 0.1, g });
   }
+  // brass: a section, not one player per note (round 19, Sam: the brass sounded artificial). Each note is two
+  // players a few cents and milliseconds apart, on different takes, one a little left of the other; held notes
+  // swell and the first player adds a slow vibrato late in the note; quiet tracks use the softer recordings
   function brass(ms, o, at, lvl, len) {
-    const p = part(`brass|${o.vol}|${o.pan}|${o.verb}`, () => horn(o.vol, o.pan, o.verb, 'brass'));
-    const long = len != null && len >= 0.55;
+    const long = len != null && len >= 0.55, quiet = (o.gain ?? 1) < 0.5;
     ms.forEach((m) => {
       const inst = m >= 58 ? 'trumpet' : 'trombone';
-      const smp = pick(inst, m, long ? ['sus', 'v3', 'v4'] : lvl > 0.9 ? ['v3', 'v4', 'v2'] : ['v2', 'v1', 'v3']); if (!smp) return;
-      note(p.input, smp, at + jit(8), { dur: long ? len - 0.03 : 0.35, rel: long ? 0.15 : 0.12, a: long ? 0.025 : 0, det: cents(6), swell: long, g: inst === 'trombone' ? 0.85 : 0.75 });
+      for (let k = 0; k < 2; k++) {
+        const pan = Math.max(-1, Math.min(1, (o.pan || 0) + (k ? 0.18 : -0.12)));
+        const p = part(`brass|${o.vol}|${pan}|${o.verb}`, () => horn(o.vol, pan, o.verb, 'brass'));
+        // the first player is a real long note from Iowa when held, a real short one from the Philharmonia when not
+        // (when those are here); the second keeps the studio recordings, so the two never sound alike
+        const tier = quiet ? 'p' : lvl > 0.9 ? 'f' : 'm', lens = long ? ['z', 'e', 'f', 'd', 'c'] : ['a', 'b', 'c', 'z'];
+        const better = k === 0 ? (long ? ['iowa', 'private'] : ['private', 'iowa']).map((n) => `../${n}/${inst}`).find((key) => lib[key] && [...lib[key].notes.keys()].some((n) => Math.abs(n - m) <= 2)) : null;
+        const smp = better ? pick(better, m, [tier, ...'fmp'.replace(tier, '')].flatMap((t) => lens.map((l) => t + l)))
+          : pick(inst, m, long ? ['sus', 'v3', 'v4'] : quiet ? ['v1', 'v2'] : lvl > 0.9 ? ['v3', 'v4', 'v2'] : ['v2', 'v1', 'v3']); if (!smp) continue;
+        // those recordings are much louder than the studio ones: matched to the layer they stand in for (measured)
+        const bg = better ? BETTER_GAIN[inst][long ? 1 : 0] * { f: 1, m: 2.2, p: 3 }[smp.url.split('-').at(-2)[0]] : 1;
+        note(p.input, smp, at + jit(k ? 14 : 6), { dur: long ? len - 0.03 : 0.35, rel: long ? 0.22 : 0.12, a: long ? (quiet ? 0.12 : 0.03) : 0, det: (k ? 7 : -4) + cents(4), swell: long,
+          vib: long && k === 0 && len > 0.9 && !better ? [9, 5, Math.min(0.5, len * 0.4), true] : null, g: (inst === 'trombone' ? 0.85 : 0.75) * 0.62 * (quiet && long ? 0.8 : 1) * bg });
+      }
+    });
+  }
+  // ---- the piano: VCSL's Steinway B (round 19), sustain pedal down, three strengths. The strength of the
+  // step and the track's level choose the recording (a soft note is a softer, darker sound, not a loud one
+  // turned down); notes of a chord land a few milliseconds apart, the hand never quite together
+  function piano(ms, o, at, len) {
+    const p = part(`piano|${o.vol}|${o.pan}|${o.verb}`, () => { const input = gain(1); chain(input, biq('highpass', 30), gain(0.55)).connect(S.strip(o.vol, o.pan, o.verb)); return { input }; });
+    const v = o.gain ?? 0.8, lay = v > 0.62 ? ['f', 'm'] : v > 0.38 ? ['m', 'f'] : ['p', 'm'], g = { f: 1, m: 0.78, p: 0.6 }[lay[0]];
+    [...ms].sort((a, b) => a - b).forEach((m, i) => {
+      const smp = pick('piano', m, lay); if (!smp) return;
+      note(p.input, smp, at + i * 0.006 + jit(4), { dur: Math.max(0.15, (len ?? 1.2) - 0.02), rel: 0.35, det: cents(2), g: g / Math.max(1, v) });
     });
   }
 
@@ -395,7 +438,7 @@ export async function createStudio(S, options = {}, seed = 7) {
     // every file the studio pass may use for these kinds of sound, to load before the render
     urls(kinds) {
       const out = new Set([BASE + 'ir/cab-4x12.wav']);
-      for (const k of kinds) for (const inst of libOf(k)) for (const key of idx[inst] || []) out.add(url(inst, key));
+      for (const k of kinds) for (const inst of [...libOf(k), ...(k === 'T:' ? Object.keys(lib).filter((x) => x.startsWith('../')) : [])]) for (const key of idx[inst] || []) out.add(url(inst, key));
       return [...out];
     },
     // fs: the notes in Hz, already at the register the sound plays in
@@ -404,6 +447,7 @@ export async function createStudio(S, options = {}, seed = 7) {
       if (kind === 'S:' || kind === 'X:') sax(kind, ms, o, at, lvl, o.len);
       else if (kind === 'T:') brass(ms, o, at, lvl, o.len);
       else if (kind === 'B:') bass(ms, o, at, lvl, o.len);
+      else if (kind === 'K:') piano(ms, o, at, o.len);
       else guitar(kind, ms, o, at, lvl, o.len);
     },
   };

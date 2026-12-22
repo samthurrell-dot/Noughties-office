@@ -48,7 +48,23 @@ Last updated: 22 Dec 2026
   pads with the song's own sounds and Record, and `window.drumpad` commands for AI models
   (`docs/drumpad-for-models.md`). Unheard by Sam.
 
+- [x] Round 20 (20 Dec): held notes and tuning for every recording; Iowa recordings (`sounds/iowa/`, public) for
+  trumpet, trombone, horn, tuba, winds, solo violin/viola, cello, bass in the studio pass. All 20 public studio MP3s in
+  `share/songs/studio/` re-rendered 22 Dec without the private Philharmonia files; Sam's copies (with them) in
+  project files `studio-versions-22dec/`. Black Tie guitar amp pick pending (clips A-E). Unheard by Sam. PR 11.
+- [x] Round 19 (20 Dec): studio piano is VCSL's Steinway B (3 strengths), studio brass plays as a two-player section,
+  spy guitar darker, brass in the hall with the orchestra. Other songs' studio MP3s not yet re-rendered with the new
+  piano/brass. Unheard by Sam. Same branch, PR 11.
+  Then Philharmonia recordings for PRIVATE renders only (`sounds/private/`, never committed; rebuild with
+  `tools/studio/prep_phil.py` from github.com/skratchdot/philharmonia-samples, or unpack Sam's project-files copy).
+- [x] Round 18 (20 Dec): an orchestra on the drum pad (`sounds/orch/`, new kinds, `/` stop mark) and four style
+  pieces in `src/os/scores.js`: Applause for the Understudy (Fall Out Boy style), Black Tie, Cold Steel (Bond
+  style), Duel on the Bridge of Sparks and The Last Light of Aurelia (John Williams style). Studio MP3s in
+  `share/songs/studio/`. Unheard by Sam. Branch `claude/project-thread-yuage0`. See ROUNDS.md.
+
 ## In progress
+- Round 21 (22 Dec), branch `claude/project-thread-hh8gv5`, on top of PR 11: Seven Wrong Doors and Lydian Clockwork
+  rewritten in 4/4 with clear tunes, Seventeen Ways Home given pauses. Waiting for Sam's ears. See ROUNDS.md.
 - Round 14, twin-lead metal package (branch `claude/project-thread-ffq22r`): song "Harbour of Ashes"
   (`src/os/packs.js`), amp choice `twinlead`, clips in `share/audition/twin-lead/` and `twin-lead-4/`. Sam picked rhythm amp D
   (OD808 into 6262 lead); round 14d (an intro that hints at the hook, then builds); Sam: "the song sounds good" (19 Dec). See ROUNDS.md.

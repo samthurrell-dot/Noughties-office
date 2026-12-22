@@ -164,13 +164,13 @@ export function createSound(opts = {}) {
       bus = strip(gain, pan, verb); pm = Math.pow(2, pitch / 12);
       try { SOUNDS[name](at0(at)); } finally { bus = master; pm = 1; }
     },
-    // a sample from sounds/: plays now if it is loaded, else loads it for next time.
+    // a sample from sounds/: plays now if it is loaded, else loads it for next time. skip: seconds of its start left out.
     // For a played note: rate (speed, so pitch), dur (held for, then released over r), a (fade in),
     // delay (a strum's later strings), detune and vib (cents), scoop (cents it slides up from, as a sax
     // player bends into a note), cut (a low-pass), trim (skip the silence at the start), gated reverb.
     // drive (1 to 40): the note pushed through a soft clipper and a speaker-cabinet filter, the
     // sound of an electric guitar through a distorted amp.
-    sample(url, { at = null, gain = 1, pan = 0, pitch = 0, verb = 0, rate = null, dur = null, a = 0, r = 0.08, delay = 0, detune = 0, vib = 0, scoop = 0, cut = 0, trim = false, gated = false, drive = 0 } = {}) {
+    sample(url, { at = null, gain = 1, pan = 0, pitch = 0, verb = 0, rate = null, dur = null, a = 0, r = 0.08, delay = 0, detune = 0, vib = 0, scoop = 0, cut = 0, trim = false, gated = false, drive = 0, skip = 0 } = {}) {
       if (!on || !ctx) return false;
       const b = buffers.get(url);
       if (!(b instanceof AudioBuffer)) { load(url).catch(() => {}); return false; }
@@ -181,7 +181,8 @@ export function createSound(opts = {}) {
       if (drive) head = amp(head, drive);
       if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 0.5; head.connect(f); head = f; }
       const out = strip(gain, pan, verb, gated);
-      const off = trim ? onset(b) : 0, whole = (b.duration - off) / s.playbackRate.value;
+      // skip: seconds of the recording's start left out (a slurred note joins without a fresh attack)
+      const off = (trim ? onset(b) : 0) + Math.min(skip, b.duration * 0.5), whole = (b.duration - off) / s.playbackRate.value;
       if (dur != null && dur + r < whole) {
         const g = ctx.createGain(), end = t + Math.max(dur, a + 0.01);
         g.gain.setValueAtTime(a ? 0.0001 : 1, t); if (a) g.gain.linearRampToValueAtTime(1, t + a);
