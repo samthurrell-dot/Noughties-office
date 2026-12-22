@@ -374,3 +374,11 @@ version play in the pad; make live playing and song building more intuitive; let
   Bar 2 (or the half nearest its middle beat); mute, solo and remove are in the row's menu, so steps fill
   the width. Desktop and the room's panel unchanged. Checked: bar 2 edits land on steps 17-32; no errors.
 
+
+## Sheets and Cells XP brought back (22 Dec 2026, Opus 5.5)
+The spreadsheet program from Fable-test build 05 (added there on 9 Dec, after this room was copied)
+was missing here. `src/os/sheets.js` copied into both `src/os/` and `next/src/os/`, registered in
+`apps.js` (dock, Terminal `open sheets`), its styles added to both `index.html` files, and
+`?view=os&app=sheets` opens it straight away. Wording inside changed from "the studio" to "the office".
+Checked in headless Chrome (flat light): opens in both rooms, Minesweeper and Notepad open, no page
+errors. Not checked: walking up to the desk and clicking the monitor on a real GPU.
