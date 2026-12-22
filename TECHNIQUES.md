@@ -351,3 +351,11 @@ pad's two sampled kits are the only recorded sounds.
 - The arcade's picture sat 5 cm behind its solid bezel: the screen quad can now sit apart from its
   lid (`screenOut`, `screenTilt`), which does not change the baked layout.
 - An author `display` rule undid the `hidden` attribute: the page has `[hidden] { display: none !important }`.
+
+## src/os/sheets.js – Sheets and Cells XP
+A spreadsheet program on the computer, whose first sheet runs Cells XP: an XP-style desktop where
+each pixel is a cell (72 x 46). One canvas draws everything, back to front: `fill()` paints blocks of
+cells and records a formula for each cell, `text()` writes on top, gridlines go over the lot. Clicks
+use the hit list from the last frame, topmost first. Minesweeper, Notepad (a letter per cell, typed
+through a hidden textarea), Paint, My Computer (drives lead outwards), Control Panel. Other sheets:
+system, apps, registry, budget ("Look busy"). Full notes in Fable-test `builds/05-studio/TECHNIQUES.md`.

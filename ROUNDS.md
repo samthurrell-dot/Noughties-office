@@ -375,6 +375,14 @@ version play in the pad; make live playing and song building more intuitive; let
   the width. Desktop and the room's panel unchanged. Checked: bar 2 edits land on steps 17-32; no errors.
 
 
+## Sheets and Cells XP brought back (22 Dec 2026, Opus 5.5)
+The spreadsheet program from Fable-test build 05 (added there on 9 Dec, after this room was copied)
+was missing here. `src/os/sheets.js` copied into both `src/os/` and `next/src/os/`, registered in
+`apps.js` (dock, Terminal `open sheets`), its styles added to both `index.html` files, and
+`?view=os&app=sheets` opens it straight away. Wording inside changed from "the studio" to "the office".
+Checked in headless Chrome (flat light): opens in both rooms, Minesweeper and Notepad open, no page
+errors. Not checked: walking up to the desk and clicking the monitor on a real GPU.
+
 ## Round 18: four style pieces and an orchestra (20 Dec 2026)
 Sam asked for an instrumental in the style of Fall Out Boy that would fit on Folie à Deux, a Bond-style
 action theme, and two John Williams-style cues: a fight scene and an operatic, emotional track. Every
@@ -465,3 +473,18 @@ lovely but a low swell sometimes comes in unexpectedly; Black Tie's kick too muf
 - **Black Tie guitar**: four more amps to choose from (`spyTwin`, `spyVox`, `spyJcm`, `spyPlain` in render_nam.py;
   Fender Twin, Vox AC15 and JCM2000 captures added to tools/studio/nam). Clips in project files
   style-pieces-20dec/fixes-22dec/guitar-clips. Waiting for Sam's pick.
+
+## Round 21: two songs made easier, one given room to breathe (22 Dec 2026)
+Sam: rewrite Lydian Clockwork and Seven Wrong Doors in more standard time, "easy to listen to, a bit more
+recognisable and melodic". And Seventeen Ways Home has "very little in the way of pauses or held notes", a bit robotic.
+- **Seven Wrong Doors** (was 15/16, 11/8, 5/4, 7/8, 6/8): 4/4 at 160 bpm, E minor. Keeps the climbing E-G-A-B riff.
+  Tune built on two knocks and a leap; the chorus goes through seven chords that are not home, then E minor. Clean guitar
+  has the verse, lead guitar the chorus. Now "Melodic rock"; bass picked, standard tuning.
+- **Lydian Clockwork** (was 5/4, 7/8, 3/4): 4/4 swing at 138 bpm, D minor. A tick-tock piano tune over a circle of
+  fifths, one E flat Lydian chord under the top note, a middle section and solo on jazz guitar. No sax lead. Now "Jazz".
+- **Seventeen Ways Home**: same chords, tune and speed; phrases end on held notes then a real gap (`/`), at uneven places.
+- **Bass** (Sam: too prominent in the rock songs): in Seven Wrong Doors it sits about 4 dB under the rhythm guitar; in Last
+  Train Home it is about 1 dB under. Measured with every track turned down, as the master compressor hides differences.
+- **Three weakest:** choruses of Seven Wrong Doors are the same each time and there is no guitar solo (16-pattern limit);
+  Seventeen Ways Home's sax solo still plays the same eight bars twice; all unheard by Sam.
+- The first versions are in git before this round, and their MP3s in project files `studio-versions-22dec/`.

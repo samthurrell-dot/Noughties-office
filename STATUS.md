@@ -1,8 +1,9 @@
 # Status
 
-Last updated: 20 Dec 2026
+Last updated: 22 Dec 2026
 
 ## Done
+- [x] **Sheets and Cells XP brought back (22 Dec)**: the spreadsheet with an XP-style desktop made of cells is on the computer in both `main` and `next/`. Try `?view=os&app=sheets`. See ROUNDS.md.
 - [x] **Round 14, NOT yet the main room**: it is on branch `wip/light2`, with a copy in `next/` on `main` for Sam to
   try. New light bake made outside the browser, live sun patch, reflections,
   clouds, Stockport Viaduct and trains, `P` for a link to a view. Checks in `tools/checks`. See ROUNDS.md.
@@ -62,6 +63,8 @@ Last updated: 20 Dec 2026
   `share/songs/studio/`. Unheard by Sam. Branch `claude/project-thread-yuage0`. See ROUNDS.md.
 
 ## In progress
+- Round 21 (22 Dec), branch `claude/project-thread-hh8gv5`, on top of PR 11: Seven Wrong Doors and Lydian Clockwork
+  rewritten in 4/4 with clear tunes, Seventeen Ways Home given pauses. Waiting for Sam's ears. See ROUNDS.md.
 - Round 14, twin-lead metal package (branch `claude/project-thread-ffq22r`): song "Harbour of Ashes"
   (`src/os/packs.js`), amp choice `twinlead`, clips in `share/audition/twin-lead/` and `twin-lead-4/`. Sam picked rhythm amp D
   (OD808 into 6262 lead); round 14d (an intro that hints at the hook, then builds); Sam: "the song sounds good" (19 Dec). See ROUNDS.md.

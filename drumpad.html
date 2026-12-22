@@ -305,7 +305,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const $ = (id) => document.getElementById(id);
 const sound = createSound();
 const m = createDrumMachine(sound);
-const GENRE_COLOUR = { 'Prog rock': '#9b7be0', 'Math rock': '#5fbf77', 'J-rock': '#e0645a', 'Complex jazz': '#e9a54c', Synthwave: '#e05aa6', 'Pop-punk': '#e0645a', 'Film score': '#c9a84c' };
+const GENRE_COLOUR = { 'Prog rock': '#9b7be0', 'Math rock': '#5fbf77', 'J-rock': '#e0645a', 'Complex jazz': '#e9a54c', Synthwave: '#e05aa6', 'Pop-punk': '#e0645a', 'Melodic rock': '#5fbf77', Jazz: '#e9a54c', 'Film score': '#c9a84c' };
 
 // ---- sound: browsers only start audio after a tap, so the first Play or pad tap turns it on
 function setSound(on) {
