@@ -1,8 +1,9 @@
 # Status
 
-Last updated: 19 Dec 2026
+Last updated: 22 Dec 2026
 
 ## Done
+- [x] **Sheets and Cells XP brought back (22 Dec)**: the spreadsheet with an XP-style desktop made of cells is on the computer in both `main` and `next/`. Try `?view=os&app=sheets`. See ROUNDS.md.
 - [x] **Round 14, NOT yet the main room**: it is on branch `wip/light2`, with a copy in `next/` on `main` for Sam to
   try. New light bake made outside the browser, live sun patch, reflections,
   clouds, Stockport Viaduct and trains, `P` for a link to a view. Checks in `tools/checks`. See ROUNDS.md.

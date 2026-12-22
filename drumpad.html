@@ -185,6 +185,23 @@
     .mxrow { grid-template-columns: minmax(0, 1fr) 36px 36px 30%; }
     .mxrow output { display: none; }
   }
+  /* the step grid on a phone (drums.js opts.compact): rows under their instrument, steps full width */
+  .pager { display: flex; gap: 6px; align-items: center; margin: 4px 0 8px; font-size: 13px; color: var(--soft); }
+  .pager button { border: 1px solid var(--line); background: var(--raise); color: var(--ink); border-radius: 999px; padding: 6px 14px; min-height: 34px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+  .pager button.on { background: var(--accent); color: #1c1a17; border-color: var(--accent); }
+  .tracks.compact { overflow-x: visible; }
+  .tracks.compact .trk { min-width: 0; }
+  .tracks.compact .trow { grid-template-columns: 62px repeat(var(--n, 16), minmax(0, 1fr)); gap: 2px; }
+  .tracks.compact .tm, .tracks.compact .ts, .tracks.compact .tx { display: none; }
+  .tracks.compact .tname { height: 30px; white-space: normal; line-height: 1.1; font-size: 11px; padding: 1px 4px; display: flex; align-items: center; }
+  .tracks.compact .step { height: 30px; border-radius: 2px; }
+  .tracks.compact .step.grp { margin-left: 2px; }
+  .tracks.compact .trk.soloed .tname { box-shadow: inset 0 -3px 0 #e9c94c; }
+  .tracks.compact .tedit { max-width: none; position: static; }
+  .tgroup { font: 600 12px system-ui, sans-serif; color: var(--soft); margin: 10px 0 4px; letter-spacing: .02em; }
+  .tgroup:first-child { margin-top: 2px; }
+  #pad .songbox::before { content: 'The song: its sections in order'; display: block; font-weight: 600; margin-bottom: 6px; }
+  .tracks::before { content: ''; }
   /* tabs: one part of the page at a time */
   .tabs { position: sticky; top: 0; z-index: 15; display: flex; gap: 4px; padding: 8px 14px; background: rgba(28,26,33,.96); backdrop-filter: blur(8px); border-bottom: 1px solid #34313c; max-width: 980px; margin: 0 auto; }
   .tabs button { flex: 1; border: 1px solid var(--line); background: var(--raise); color: var(--ink); border-radius: 999px; padding: 8px 6px; min-height: 40px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
@@ -287,7 +304,7 @@ const ensureSound = () => { if (!sound.on) setSound(true); };
 $('sound').addEventListener('click', () => setSound(!sound.on));
 
 // ---- the pad
-const view = mountDrums($('pad'), m, sound, { name: 'page', toggleSound: () => setSound(!sound.on), active: () => !document.querySelector('dialog[open]') });
+const view = mountDrums($('pad'), m, sound, { name: 'page', compact: true, toggleSound: () => setSound(!sound.on), active: () => !document.querySelector('dialog[open]') });
 // the mixer for the song in the pad
 const mixer = mountMixer($('mixer'), m, { ensureSound });
 // any tap on the pad turns sound on, so the first pad hit is heard
