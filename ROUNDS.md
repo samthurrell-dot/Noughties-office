@@ -488,3 +488,15 @@ recognisable and melodic". And Seventeen Ways Home has "very little in the way o
 - **Three weakest:** choruses of Seven Wrong Doors are the same each time and there is no guitar solo (16-pattern limit);
   Seventeen Ways Home's sax solo still plays the same eight bars twice; all unheard by Sam.
 - The first versions are in git before this round, and their MP3s in project files `studio-versions-22dec/`.
+
+### Round 21b: Sam's first listen (22 Dec 2026)
+Sam: Lydian Clockwork now "too basic, gone too far the other way"; the guitar in Seven Wrong Doors like a Hawaiian or surf
+guitar, "twangy artificial"; Seventeen Ways Home has too many gaps, too long, as if stopping to remember the next note.
+- **Guitar:** the studio player slid between neighbouring notes, scooped up into long ones and put vibrato on nearly
+  everything, on a clean amp with reverb. New rig setting `guitarLead`: `slides` (default, other songs unchanged) or `picked`
+  (every note struck, slow light vibrato on long notes only). New amp `crunchy`: no clean channel (Bugera 333 crunch). The
+  verse tune is now played in octaves, nearly dry.
+- **Lydian Clockwork:** still 4/4, 152 bpm. Rim clicks and piano tick in threes across the four beats; the first version's
+  stacked-fourth chords and bass figure are back; middle section through A flat, G and F; a piano solo.
+- **Seventeen Ways Home:** the long lines are back; held notes for emphasis, one short breath about every eight bars.
+- Unheard by Sam.

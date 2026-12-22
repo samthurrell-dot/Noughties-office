@@ -37,6 +37,7 @@ JCM_CR = 'Tim R JCM2000 Crunch.nam'                              # Marshall JCM2
 COMP = 'acompressor=threshold=-24dB:ratio=4:attack=4:release=120:makeup=2'
 AMPS = {
   'highgain': (JVM_OD2, JVM_CL, None),
+  'crunchy': (JVM_OD2, B333_CR, None),                              # no clean amp: Seven Wrong Doors (22 Dec, Sam: the clean line sounded surf or Hawaiian)
   'british': (B6262, JVM_CL, None),
   'clean': (B6262, JVM_CL, COMP),                                   # a squashed clean, as math rock players use
   'funk': (B6262, B333_CL, 'highpass=f=150,' + COMP + ',equalizer=f=1400:t=q:w=1:g=3'),

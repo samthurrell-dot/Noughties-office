@@ -64,7 +64,7 @@ Last updated: 22 Dec 2026
 
 ## In progress
 - Round 21 (22 Dec), branch `claude/project-thread-hh8gv5`, on top of PR 11: Seven Wrong Doors and Lydian Clockwork
-  rewritten in 4/4 with clear tunes, Seventeen Ways Home given pauses. Waiting for Sam's ears. See ROUNDS.md.
+  rewritten in 4/4 with clear tunes, Seventeen Ways Home given pauses. Second versions after Sam's first listen (21b). Waiting for Sam's ears. See ROUNDS.md.
 - Round 14, twin-lead metal package (branch `claude/project-thread-ffq22r`): song "Harbour of Ashes"
   (`src/os/packs.js`), amp choice `twinlead`, clips in `share/audition/twin-lead/` and `twin-lead-4/`. Sam picked rhythm amp D
   (OD808 into 6262 lead); round 14d (an intro that hints at the hook, then builds); Sam: "the song sounds good" (19 Dec). See ROUNDS.md.

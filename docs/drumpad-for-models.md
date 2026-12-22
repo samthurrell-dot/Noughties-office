@@ -40,7 +40,7 @@ like any other song.
 | `pattern('A', { sig, name, tracks: { 'avl/kick': 'X...X...', ... } })` | replace one pattern |
 | `track('A', soundId, 'x...', { vol, pan, pitch, verb })` | add or change one track |
 | `sections([{ name: 'Verse', patterns: 'AB', repeat: 2 }, ...])` | the song's order |
-| `tempo(bpm)`, `swing(0-100)`, `studioSound({ guitarAmp, bassStyle, bassTuning, guitarTuning })` | feel and studio rig |
+| `tempo(bpm)`, `swing(0-100)`, `studioSound({ guitarAmp, bassStyle, bassTuning, guitarTuning, guitarLead })` | feel and studio rig |
 | `mixGroups()`, `mix(key, { mute, solo, vol, pan, verb, inst, oct, amp, drive, tone })` | the mixer (vol in dB) |
 | `play({ studio })`, `stop()`, `hit(soundId)` | listen: live, or the studio version (recorded first) |
 | `exportMaster({ section, realAmps })` | an MP3 with the real amp models; returns a link |

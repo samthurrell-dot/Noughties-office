@@ -14,6 +14,7 @@ export const CAPTURES = {
   b6262: 'Phillipe P Bug6262-Crunch-NoDrive-Cab-ESR0,004.nam',   // Bugera 6262 crunch: Sam's close second
   jvmClean: 'Phillipe P JVM-CL-GR-NoDrive-Cab-ESR0,007.nam',     // Marshall JVM clean channel
   b333Clean: 'Phillipe P Bug333-Clean-Cab-ESR0,007.nam',         // Bugera 333 clean channel
+  b333Crunch: 'Phillipe P Bug333-Crunch-NoDrive-Cab-ESR0,005.nam', // Bugera 333 crunch channel
   b6262Lead: 'Phillipe P Bugera6262-Lead-NoDrive-Cab-ESR0,009.nam',  // Bugera 6262 lead channel
   od808: 'Phillipe P Maxon-OD808-Feather-ESR0,001.nam',          // a Maxon OD808 overdrive pedal, no amp: goes before one (pre)
 };
@@ -34,6 +35,7 @@ export const AMP_CHOICES = {
   song: { name: "The song's own amp" },
   hg: { name: 'High gain: Marshall JVM (OD2)', cap: 'jvmOd2', preview: { A: 'highgain' } },
   crunch: { name: 'Crunch: Bugera 6262', cap: 'b6262', preview: { A: 'british' } },
+  crunch333: { name: 'Light crunch: Bugera 333', cap: 'b333Crunch', preview: { A: 'crunchy', clean: true } },
   clean: { name: 'Clean: Marshall JVM', cap: 'jvmClean', preview: { A: 'british', clean: true } },
   squash: { name: 'Squashed clean: JVM + compressor', cap: 'jvmClean', fx: 'squash', preview: { A: 'clean', clean: true } },
   funk: { name: 'Funk clean: Bugera 333', cap: 'b333Clean', fx: 'funk', preview: { A: 'funk', clean: true } },
@@ -50,6 +52,7 @@ export const AMP_CHOICES = {
 // for the right-hand lead player if not the same as the left]
 export const SONG_AMPS = {
   highgain: ['hg', 'clean'],
+  crunchy: ['hg', 'crunch333'],   // Seven Wrong Doors (22 Dec): a clean amp made the verse line sound like surf guitar
   british: ['crunch', 'clean'],
   clean: ['crunch', 'squash'],
   funk: ['crunch', 'funk'],

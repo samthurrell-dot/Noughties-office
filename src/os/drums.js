@@ -365,10 +365,11 @@ function fixSlot(p) {
 export const RIG_CHOICES = {
   bassStyle: { finger: 'Fingers', pick: 'Pick', muted: 'Muted', growl: 'Growl (driven)', upright: 'Upright (double bass)' },
   bassTuning: { standard: 'Standard (E A D G)', dropD: 'Drop D', five: 'Five-string (low B)' },
-  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)', acoustic: 'Acoustic style', blues: 'Blues, two lead players', twinlead: 'Twin-lead metal', spy: 'Spy guitar (clean, round)', fob: 'Pop-punk (thick, dark drive)' },
+  guitarAmp: { british: 'British crunch', highgain: 'High gain', clean: 'Bright clean', funk: 'Funk clean', jazz: 'Jazz (warm clean)', acoustic: 'Acoustic style', blues: 'Blues, two lead players', twinlead: 'Twin-lead metal', spy: 'Spy guitar (clean, round)', fob: 'Pop-punk (thick, dark drive)', crunchy: 'High gain, crunchy second amp' },
   guitarTuning: { standard: 'Standard (E)', dropD: 'Drop D', dropC: 'Drop C' },
+  guitarLead: { slides: 'Slides and bends', picked: 'Picked straight' },
 };
-const RIG_DEFAULT = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' };
+const RIG_DEFAULT = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard', guitarLead: 'slides' };
 const fixRig = (r) => Object.fromEntries(Object.keys(RIG_DEFAULT).map((k) => [k, r && RIG_CHOICES[k][r[k]] ? r[k] : RIG_DEFAULT[k]]));
 function fixSong(sg) {
   const out = (Array.isArray(sg) ? sg : []).filter((x) => x && Array.isArray(x.p)).slice(0, MAX_SECS)
@@ -928,7 +929,7 @@ export function mountDrums(body, m, S, opts) {
         <div class="timeline"></div>
         <div class="secedit" hidden></div>
         <div class="rig" title="How the bass and guitar are played on the studio version">
-          <span class="riglabel">Studio version:</span>${Object.entries({ bassStyle: 'Bass', bassTuning: 'Bass tuning', guitarAmp: 'Guitar amp', guitarTuning: 'Guitar tuning' }).map(([k, label]) =>
+          <span class="riglabel">Studio version:</span>${Object.entries({ bassStyle: 'Bass', bassTuning: 'Bass tuning', guitarAmp: 'Guitar amp', guitarTuning: 'Guitar tuning', guitarLead: 'Lead guitar' }).map(([k, label]) =>
             `<label>${label} <select class="rigsel" data-k="${k}">${Object.entries(RIG_CHOICES[k]).map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select></label>`).join('')}
         </div>
       </div>

@@ -32,7 +32,7 @@ export const STUDIO_KINDS = Object.keys(INST_OF);
 // mic); tenor: 'tenor' (VCSL, plain, vibrato added) or 'tenorv' (VCSL with the player's own
 // vibrato); vib: 'all' (every sax player) or 'lead' (the first sax heard; section players play straight)
 const DEFAULTS = { alto: 'saxc', tenor: 'tenor', vib: 'lead', rig: {} };
-const RIG = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard' };
+const RIG = { bassStyle: 'finger', bassTuning: 'standard', guitarAmp: 'british', guitarTuning: 'standard', guitarLead: 'slides' };
 const LOWEST = { standard: 28, dropD: 26, five: 23 };   // the bass's lowest note (MIDI): E1, D1, B0
 const G_LOWEST = { standard: 40, dropD: 38, dropC: 36 };   // the guitar's: E2, D2, C2
 // palm mutes on drive guitar, for listening tests (option palm). under: notes shorter than this (s) are
@@ -151,9 +151,10 @@ export async function createStudio(S, options = {}, seed = 7) {
       funk: { hp: 160, pre: 1.4, k1: 1.8, k2: 0, lo: -3, mid: [1400, 4], hi: [3000, 2], post: 0.6, comp: true },
       jazz: { hp: 70, pre: 1.1, k1: 1.3, k2: 0, lo: 2, mid: [600, 1], hi: [2200, -6], post: 1.0, lp: 2600 },
       british: { hp: 70, pre: 1.2, k1: 1.4, k2: 0, lo: 1, mid: [500, 0], hi: [2200, 1], post: 0.9 },
-      highgain: { hp: 80, pre: 1.2, k1: 1.5, k2: 0, lo: 0, mid: [500, 0], hi: [2400, 2], post: 0.9 } }[A === 'twinlead' ? 'highgain' : A === 'blues' ? 'british' : A];
+      highgain: { hp: 80, pre: 1.2, k1: 1.5, k2: 0, lo: 0, mid: [500, 0], hi: [2400, 2], post: 0.9 },
+      crunchy: { hp: 110, pre: 2.0, k1: 7, k2: 2, lo: 1, mid: [700, 2], hi: [1900, 1], post: 0.36 } }[A === 'twinlead' ? 'highgain' : A === 'blues' ? 'british' : A];
     const set0 = { clean: cleanSet,
-      crunch: A === 'highgain' || A === 'twinlead' ? { hp: 140, pre: 2.6, k1: 14, k2: 3, lo: 3, mid: [450, -5], hi: [2200, 2], post: 0.4 }
+      crunch: A === 'highgain' || A === 'crunchy' || A === 'twinlead' ? { hp: 140, pre: 2.6, k1: 14, k2: 3, lo: 3, mid: [450, -5], hi: [2200, 2], post: 0.4 }
         : A === 'british' || A === 'blues' ? { hp: 110, pre: 2.0, k1: 7, k2: 2, lo: 1, mid: [700, 2], hi: [1900, 2], post: 0.36 }
         : { hp: 130, pre: 2.2, k1: 9, k2: 2.5, lo: 2, mid: [450, -4], hi: [2000, 2], post: 0.34 },
       lead: { hp: 220, pre: 2.6, k1: 16, k2: 3, lo: 0, mid: [800, 3], hi: [1800, 3], post: 0.21 } }[style] || {};
@@ -323,11 +324,14 @@ export async function createStudio(S, options = {}, seed = 7) {
         const m = ms[0] + (kind === 'R:' ? leadShift : 0), last = p.last, legato = last && last.end >= at - 0.02 && at - last.start < 3, step = last ? m - last.m : 0;
         const dur = Math.max(0.08, (len ?? 0.5) - 0.01), t0 = at + jit(5);
         const smp = pick('guitar', m, gLayer(lvl, kind === 'R:')); if (!smp) return;
-        let glide = null, off = 0, a = 0;
-        if (legato && Math.abs(step) <= 2) { glide = [-step * 100, 0.06]; off = 0.03; a = 0.012; }   // a slide
+        let glide = null, off = 0, a = 0, vib = dur > 0.35 ? [kind === 'R:' ? 32 : 18, 5.6, 0.2, false] : null;
+        // picked straight: every note struck, no slide between neighbours or scoop up into long ones (on a slow tune
+        // those sound like a Hawaiian guitar), and only long notes get a slow, narrow vibrato near their end
+        if (rig.guitarLead === 'picked') vib = dur > 0.7 ? [kind === 'R:' ? 16 : 8, 4.9, 0.45, false] : null;
+        else if (legato && Math.abs(step) <= 2) { glide = [-step * 100, 0.06]; off = 0.03; a = 0.012; }   // a slide
         else if (legato && Math.abs(step) <= 5) { off = 0.025; a = 0.008; }   // a hammer-on or pull-off
         else if (dur > 0.55 && rnd() < 0.4) glide = [-(rnd() < 0.5 ? 100 : 200), 0.14];   // bent up into the note
-        note(p.input, smp, t0, { dur, rel: 0.08, off, a, glide, vib: dur > 0.35 ? [kind === 'R:' ? 32 : 18, 5.6, 0.2, false] : null, g: kind === 'R:' ? 1 : 1.25 });
+        note(p.input, smp, t0, { dur, rel: 0.08, off, a, glide, vib, g: kind === 'R:' ? 1 : 1.25 });
         if (kind === 'N:' && dur > 0.3) relNoise(p.input, m, t0 + dur, 0.15);
         p.last = { start: t0, end: t0 + dur, m };
         return;
