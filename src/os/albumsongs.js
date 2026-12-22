@@ -246,8 +246,234 @@ function gallows() {
   return parts(132, pats, form, { bassStyle: 'growl', bassTuning: 'dropD', guitarAmp: 'twinlead', guitarTuning: 'dropD' });
 }
 
+// =============================================================================================
+// "Hymn for the Unburied": in the style of Waking the Fallen (2003). C minor, drop C, 188 bpm.
+// Raw and fast: a held-chord opening, a tremolo-picked riff with both leads on top over a thrash
+// beat, verses on stop-start chugs (with a tritone), a big melodic chorus, a half-time breakdown,
+// solos, and a quiet ending on piano and strings that fades.
+function unburied() {
+  const k = kit(0);   // C
+  const { drv, bass, leadL, leadR, str, piano, twin, dr } = k;
+  const skank = (crash = 'X') => [dr(KK, two('X...X...X...X...'), { vol: 1 }), dr(SN, two('..X...X...X...X.'), { vol: 0.85, verb: 0.04 }),
+    dr(HH, two('x.x.x.x.x.x.x.x.'), { vol: 0.3, pan: 0.3 }), dr(CR, crash.padEnd(32, '.'), { vol: 0.5 })];
+  const trem = (a, b, c, d) => [a, b, c, d].map((ch) => ch + ' ' + rep('x', 7)).join(' ');   // tremolo picking, sixteenths
+  const VB = '=C2 =C2 . =C2 =C2 . =C2 . =C2 =C2 . =C2 D#5:2 D5:2 =C2 =C2 . =C2 =C2 . =C2 . =C2 =C2 . =C2 F#5:4';
+  const VBB = 'C1 C1 . C1 C1 . C1 . C1 C1 . C1 D#1:2 D1:2 C1 C1 . C1 C1 . C1 . C1 C1 . C1 F#1:4';
+  const pats = [
+    P('Intro 1', dr(KK, 'X...X...X...X...X...X...X...X...', { vol: 0.85 }), dr(T3, '..x...x...x...x...x...x...x...x.', { vol: 0.5, pan: 0.4 }), dr(CR, 'X' + '.'.repeat(31), { vol: 0.5 }),
+      drv('C5:16 G#5:16', { vol: 0.42 }), bass('C1:16 G#1:16', { vol: 0.75 }), leadR('G5:8 G#5:4 G5:4 D#5:16', { vol: 0.55, pan: 0.3, verb: 0.4 })),
+    P('Intro 2', dr(KK, 'X...X...X...X...X...X...XXXXXXXX', { vol: 0.85 }), dr(SN, '........................X.X.XXXX', { vol: 0.8 }), dr(CR, 'X' + '.'.repeat(31), { vol: 0.5 }),
+      drv('A#5:16 G5:16', { vol: 0.45 }), bass('A#1:16 G1:16', { vol: 0.75 }), twin([['F5:8 D#5:4 F5:4', 0], ['D5:16', 1]], { vol: 0.55, verb: 0.4 })),
+    // the riff: tremolo chords, both leads on the tune above, a thrash beat
+    P('Riff 1', skank(), drv(trem('C5', 'G#5', 'A#5', 'G5'), { vol: 0.5 }), bass(trem('C2', 'G#1', 'A#1', 'G1')),
+      twin([['C5:4 D5:4 D#5:4 F5:4 G5:8 F5:4 D#5:4', 0]], { vol: 0.56 })),
+    P('Riff 2', skank(''), dr(T3, '............................XXXX', { vol: 0.8 }), drv(trem('C5', 'G#5', 'A#5', 'G5'), { vol: 0.5 }), bass(trem('C2', 'G#1', 'A#1', 'G1')),
+      twin([['D#5:4 F5:4 G5:4 G#5:4', 0], ['G5:8 F5:4 D5:4', 1]], { vol: 0.56 })),
+    // verses: stop-start chugs, then the same with the double kick under it
+    P('Verse 1', dr(KK, two('XX.XX.X.XX.X....'), { vol: 1 }), dr(SN, two('....X.......X...'), { vol: 0.85 }), dr(HH, two('x.x.x.x.x.x.x.x.'), { vol: 0.3, pan: 0.3 }),
+      drv(VB, { vol: 0.52 }), bass(VBB), leadL('G4:4 G#4:4 G4:8 F4:4 D#4:4 D4:8', { vol: 0.48, pan: -0.2 })),
+    P('Verse 2', dr(KK, two('XXXXXXXXXXXXXXXX'), { vol: 0.8 }), dr(SN, two('....X.......X...'), { vol: 0.85 }), dr(RD, two('x.x.x.x.x.x.x.x.'), { vol: 0.3, pan: -0.3 }),
+      drv(VB, { vol: 0.55 }), bass(VBB), leadL('G4:4 G#4:4 A#4:8 C5:4 A#4:4 G4:8', { vol: 0.5, pan: -0.2 })),
+    P('Pre 1', k.half('X'), drv('G#5:16 A#5:16', { vol: 0.45 }), bass(rep('G#1:2', 8) + ' ' + rep('A#1:2', 8)), leadL('C5:8 D5:8 D#5:16', { vol: 0.5, pan: -0.2 })),
+    P('Pre 2', k.half(''), dr(SN, '........X...............X.X.XXXX', { vol: 0.9 }), drv('F5:16 G5:16', { vol: 0.47 }), bass(rep('F1:2', 8) + ' ' + rep('G1:2', 8)),
+      leadL('D5:8 C5:8 B4:16', { vol: 0.5, pan: -0.2 })),
+    P('Chorus 1', k.drive(), drv('C5:16 G#5:16', { vol: 0.46 }), str('Cm:16 Ab:16', { vol: 0.4 }), bass(rep('C2:2', 8) + ' ' + rep('G#1:2', 8)),
+      twin([['G5:6 G#5:2 G5:4 D#5:4 C5:8 D5:4 D#5:4', 0]], { vol: 0.62 })),
+    P('Chorus 2', k.drive(''), drv('D#5:16 A#5:16', { vol: 0.46 }), str('Eb:16 Bb:16', { vol: 0.4 }), bass(rep('D#2:2', 8) + ' ' + rep('A#1:2', 8)),
+      twin([['D#5:6 F5:2 G5:4 A#5:4 G5:8 F5:4 D#5:4', 0]], { vol: 0.62 })),
+    P('Chorus 3', k.drive('X'), drv('C5:16 G#5:16', { vol: 0.46 }), str('Cm:16 Ab:16', { vol: 0.4 }), bass(rep('C2:2', 8) + ' ' + rep('G#1:2', 8)),
+      twin([['G5:6 G#5:2 G5:4 D#5:4 C5:6 D5:2 D#5:4 F5:4', 0]], { vol: 0.62 })),
+    P('Chorus 4', k.gallop(''), dr(T3, '............................XXXX', { vol: 0.8 }), drv('G5:32', { vol: 0.46 }), str('G:32', { vol: 0.4 }), bass(rep('G1:2', 16)),
+      twin([['D5:16 C5:4 B4:4 G4:8', 1]], { vol: 0.62 })),
+    // the breakdown: half time, syncopated chugs, then the leads ringing a dissonant pair over it
+    P('Breakdown 1', dr(KK, two('X..X..X...X.X.X.'), { vol: 1.1 }), dr(SN, two('........X.......'), { vol: 0.95, verb: 0.1 }), dr(RB, two('x...x...x...x...'), { vol: 0.38 }),
+      dr(CR, 'X...............X...............', { vol: 0.55 }),
+      drv('=C2:3 =C2:3 =C2:2 .:2 =C2:2 =C2:2 F#5:2 =C2:3 =C2:3 =C2:2 G#5:4 G5:4', { vol: 0.58 }), bass('C1:3 C1:3 C1:2 .:2 C1:2 C1:2 F#1:2 C1:3 C1:3 C1:2 G#1:4 G1:4', { vol: 1.1 })),
+    P('Breakdown 2', dr(KK, two('X..X..X...X.X.X.'), { vol: 1.1 }), dr(SN, two('........X.......'), { vol: 0.95, verb: 0.1 }), dr(CR, 'X.......X.......X.......X.......', { vol: 0.55 }),
+      drv('=C2:3 =C2:3 =C2:2 .:2 =C2:2 =C2:2 F#5:2 =C2:3 =C2:3 =C2:2 G#5:4 G5:4', { vol: 0.58 }), bass('C1:3 C1:3 C1:2 .:2 C1:2 C1:2 F#1:2 C1:3 C1:3 C1:2 G#1:4 G1:4', { vol: 1.1 }),
+      leadL('G5:16 G#5:16', { vol: 0.5 }), leadR('F#5:16 G5:16', { vol: 0.48 })),
+    P('Solo 1', skank(), drv(trem('C5', 'G#5', 'A#5', 'G5'), { vol: 0.46 }), bass(trem('C2', 'G#1', 'A#1', 'G1')), leadL('C6:6 A#5:2 G5:4 G#5:4 G5:4 F5:4 D#5:8', { vol: 0.66 })),
+    P('Solo 2', skank(''), drv(trem('C5', 'G#5', 'A#5', 'G5'), { vol: 0.46 }), bass(trem('C2', 'G#1', 'A#1', 'G1')), leadR('D#5:2 F5:2 G5:2 A#5:2 C6:8 D6:4 C6:4 A#5:8', { vol: 0.64 })),
+    P('Twin 1', k.gallop('X'), drv(k.gal('C5', 4) + ' ' + k.gal('G#5', 4), { vol: 0.44 }), bass(k.gal('C2', 4) + ' ' + k.gal('G#1', 4)),
+      twin([['G5:2 F5:2 D#5:2 D5:2 C5:8 D5:2 D#5:2 F5:4 G5:8', 0]], { vol: 0.62 })),
+    P('Twin 2', k.gallop(''), dr(SN, '............................XXXX', { vol: 0.85 }), drv(k.gal('A#5', 4) + ' ' + k.gal('G5', 4), { vol: 0.44 }), bass(k.gal('A#1', 4) + ' ' + k.gal('G1', 4)),
+      twin([['G#5:4 G5:4 F5:4 D#5:4', 0], ['D5:8 B4:8', 1]], { vol: 0.62 })),
+    // the ending: piano and strings carry the chorus tune, softly, and fade
+    P('Outro 1', piano('Cm:8 Cm:8 Ab:8 Ab:8', { vol: 0.6 }), str('=G4:6 =G#4:2 =G4:4 =D#4:4 =C4:8 =D4:4 =D#4:4', { vol: 0.5 }), bass('C2:16 G#1:16', { vol: 0.5 })),
+    P('Outro 2', piano('Eb:8 Eb:8 G:8 G:8', { vol: 0.6 }), str('=D#4:6 =F4:2 =G4:4 =A#4:4 =G4:8 =B3:8', { vol: 0.5 }), bass('D#2:16 G1:16', { vol: 0.5 })),
+  ];
+  const V = ['Verse 1', 'Verse 1', 'Verse 2', 'Verse 2'], PR = ['Pre 1', 'Pre 2'], CH = ['Chorus 1', 'Chorus 2', 'Chorus 3', 'Chorus 4'], RF = ['Riff 1', 'Riff 2'];
+  const form = [
+    ['Intro', ['Intro 1', 'Intro 2'], 2], ['Riff', RF, 2],
+    ['Verse', V, 1], ['Pre-chorus', PR, 2], ['Chorus', CH, 2], ['Riff', RF, 1],
+    ['Verse', V, 1], ['Pre-chorus', PR, 2], ['Chorus', CH, 2], ['Riff', RF, 1],
+    ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2],
+    ['Solo', ['Solo 1', 'Solo 2'], 2], ['Twin solo', ['Twin 1', 'Twin 2'], 2], ['Riff', RF, 1],
+    ['Pre-chorus', PR, 1], ['Chorus', CH, 2], ['Outro', ['Outro 1', 'Outro 2'], 3],
+  ];
+  return parts(188, pats, form, { bassStyle: 'growl', bassTuning: 'standard', guitarAmp: 'twinlead', guitarTuning: 'dropC' });
+}
+
+// =============================================================================================
+// "Lanterns for the Lost": in the style of Nightmare (2010). G minor, 112 bpm.
+// Dark and heavy: a low piano and strings opening, a chromatic riff (the flat second and the
+// tritone), sparse verses that thicken, a slow huge chorus, a dark half-time bridge, slow singing
+// solos, the riff to finish.
+function lanterns() {
+  const k = kit(7);   // G
+  const { drv, bass, leadL, leadR, str, piano, twin, dr } = k;
+  const heavy = (crash = 'X') => [dr(KK, two('X.XX..X.XX..X.XX'), { vol: 1.05 }), dr(SN, two('....X.......X...'), { vol: 0.95, verb: 0.08 }),
+    dr(RD, two('x.x.x.x.x.x.x.x.'), { vol: 0.32, pan: -0.3 }), dr(CR, crash.padEnd(32, '.'), { vol: 0.55 })];
+  const RA = '=G2:2 =G2 =G2 G#5:2 =G2:2 A5:2 =G2 =G2 A#5:4', RAB = 'G1:2 G1 G1 G#1:2 G1:2 A1:2 G1 G1 A#1:4';
+  const pats = [
+    P('Intro 1', piano('Gm:16 Eb:16', { vol: 0.6 }), str('Gm:16 Eb:16', { vol: 0.55 }), bass('G1:16 D#2:16', { vol: 0.6 }),
+      dr(T3, 'X...............X...............', { vol: 0.6 }), leadR('D5:8 D#5:8 D5:8 A#4:8', { vol: 0.5, pan: 0.3, verb: 0.5 })),
+    P('Intro 2', piano('Cm:16 D:16', { vol: 0.6 }), str('Cm:16 D:16', { vol: 0.55 }), bass('C2:16 D2:16', { vol: 0.6 }),
+      dr(T3, 'X...............X.......X.X.XXXX', { vol: 0.65 }), dr(SN, '........................x.x.XXXX', { vol: 0.75 }), leadR('C5:8 A#4:8 A4:16', { vol: 0.5, pan: 0.3, verb: 0.5 })),
+    P('Riff 1', heavy(), drv(RA + ' =G2:2 =G2 =G2 G#5:2 =G2:2 D#5:4 D5:4', { vol: 0.58 }), bass(RAB + ' G1:2 G1 G1 G#1:2 G1:2 D#2:4 D2:4', { vol: 1.05 })),
+    P('Riff 2', heavy(''), dr(T3, '............................XXXX', { vol: 0.8 }), drv(RA + ' =G2:2 =G2 =G2 G#5:2 =G2:2 C#5:4 D5:4', { vol: 0.58 }),
+      bass(RAB + ' G1:2 G1 G1 G#1:2 G1:2 C#2:4 D2:4', { vol: 1.05 }), leadL('.:16 G5:4 G#5:4 A5:8', { vol: 0.5 })),
+    // verses: sparse first (held chords, kick and snare), then on the riff's chugs
+    P('Verse 1', dr(KK, two('X.......X.X.....'), { vol: 0.95 }), dr(SN, two('....X.......X...'), { vol: 0.8 }), dr(HH, two('x.x.x.x.x.x.x.x.'), { vol: 0.28, pan: 0.3 }),
+      drv('G5:16 G#5:8 F5:8', { vol: 0.36 }), bass('G1:16 G#1:8 F1:8'), leadL('G4:6 A#4:2 A4:8 G4:4 F4:4 D4:8', { vol: 0.5, pan: -0.2 })),
+    P('Verse 2', heavy(''), drv(RA + ' =G2:2 =G2 =G2 G#5:2 =G2:2 D#5:4 D5:4', { vol: 0.5 }), bass(RAB + ' G1:2 G1 G1 G#1:2 G1:2 D#2:4 D2:4'),
+      leadL('G4:6 A#4:2 C5:8 D5:4 C5:4 A#4:8', { vol: 0.52, pan: -0.2 })),
+    P('Pre 1', k.half('X'), drv('D#5:16 F5:16', { vol: 0.44 }), str('Eb:16 F:16'), bass(rep('D#2:2', 8) + ' ' + rep('F1:2', 8)), leadL('A#4:8 C5:8 D5:16', { vol: 0.52, pan: -0.2 })),
+    P('Pre 2', k.half(''), dr(SN, '........X...............X.X.XXXX', { vol: 0.9 }), drv('C5:16 D5:16', { vol: 0.46 }), str('Cm:16 D:16'), bass(rep('C2:2', 8) + ' ' + rep('D2:2', 8)),
+      leadL('D#5:8 D5:8 C5:8 A4:8', { vol: 0.52, pan: -0.2 })),
+    P('Chorus 1', k.drive(), drv('G5:16 D#5:16', { vol: 0.46 }), str('Gm:16 Eb:16'), bass(rep('G1:2', 8) + ' ' + rep('D#2:2', 8)),
+      twin([['D5:6 D#5:2 D5:4 A#4:4 G5:8 F5:4 D#5:4', 0]], { vol: 0.62 })),
+    P('Chorus 2', k.drive(''), drv('A#5:16 F5:16', { vol: 0.46 }), str('Bb:16 F:16'), bass(rep('A#1:2', 8) + ' ' + rep('F1:2', 8)),
+      twin([['A#4:6 C5:2 D5:4 F5:4 D5:8 C5:8', 0]], { vol: 0.62 })),
+    P('Chorus 3', k.drive('X'), drv('G5:16 D#5:16', { vol: 0.46 }), str('Gm:16 Eb:16'), bass(rep('G1:2', 8) + ' ' + rep('D#2:2', 8)),
+      twin([['D5:6 D#5:2 D5:4 A#4:4 G5:6 A5:2 A#5:8', 0]], { vol: 0.62 })),
+    P('Chorus 4', heavy(''), dr(T3, '............................XXXX', { vol: 0.8 }), drv('C5:16 D5:16', { vol: 0.46 }), str('Cm:16 D:16'), bass(rep('C2:2', 8) + ' ' + rep('D2:2', 8)),
+      twin([['A#5:8 A5:8', 0, -2], ['F#5:16', 1, -2]], { vol: 0.62 })),
+    P('Bridge 1', k.half('X'), drv('C5:16 D5:16', { vol: 0.38 }), str('Cm:16 D:16', { vol: 0.75 }), bass('C2:16 D2:16'), leadR('G5:12 F#5:4 D5:16', { vol: 0.56, pan: 0.3, verb: 0.45 })),
+    P('Bridge 2', k.half(''), dr(T3, '........................x.x.xxxx', { vol: 0.7 }), drv('D#5:16 D5:16', { vol: 0.38 }), str('Eb:16 D:16', { vol: 0.75 }), bass('D#2:16 D2:16'),
+      leadR('G5:8 A#5:8 A5:16', { vol: 0.56, pan: 0.3, verb: 0.45 })),
+    P('Solo 1', k.drive('X'), drv('G5:16 D#5:16', { vol: 0.42 }), bass(rep('G1:2', 8) + ' ' + rep('D#2:2', 8)), leadL('G5:8 A#5:4 A5:2 G5:2 F5:8 D5:8', { vol: 0.66 })),
+    P('Solo 2', k.drive(''), drv('A#5:16 F5:16', { vol: 0.42 }), bass(rep('A#1:2', 8) + ' ' + rep('F1:2', 8)), leadR('F5:6 G5:2 A#5:8 C6:4 A#5:4 A5:8', { vol: 0.64 })),
+    P('Twin 1', k.drive(''), drv('C5:16 D5:16', { vol: 0.42 }), str('Cm:16 D:16', { vol: 0.5 }), bass(rep('C2:2', 8) + ' ' + rep('D2:2', 8)),
+      twin([['D5:4 D#5:4 F5:4 G5:4', 0], ['A5:8 F#5:8', 1]], { vol: 0.62 })),
+    P('Twin 2', heavy(''), dr(SN, '............................XXXX', { vol: 0.85 }), drv('G5:16 D#5:16', { vol: 0.42 }), str('Gm:16 Eb:16', { vol: 0.5 }), bass(rep('G1:2', 8) + ' ' + rep('D#2:2', 8)),
+      twin([['A#5:8 A5:4 G5:4 D#5:8 D5:8', 0, -2]], { vol: 0.62 })),
+    P('End', dr(KK, 'X' + '.'.repeat(31), { vol: 1.1 }), dr(CR, 'X' + '.'.repeat(31), { vol: 0.7 }), dr(SN, 'X' + '.'.repeat(31), { vol: 0.9 }),
+      drv('G5:32', { vol: 0.5 }), bass('G1:32'), str('Gm:32', { vol: 0.6 }), piano('Gm:32', { vol: 0.5 })),
+  ];
+  const V = ['Verse 1', 'Verse 1', 'Verse 2', 'Verse 2'], PR = ['Pre 1', 'Pre 2'], CH = ['Chorus 1', 'Chorus 2', 'Chorus 3', 'Chorus 4'], RF = ['Riff 1', 'Riff 2'];
+  const form = [
+    ['Intro', ['Intro 1', 'Intro 2'], 2], ['Riff', RF, 2],
+    ['Verse', V, 1], ['Pre-chorus', PR, 1], ['Chorus', CH, 1], ['Riff', RF, 1],
+    ['Verse', V, 1], ['Pre-chorus', PR, 1], ['Chorus', CH, 1], ['Riff', RF, 1],
+    ['Bridge', ['Bridge 1', 'Bridge 2'], 2], ['Solo', ['Solo 1', 'Solo 2'], 1], ['Twin solo', ['Twin 1', 'Twin 2'], 1],
+    ['Pre-chorus', PR, 1], ['Chorus', CH, 2], ['Riff', RF, 2], ['End', ['End'], 1],
+  ];
+  return parts(112, pats, form, { bassStyle: 'growl', bassTuning: 'standard', guitarAmp: 'twinlead', guitarTuning: 'standard' });
+}
+
+// =============================================================================================
+// "Iron Psalm": in the style of Hail to the King (2013). A minor, 98 bpm.
+// Bare bones and riff-led, classic metal and blues rock: one big single-note riff doubled by the
+// bass, thumping roomy drums, a chanting chorus, a half-time bridge, bluesy solos left and right.
+function psalm() {
+  const k = kit(9);   // A
+  const { drv, bass, leadL, leadR, str, twin, dr } = k;
+  const stomp = (crash = 'X') => [dr(KK, two('X.....X.X.X.....'), { vol: 1.1 }), dr(SN, two('....X.......X...'), { vol: 1, verb: 0.12 }),
+    dr(HO, two('x.x.x.x.x.x.x.x.'), { vol: 0.36, pan: 0.3 }), dr(CR, crash.padEnd(32, '.'), { vol: 0.55 })];
+  const RI = '=A2:2 =A2 =C3 =A2:2 =D3:2 =D#3 =E3:3 =G3:2 =E3:2', RIB = 'A1:2 A1 C2 A1:2 D2:2 D#2 E2:3 G2:2 E2:2';
+  const R1 = RI + ' =A2:2 =A2 =C3 =A2:2 =G2:2 =E2:4 G5:2 A5:2', R1B = RIB + ' A1:2 A1 C2 A1:2 G1:2 E1:4 G1:2 A1:2';
+  const R2 = RI + ' =A2:2 =A2 =C3 =A2:2 =G2:2 F5:4 E5:4', R2B = RIB + ' A1:2 A1 C2 A1:2 G1:2 F1:4 E1:4';
+  const pats = [
+    P('Intro 1', dr(KK, 'X.......X.......X.......X.......', { vol: 0.9 }), dr(CR, 'X' + '.'.repeat(31), { vol: 0.5 }),
+      drv('A5:16 F5:16', { vol: 0.4 }), leadL('E5:8 D5:4 C5:4 D5:16', { vol: 0.55, pan: -0.2, verb: 0.45 })),
+    P('Intro 2', dr(KK, 'X.......X.......X.......X.X.XXXX', { vol: 0.9 }), dr(SN, '........................X.X.XXXX', { vol: 0.8 }),
+      drv('C5:16 E5:16', { vol: 0.42 }), twin([['C5:8 B4:4 A4:4', 0], ['G#4:16', 1]], { vol: 0.55, verb: 0.45 })),
+    P('Riff 1', stomp(), drv(R1, { vol: 0.58 }), bass(R1B, { vol: 1.05 })),
+    P('Riff 2', stomp(''), dr(T3, '............................XXXX', { vol: 0.85 }), drv(R2, { vol: 0.58 }), bass(R2B, { vol: 1.05 })),
+    P('Verse 1', [dr(KK, two('X.......X.X.....'), { vol: 1 }), dr(SN, two('....X.......X...'), { vol: 0.9, verb: 0.12 }), dr(HH, two('x.x.x.x.x.x.x.x.'), { vol: 0.3, pan: 0.3 })],
+      bass(R1B, { vol: 1.05 }), drv('A5:32', { vol: 0.3 }), leadL('E5:4 D5:4 C5:4 A4:4 C5:8 A4:8', { vol: 0.5, pan: -0.2 })),
+    P('Verse 2', stomp(''), drv(R2, { vol: 0.5 }), bass(R2B, { vol: 1.05 }), leadL('E5:4 D5:4 C5:4 D5:4 E5:8 G5:8', { vol: 0.52, pan: -0.2 })),
+    P('Pre 1', k.half('X'), drv('F5:16 G5:16', { vol: 0.46 }), bass(rep('F1:2', 8) + ' ' + rep('G1:2', 8)), leadL('A4:8 C5:8 D5:16', { vol: 0.52, pan: -0.2 })),
+    P('Pre 2', k.half(''), dr(SN, '........X...............X.X.XXXX', { vol: 0.95 }), drv('D5:16 E5:16', { vol: 0.48 }), bass(rep('D2:2', 8) + ' ' + rep('E2:2', 8)),
+      leadL('F5:8 E5:8 D5:8 B4:8', { vol: 0.52, pan: -0.2 })),
+    P('Chorus 1', stomp('X'), drv('A5:16 F5:16', { vol: 0.48 }), str('Am:16 F:16', { vol: 0.4 }), bass(rep('A1:2', 8) + ' ' + rep('F1:2', 8)),
+      twin([['E5:6 D5:2 C5:4 D5:4 E5:8 G5:4 E5:4', 0]], { vol: 0.62 })),
+    P('Chorus 2', stomp(''), drv('C5:16 G5:16', { vol: 0.48 }), str('C:16 G:16', { vol: 0.4 }), bass(rep('C2:2', 8) + ' ' + rep('G1:2', 8)),
+      twin([['C5:6 D5:2 E5:4 G5:4 A5:16', 0]], { vol: 0.62 })),
+    P('Chorus 3', stomp('X'), drv('A5:16 F5:16', { vol: 0.48 }), str('Am:16 F:16', { vol: 0.4 }), bass(rep('A1:2', 8) + ' ' + rep('F1:2', 8)),
+      twin([['E5:6 D5:2 C5:4 D5:4 E5:4 G5:4 A5:8', 0]], { vol: 0.62 })),
+    P('Chorus 4', stomp(''), dr(T3, '............................XXXX', { vol: 0.85 }), drv('D5:16 E5:16', { vol: 0.48 }), str('Dm:16 E:16', { vol: 0.4 }),
+      bass(rep('D2:2', 8) + ' ' + rep('E2:2', 8)), twin([['D5:8 C5:8', 0], ['B4:16', 1]], { vol: 0.62 })),
+    P('Bridge 1', k.half('X'), drv('D5:16 F5:16', { vol: 0.42 }), bass('D2:16 F1:16'), str('Dm:16 F:16', { vol: 0.5 }), leadR('A5:12 G5:4 E5:16', { vol: 0.56, pan: 0.3, verb: 0.4 })),
+    P('Bridge 2', k.half(''), dr(T3, '........................x.x.xxxx', { vol: 0.75 }), drv('G5:16 E5:16', { vol: 0.42 }), bass('G1:16 E1:16'), str('G:16 E:16', { vol: 0.5 }),
+      leadR('G5:8 D5:8 E5:16', { vol: 0.56, pan: 0.3, verb: 0.4 })),
+    P('Solo 1', stomp(), drv(R1, { vol: 0.5 }), bass(R1B, { vol: 1.05 }), leadL('A5:4 C6:4 A5:2 G5:2 E5:4 G5:6 A5:2 C6:8', { vol: 0.66 })),
+    P('Solo 2', stomp(''), drv(R2, { vol: 0.5 }), bass(R2B, { vol: 1.05 }), leadR('E5:2 G5:2 A5:2 C6:2 D6:8 C6:4 A5:4 G5:8', { vol: 0.64 })),
+    P('Twin 1', stomp('X'), drv('F5:16 G5:16', { vol: 0.44 }), bass(rep('F1:2', 8) + ' ' + rep('G1:2', 8)), twin([['C5:4 D5:4 E5:4 F5:4 G5:8 E5:8', 0]], { vol: 0.62 })),
+    P('Twin 2', stomp(''), dr(SN, '............................XXXX', { vol: 0.9 }), drv('A5:16 E5:16', { vol: 0.44 }), bass(rep('A1:2', 8) + ' ' + rep('E1:2', 8)),
+      twin([['A5:8 G5:8', 0, -2], ['E5:16', 1, -2]], { vol: 0.62 })),
+    P('End', dr(KK, 'X' + '.'.repeat(31), { vol: 1.1 }), dr(CR, 'X' + '.'.repeat(31), { vol: 0.7 }), dr(SN, 'X' + '.'.repeat(31), { vol: 0.9 }),
+      drv('A5:32', { vol: 0.5 }), bass('A1:32'), twin([['A4:32', 0]], { vol: 0.5 })),
+  ];
+  const V = ['Verse 1', 'Verse 1', 'Verse 2', 'Verse 2'], PR = ['Pre 1', 'Pre 2'], CH = ['Chorus 1', 'Chorus 2', 'Chorus 3', 'Chorus 4'], RF = ['Riff 1', 'Riff 2'];
+  const form = [
+    ['Intro', ['Intro 1', 'Intro 2'], 1], ['Riff', RF, 2],
+    ['Verse', V, 1], ['Pre-chorus', PR, 1], ['Chorus', CH, 1], ['Riff', RF, 1],
+    ['Verse', V, 1], ['Pre-chorus', PR, 1], ['Chorus', CH, 1], ['Riff', RF, 1],
+    ['Bridge', ['Bridge 1', 'Bridge 2'], 2], ['Solo', ['Solo 1', 'Solo 2'], 1], ['Twin solo', ['Twin 1', 'Twin 2'], 1],
+    ['Chorus', CH, 2], ['Riff', RF, 1], ['End', ['End'], 1],
+  ];
+  return parts(98, pats, form, { bassStyle: 'growl', bassTuning: 'standard', guitarAmp: 'twinlead', guitarTuning: 'standard' });
+}
+
+// =============================================================================================
+// "Ruin Choir": in the style of Sounding the Seventh Trumpet (2001). C sharp minor, drop C, 200 bpm.
+// The rawest: a hardcore-fast riff on a thrash beat, chugging verses, a short melodic chorus, a heavy
+// breakdown, one harmonised lead break, and straight back into the riff to end.
+function ruin() {
+  const k = kit(1);   // C#
+  const { drv, bass, leadL, twin, dr } = k;
+  const skank = (crash = 'X') => [dr(KK, two('X...X...X...X...'), { vol: 1 }), dr(SN, two('..X...X...X...X.'), { vol: 0.88 }),
+    dr(HH, two('x.x.x.x.x.x.x.x.'), { vol: 0.3, pan: 0.3 }), dr(CR, crash.padEnd(32, '.'), { vol: 0.5 })];
+  const RF1 = '=C#2 =C#2 =C#2 =C#2 E5:2 =C#2 =C#2 D#5:2 =C#2 =C#2 D5:4', RF1B = 'C#1 C#1 C#1 C#1 E1:2 C#1 C#1 D#1:2 C#1 C#1 D1:4';
+  const pats = [
+    P('Intro', dr(KK, 'X...X...X...X...X...X...XXXXXXXX', { vol: 0.9 }), dr(SN, '........................X.X.XXXX', { vol: 0.8 }), dr(CR, 'X' + '.'.repeat(31), { vol: 0.5 }),
+      drv('C#5:16 A5:16', { vol: 0.45 }), bass('C#1:16 A1:16', { vol: 0.8 })),
+    P('Riff 1', skank(), drv(RF1 + ' ' + RF1, { vol: 0.56 }), bass(RF1B + ' ' + RF1B)),
+    P('Riff 2', skank(''), dr(T3, '............................XXXX', { vol: 0.8 }), drv(RF1 + ' A5:4 G#5:4 G5:4 F#5:4', { vol: 0.56 }), bass(RF1B + ' A1:4 G#1:4 G1:4 F#1:4')),
+    P('Verse 1', dr(KK, two('XX.XX.X.XX.X....'), { vol: 1 }), dr(SN, two('....X.......X...'), { vol: 0.88 }), dr(HH, two('x.x.x.x.x.x.x.x.'), { vol: 0.3 }),
+      drv(rep('=C#2', 12) + ' E5:2 D#5:2 ' + rep('=C#2', 12) + ' G5:4', { vol: 0.54 }), bass(rep('C#1', 12) + ' E1:2 D#1:2 ' + rep('C#1', 12) + ' G1:4'),
+      leadL('G#4:8 A4:4 G#4:4 E4:8 D#4:8', { vol: 0.45, pan: -0.2 })),
+    P('Verse 2', dr(KK, two('XXXXXXXXXXXXXXXX'), { vol: 0.8 }), dr(SN, two('....X.......X...'), { vol: 0.88 }), dr(RD, two('x.x.x.x.x.x.x.x.'), { vol: 0.3, pan: -0.3 }),
+      drv(rep('=C#2', 12) + ' E5:2 D#5:2 ' + rep('=C#2', 12) + ' G5:4', { vol: 0.56 }), bass(rep('C#1', 12) + ' E1:2 D#1:2 ' + rep('C#1', 12) + ' G1:4'),
+      leadL('G#4:8 B4:4 C#5:4 E5:8 D#5:8', { vol: 0.47, pan: -0.2 })),
+    P('Chorus 1', k.drive(), drv('A5:16 E5:16', { vol: 0.48 }), bass(rep('A1:2', 8) + ' ' + rep('E2:2', 8)), twin([['E5:6 F#5:2 E5:4 C#5:4 B4:8 C#5:8', 0]], { vol: 0.6 })),
+    P('Chorus 2', k.drive(''), dr(T3, '............................XXXX', { vol: 0.8 }), drv('B5:16 G#5:16', { vol: 0.48 }), bass(rep('B1:2', 8) + ' ' + rep('G#1:2', 8)),
+      twin([['D#5:6 E5:2 F#5:4 E5:4', 0], ['D#5:8 C5:8', 1]], { vol: 0.6 })),
+    P('Breakdown', dr(KK, two('X..X..X...X.X.X.'), { vol: 1.1 }), dr(SN, two('........X.......'), { vol: 0.95, verb: 0.1 }), dr(CR, 'X.......X.......X.......X.......', { vol: 0.55 }),
+      drv('=C#2:3 =C#2:3 =C#2:2 .:2 =C#2:2 =C#2:2 G5:2 =C#2:3 =C#2:3 =C#2:2 A5:4 G#5:4', { vol: 0.6 }), bass('C#1:3 C#1:3 C#1:2 .:2 C#1:2 C#1:2 G1:2 C#1:3 C#1:3 C#1:2 A1:4 G#1:4', { vol: 1.1 })),
+    P('Lead 1', skank('X'), drv(RF1 + ' ' + RF1, { vol: 0.5 }), bass(RF1B + ' ' + RF1B), twin([['C#5:2 D#5:2 E5:2 F#5:2 G#5:8 F#5:4 E5:4 D#5:8', 0]], { vol: 0.62 })),
+    P('Lead 2', skank(''), dr(SN, '............................XXXX', { vol: 0.85 }), drv(RF1 + ' A5:4 G#5:4 G5:4 F#5:4', { vol: 0.5 }), bass(RF1B + ' A1:4 G#1:4 G1:4 F#1:4'),
+      twin([['E5:4 D#5:4 C#5:4 B4:4 A4:8', 0], ['G#4:8', 1]], { vol: 0.62 })),
+    P('End', dr(KK, 'X' + '.'.repeat(31), { vol: 1.1 }), dr(CR, 'X' + '.'.repeat(31), { vol: 0.7 }), dr(SN, 'X' + '.'.repeat(31), { vol: 0.9 }),
+      drv('C#5:32', { vol: 0.5 }), bass('C#1:32')),
+  ];
+  const V = ['Verse 1', 'Verse 1', 'Verse 2', 'Verse 2'], CH = ['Chorus 1', 'Chorus 2'], RF = ['Riff 1', 'Riff 2'];
+  const form = [
+    ['Intro', ['Intro'], 2], ['Riff', RF, 2], ['Verse', V, 2], ['Chorus', CH, 2], ['Riff', RF, 2],
+    ['Verse', V, 2], ['Chorus', CH, 2], ['Breakdown', ['Breakdown'], 8], ['Lead', ['Lead 1', 'Lead 2'], 4],
+    ['Riff', RF, 1], ['Chorus', CH, 4], ['Riff', RF, 2], ['End', ['End'], 1],
+  ];
+  return parts(200, pats, form, { bassStyle: 'growl', bassTuning: 'standard', guitarAmp: 'twinlead', guitarTuning: 'dropC' });
+}
+
 // slug -> the song, the album mix it is made for, seconds of fade at the end (0 = ends on its last hit)
 export const ALBUM_SONGS = {
   'crown-of-cinders': { title: 'Crown of Cinders', album: 'City of Evil', style: 'city-of-evil', parts: cinders, fade: 0 },
   'velvet-gallows': { title: 'Velvet Gallows', album: 'Avenged Sevenfold (2007)', style: 'avenged-sevenfold-2007', parts: gallows, fade: 0 },
+  'hymn-for-the-unburied': { title: 'Hymn for the Unburied', album: 'Waking the Fallen', style: 'waking-the-fallen', parts: unburied, fade: 10 },
+  'lanterns-for-the-lost': { title: 'Lanterns for the Lost', album: 'Nightmare', style: 'nightmare', parts: lanterns, fade: 0 },
+  'iron-psalm': { title: 'Iron Psalm', album: 'Hail to the King', style: 'hail-to-the-king', parts: psalm, fade: 0 },
+  'ruin-choir': { title: 'Ruin Choir', album: 'Sounding the Seventh Trumpet', style: 'sounding-the-seventh-trumpet', parts: ruin, fade: 0 },
 };
