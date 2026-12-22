@@ -19,7 +19,7 @@ export function rng(seed = 1) {
 // drawing in whole pixels
 export function painter(ctx) {
   const P = {
-    ctx,
+    ctx, w: ctx.canvas.width, h: ctx.canvas.height,
     rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
     px(x, y, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); },
     // two colours mixed in a checker of pixels (the old way to show a shade between two colours)
@@ -130,27 +130,27 @@ export function labels({ title, about = '', colour = PAL.amber }) {
     },
     draw(P, dt) {
       t += dt; tagT += dt;
-      // the title card: slides down at the start, stays about four seconds, slides away
+      // on a bigger canvas (the detailed scenes) every size is multiplied, so labels look the same
+      const k = Math.max(1, Math.round(P.w / W)), PW = P.w, PH = P.h;
+      const plateK = (x, y, w, h) => { P.rect(x, y, w, h, PAL.ink); P.rect(x, y, w, k, PAL.dark); P.rect(x, y + h - k, w, k, colour); P.ctx.fillStyle = PAL.ink; for (let i = k; i < w + k; i += k) if ((i / k + y / k | 0) % 2 === 0) P.ctx.fillRect(x + i, y + h, k, k); };
       const inT = Math.min(1, t / 0.4), outT = Math.max(0, (t - 4.6) / 0.4);
       if (outT < 1) {
-        const tw = textWidth(T, 2), aw = textWidth(about), w = Math.max(tw, aw) + 14, h = about ? 26 : 18;
-        const x = Math.round((W - w) / 2), y = Math.round(-h + (h + 34) * (1 - (1 - inT) ** 2) - (h + 40) * outT * outT);
-        plate(P, x, y, w, h, colour);
-        text(P, T, x + 7, y + 4, PAL.white, 2, PAL.dark);
-        if (about) text(P, about, Math.round((W - aw) / 2), y + 17, colour);
+        const tw = textWidth(T, 2 * k), aw = textWidth(about, k), w = Math.max(tw, aw) + 14 * k, h = (about ? 26 : 18) * k;
+        const x = Math.round((PW - w) / 2), y = Math.round(-h + (h + 34 * k) * (1 - (1 - inT) ** 2) - (h + 40 * k) * outT * outT);
+        plateK(x, y, w, h);
+        text(P, T, Math.round((PW - tw) / 2), y + 4 * k, PAL.white, 2 * k, PAL.dark);
+        if (about) text(P, about, Math.round((PW - aw) / 2), y + 17 * k, colour, k);
       }
-      // the section tag: slides in from the left at the bottom, stays two and a half seconds
       if (tagT < 3 && tagName) {
-        const w = textWidth(tagName) + 9, s = tagT < 0.25 ? tagT / 0.25 : tagT > 2.6 ? 1 - (tagT - 2.6) / 0.4 : 1;
-        const x = Math.round(-w + (w + 4) * s), y = H - 13;
-        plate(P, x, y, w, 10, colour); P.rect(x + 2, y + 3, 1, 3, colour);
-        text(P, tagName, x + 5, y + 2, PAL.white);
+        const w = textWidth(tagName, k) + 9 * k, s = tagT < 0.25 ? tagT / 0.25 : tagT > 2.6 ? 1 - (tagT - 2.6) / 0.4 : 1;
+        const x = Math.round(-w + (w + 4 * k) * s), y = PH - 13 * k;
+        plateK(x, y, w, 10 * k); P.rect(x + 2 * k, y + 3 * k, k, 3 * k, colour);
+        text(P, tagName, x + 5 * k, y + 2 * k, PAL.white, k);
       }
-      // the end card, two seconds after the last part begins
       if (endT >= 0 && t - endT > 1.5) {
-        const k = Math.min(1, (t - endT - 1.5) / 0.6), tw = textWidth(T, 2), w = tw + 14;
-        const x = Math.round((W - w) / 2), y = Math.round(10 + (1 - k) * 8);
-        if (k > 0.2) { plate(P, x, y, w, 30, colour); text(P, T, x + 7, y + 5, PAL.white, 2, PAL.dark); const m = 'MADE ON THE DRUM PAD'; text(P, m, Math.round((W - textWidth(m)) / 2), y + 20, colour); }
+        const q = Math.min(1, (t - endT - 1.5) / 0.6), tw = textWidth(T, 2 * k), w = tw + 14 * k;
+        const x = Math.round((PW - w) / 2), y = Math.round((10 + (1 - q) * 8) * k);
+        if (q > 0.2) { plateK(x, y, w, 30 * k); text(P, T, x + 7 * k, y + 5 * k, PAL.white, 2 * k, PAL.dark); const m = 'MADE ON THE DRUM PAD'; text(P, m, Math.round((PW - textWidth(m, k)) / 2), y + 20 * k, colour, k); }
       }
     },
   };

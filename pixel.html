@@ -57,13 +57,13 @@ import { SCENES, ABOUT } from './src/pixel/scenes.js';
 const $ = (id) => document.getElementById(id);
 const sound = createSound(), m = createDrumMachine(sound, { keep: false });
 const ctx = $('c').getContext('2d'), P = painter(ctx);
-let slug = (location.hash.match(/song=([\w-]+)/) || [])[1];
+let slug = (location.hash.match(/song=([\w/-]+)/) || [])[1];
 if (!SCENES[slug]) slug = 'paper-boats';
-let scene = SCENES[slug][0].create(), lab = labels({ title: scene.title, about: ABOUT[slug] }), loading = false;
+let scene = SCENES[slug][0].create(), lab = labels({ title: scene.title, about: ABOUT[slug.split('/').pop()] }), loading = false;
 
 $('pick').innerHTML = Object.entries(SCENES).map(([k, [mod, about]]) => { const s = mod.create(); return `<button data-k="${k}"><b>${s.title}</b><small>${about}</small></button>`; }).join('');
 function choose(k) {
-  slug = k; scene = SCENES[k][0].create(); lab = labels({ title: scene.title, about: ABOUT[k] }); m.stop();
+  slug = k; scene = SCENES[k][0].create(); { const [w, h] = SCENES[k][0].SIZE || [W, H]; $('c').width = w; $('c').height = h; P.w = w; P.h = h; } lab = labels({ title: scene.title, about: ABOUT[k.split('/').pop()] }); m.stop();
   history.replaceState(null, '', '#song=' + k);
   $('pick').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
   $('song').textContent = scene.title; $('title').textContent = scene.title; $('over').hidden = false; $('where').textContent = 'Stopped';
@@ -78,7 +78,7 @@ async function play() {
   loading = true; $('go').textContent = 'Loading the instruments…'; $('where').textContent = 'Loading…';
   await m.preload();
   loading = false; $('go').textContent = '▶ Play';
-  scene = SCENES[slug][0].create(); lab = labels({ title: scene.title, about: ABOUT[slug] });
+  scene = SCENES[slug][0].create(); lab = labels({ title: scene.title, about: ABOUT[slug.split('/').pop()] });
   m.start(0);
 }
 $('go').addEventListener('click', play); $('pp').addEventListener('click', play);
@@ -93,7 +93,7 @@ function frame(now) {
   scene.draw(P, dt); if (m.playing) lab.draw(P, dt);
   requestAnimationFrame(frame);
 }
-addEventListener('hashchange', () => { const k = (location.hash.match(/song=([\w-]+)/) || [])[1]; if (SCENES[k] && k !== slug) choose(k); });
+addEventListener('hashchange', () => { const k = (location.hash.match(/song=([\w/-]+)/) || [])[1]; if (SCENES[k] && k !== slug) choose(k); });
 choose(slug); requestAnimationFrame(frame);
 window.__pixel = { m, sound, get scene() { return scene; }, setScene: choose };
 </script>

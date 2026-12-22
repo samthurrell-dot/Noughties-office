@@ -21,7 +21,8 @@ export function film(mod, about, { fps = 30 } = {}) {
     }
   });
   const duration = t + 3;
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const [cw, ch] = mod.SIZE || [W, H];   // the detailed scenes draw on a canvas twice the size
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const ctx = cv.getContext('2d'), P = painter(ctx), L = labels({ title: scene.title, about });
   let f = 0, s = 0;
   const fake = { state: st, pos: { i: 0 } };

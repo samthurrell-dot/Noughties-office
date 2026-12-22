@@ -6,8 +6,19 @@ import * as kitchen from './sunday-kitchen.js';
 import * as harbour from './harbour-lights.js';
 import * as road from './long-way-round.js';
 import * as gate from './rusty-gate.js';
+import * as hdBoats from './hd/paper-boats.js';
+import * as hdKitchen from './hd/sunday-kitchen.js';
+import * as hdHarbour from './hd/harbour-lights.js';
+import * as hdRoad from './hd/long-way-round.js';
+import * as hdGate from './hd/rusty-gate.js';
 
 export const SCENES = {
+  // the detailed versions (round 21): twice the pixels and many more shades
+  'hd/harbour-lights': [hdHarbour, 'Detailed: the harbour at night, mirrored in the water'],
+  'hd/paper-boats': [hdBoats, 'Detailed: the paper boat, brick terraces, a park river and the sea'],
+  'hd/sunday-kitchen': [hdKitchen, 'Detailed: the Sunday kitchen, the radio, toast and pancakes'],
+  'hd/long-way-round': [hdRoad, 'Detailed: the pickup and its dog, afternoon to morning'],
+  'hd/rusty-gate': [hdGate, 'Detailed: the farmyard at sundown, two players and the gate'],
   'paper-boats': [boats, 'A paper boat from the gutter after the rain, down a sunny river and out to sea'],
   'sunday-kitchen': [kitchen, 'A Sunday morning kitchen: the radio plays, toast pops, pancakes flip'],
   'harbour-lights': [harbour, 'A harbour at night: every note of the tune lights a bulb over the quay'],
