@@ -74,7 +74,7 @@ function harbourPats() {
       drv('E5:8 C5:8 D5:8 B5:8', { vol: 0.42 }), bass('E1:8 C2:8 D2:8 B1:8'), str('Em:8 C:8 D:8 B:8', { vol: 0.75 }),
       leadL('B4:4 E5:4 G5:8 F#5:8 D#5:8', { vol: 0.6, pan: -0.15, verb: 0.4 })),
     // the hook: the twin-lead tune (Em, C | D, B); it starts every chorus and ends the song
-    P('Hook 1', '4/4 two bars', gallop(true), drv('E5:6 x:2 x:8 C5:6 x:2 x:8'), bass(gal('E1', 4) + ' ' + gal('C2', 4)),
+    P('Hook 1', '4/4 two bars', rock(true), drv('E5:6 x:2 x:8 C5:6 x:2 x:8'), bass(Array(8).fill('E1:2').join(' ') + ' ' + Array(8).fill('C2:2').join(' ')),   // straight: the gallop waits for Hook 2 (Sam: heaviness for emphasis)
       twin([['B4:4 E5:2 F#5:2 G5:4 F#5:2 E5:2', N], ['G5:3 A5:1 G5:2 E5:2 C5:6 D5:2', N]]), str('Em:16 C:16', { vol: 0.55 })),
     P('Hook 2', '4/4 two bars', gallop(false), drv('D5:6 x:2 x:8 B5:6 x:2 x:8'), bass(gal('D2', 4) + ' ' + gal('B1', 4)),
       twin([['A4:2 D5:2 F#5:2 A5:2 G5:4 F#5:2 E5:2', N], ['B4:4 D#5:2 F#5:2 A5:2 F#5:2 D#5:2 B4:2', H]]), str('D:16 B:16', { vol: 0.55 }),
@@ -134,6 +134,12 @@ function harbourPats() {
     P('Verse fill', '4/4 two bars', gallop(false), drv('=E2:2 =E2 =E2 =E2:2 =E2 =E2 G5:2 =E2 =E2 F#5:2 =E2 =E2 =E2:2 =E2 =E2 =E2:2 =E2 =E2 D5:2 C5:2 B5:4'),
       bass('E1:2 E1 E1 E1:2 E1 E1 G1:2 E1 E1 F#1:2 E1 E1 E1:2 E1 E1 E1:2 E1 E1 D2:2 C2:2 B1:4'),
       twin([['.:24 B4 D5 E5 F#5 G5:4', N]], { vol: 0.6 })),
+    // the verse, lighter: a straight beat and eighth-note chugs; the gallop comes in the second half (Sam, 22 Dec:
+    // drums and guitar need not be full speed all the time; go heavier for emphasis)
+    P('Verse light', '4/4 two bars', D(KK, two('X.....X.X.......'), { vol: 1 }), D(SN, two('....X.......X...'), { vol: 0.85, verb: 0.05 }),
+      D(HH, two('x.x.x.x.x.x.x.x.'), { vol: 0.35, pan: 0.3 }), D(CR, 'X...............................', { vol: 0.45 }),
+      drv('=E2:2 =E2:2 =E2:2 =E2:2 G5:4 F#5:4 =E2:2 =E2:2 =E2:2 =E2:2 D5:2 C5:2 B5:4', { vol: 0.58 }),
+      bass('E1:4 E1:4 G1:4 F#1:4 E1:4 E1:4 D2:2 C2:2 B1:4', { vol: 0.9 })),
     // a quiet bridge before the solos: half time, held chords and strings, one lead singing slowly (Am, C | D, B)
     P('Bridge 1', '4/4 two bars', D(KK, 'X.......X.......X.......X...X...', { vol: 0.9 }), D(SN, two('........X.......'), { vol: 0.75, verb: 0.3 }),
       D(RD, two('x...x...x...x...'), { vol: 0.35, pan: -0.3 }), D(CR, 'X...............................', { vol: 0.45 }),
@@ -215,18 +221,22 @@ function harbour() { const all = harbourPats(), use = new Set(PAD_FORM.flatMap((
 
 // the full-length version (19 Dec 2026): room for the solos and the breakdown, and the riff coming back
 export const HARBOUR_FULL_FORM = [
-  ['Intro', ['Intro'], 2], ['Build', ['Pre-chorus'], 1], ['Verse', ['Verse', 'Verse fill'], 2], ['Pre-chorus', ['Pre-chorus'], 1],
-  ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1],
-  ['Verse', ['Verse', 'Verse fill'], 2], ['Pre-chorus', ['Pre-chorus'], 1], ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1],
+  // more room everywhere (Sam, 22 Dec: still too rushed; the pad does not matter for this version)
+  ['Intro', ['Intro'], 2], ['Build', ['Pre-chorus'], 1],
+  ['Verse', ['Verse light', 'Verse light', 'Verse', 'Verse fill'], 1], ['Pre-chorus', ['Pre-chorus'], 2],
+  ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1], ['After chorus', ['Hook 1', 'Hook 2'], 1],
+  ['Verse', ['Verse light', 'Verse light', 'Verse', 'Verse fill'], 1], ['Pre-chorus', ['Pre-chorus'], 2],
+  ['Chorus', ['Hook 1', 'Hook 2', 'Chorus 2', 'Chorus 1'], 1], ['After chorus', ['Hook 1', 'Hook 2'], 1],
   ['Bridge', ['Bridge 1', 'Bridge 2'], 2],
   ['Trade', ['Trade L1', 'Trade L2', 'Trade R1', 'Trade R2'], 2],
   ['Solo', ['Solo 1', 'Solo 2', 'Solo 1', 'Solo 3'], 1],
-  ['Sweeps', ['Sweeps 1', 'Sweeps 2', 'Sweeps 3', 'Sweeps 4'], 1], ['Climb', ['Climb'], 1],
+  ['Sweeps', ['Sweeps 1', 'Sweeps 2', 'Sweeps 3', 'Sweeps 4'], 1], ['Sweeps again', ['Sweeps 3', 'Sweeps 4'], 1], ['Climb', ['Climb'], 1],
   // down from the solo, the drums alone, the bass in, then the guitars back one step at a time
-  ['Wind down', ['Wind down 1', 'Wind down 2'], 1], ['Drums', ['Drum groove'], 2], ['Bass in', ['Bass in 1'], 1], ['Bass riff', ['Bass in 2'], 2],
-  ['Breakdown', ['Breakdown 1'], 1], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2],
+  ['Wind down', ['Wind down 1'], 1], ['Wind down 2', ['Wind down 2'], 2], ['Drums', ['Drum groove'], 4],
+  ['Bass in', ['Bass in 1'], 2], ['Bass riff', ['Bass in 2'], 2],
+  ['Breakdown', ['Breakdown 1'], 2], ['Breakdown 2', ['Breakdown 2'], 2], ['Breakdown 3', ['Breakdown 3'], 2],
   // then the song stays on the breakdown's riff, the twin leads over it, and fades
-  ['Finale', ['Finale 1', 'Finale 2'], 3],
+  ['Finale', ['Finale 1', 'Finale 2'], 4],
 ];
 // a song longer than the pad holds, as parts the pad can play one after another: each part at most 16
 // patterns and 24 sections, cut only between sections, so the parts join on a bar line

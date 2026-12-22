@@ -388,3 +388,10 @@ way from the breakdown back to the riff felt rushed.
   three); then the guitars: Breakdown 1, 2 (x2), 3 (x2), the finale three times and the fade. "Turn" removed.
   Measured: the level falls about 6 dB through the wind-down and climbs back over the build. About 2 min 51 s.
   Not yet heard.
+
+## Round 17 (twin-lead, 22 Dec): light and shade, longer song, album-style mixes
+Weakest three (Sam): still rushed; drums and verse guitar at full speed all the time; mix not like the records.
+Changed: form longer (about 3:34: two-bar sections doubled, sweeps repeated, longer lull). New 'Verse light'
+(straight beat, eighth-note chugs) opens each verse; the gallop comes in halfway. Hook 1 now straight, gallop
+saved for Hook 2. render_long.py now saves stems and mix_styles.py makes six album-style mixes
+(docs/mix-styles.md). Unheard.

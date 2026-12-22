@@ -115,20 +115,27 @@ def lead_through(cap, di, like, tone=None):
     m = di.sum(1); g = amp(cap, np.stack([m, m], 1))[:len(di), 0]
     g = fx(g, (tone + ',' if tone else '') + 'aecho=1:1:330|660:0.22|0.07'); g = placed(g, like); g *= rms(like) / rms(g); return room(g, 0.2)
 
-def mix_of(rig, R):
-    # every guitar part through its amp, levelled and placed, on top of the rest of the band
+def stems_of(rig, R):
+    # each guitar part through its amp, levelled and placed: {'rhythm', 'leadL', 'leadR', 'clean'}, and the
+    # names of the captures used
     drive, clean, cfx, *ld = AMPS.get(rig.get('guitarAmp'), AMPS['british']); ldcap = ld[0] if ld else drive
     ldR, ldRfx = (ld[1], ld[2]) if len(ld) > 2 else (ldcap, None)   # the right-hand lead player, if different
-    n = min(len(v) for v in R.values()); mix = R['rest'][:n].copy(); used = []
+    n = min(len(v) for v in R.values()); out = {}; used = []
     if 'rhy' in R and rms(R['rhy']) > 1e-4:
-        g = amp(drive, R['rhyDI'][:n])[:n]; g *= rms(R['rhy'][:n]) / rms(g); mix += room(g, 0.12); used.append('rhythm: ' + str(drive))
+        g = amp(drive, R['rhyDI'][:n])[:n]; g *= rms(R['rhy'][:n]) / rms(g); out['rhythm'] = room(g, 0.12); used.append('rhythm: ' + str(drive))
     for side in ('leadL', 'leadR'):
         if side in R and rms(R[side]) > 1e-4:
             cap = ldR if side == 'leadR' else ldcap
-            mix += lead_through(cap, R[side + 'DI'][:n], R[side][:n], ldRfx if side == 'leadR' else None); used.append(side + ': ' + str(cap))
+            out[side] = lead_through(cap, R[side + 'DI'][:n], R[side][:n], ldRfx if side == 'leadR' else None); used.append(side + ': ' + str(cap))
     if 'clean' in R and rms(R['clean']) > 1e-4:
         # clean amps barely distort, so the clean parts share one amp, each side on its own
-        g = fx(amp(clean, R['cleanDI'][:n])[:n], cfx); g *= rms(R['clean'][:n]) / rms(g); mix += room(g, 0.3); used.append('clean: ' + str(clean))
+        g = fx(amp(clean, R['cleanDI'][:n])[:n], cfx); g *= rms(R['clean'][:n]) / rms(g); out['clean'] = room(g, 0.3); used.append('clean: ' + str(clean))
+    return out, used, n
+
+def mix_of(rig, R):
+    # every guitar part through its amp on top of the rest of the band
+    st, used, n = stems_of(rig, R); mix = R['rest'][:n].copy()
+    for g in st.values(): mix += g
     return mix, used
 
 def main():
