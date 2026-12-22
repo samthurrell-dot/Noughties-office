@@ -69,7 +69,7 @@ HALL_TOO = ['T:', 't:']   # in a song with an orchestra, the brass sits in the h
 SKIP = ['Neon Rain (80s synthwave)']   # the synth version has no studio MP3
 DI_PEAK_DB = -8   # the direct signal's loudest moment, about where a guitar with humbuckers sits
 SR = 48000
-TMP = '/tmp/render_nam'; os.makedirs(TMP, exist_ok=True)
+TMP = os.environ.get('RENDER_TMP', '/tmp/render_nam'); os.makedirs(TMP, exist_ok=True)
 
 async def render_song(page, song):
     rig = await page.evaluate("(song) => { const { m } = window.__pad; m.loadSong(song); return { ...m.state.rig }; }", song)
