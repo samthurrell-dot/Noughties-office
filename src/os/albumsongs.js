@@ -468,6 +468,67 @@ function ruin() {
   return parts(200, pats, form, { bassStyle: 'growl', bassTuning: 'standard', guitarAmp: 'twinlead', guitarTuning: 'dropC' });
 }
 
+// =============================================================================================
+// "Orbit of Small Gods": in the style of The Stage (2016). F minor, drop C, 150 bpm.
+// Progressive and wide: a long orchestral opening, a riff grouped 3+3+3+3+4 against the beat,
+// verses that start light, a soaring chorus on the major chords of the key, a quiet piano and
+// strings interlude, a long build with the leads trading, a big harmonised solo, and an
+// orchestral fade.
+function orbit() {
+  const k = kit(5);   // F
+  const { drv, bass, leadL, leadR, str, brass, piano, twin, dr } = k;
+  const grouped = (crash = 'X') => [dr(KK, two('X..X..X..X..X...'), { vol: 1.05 }), dr(SN, two('....X.......X...'), { vol: 0.9, verb: 0.08 }),
+    dr(RB, two('x..x..x..x..x...'), { vol: 0.34, pan: -0.3 }), dr(CR, crash.padEnd(32, '.'), { vol: 0.5 })];
+  const GR = '=F2:3 =F2:3 G#5:3 =F2:3 A#5:4 =F2:3 =F2:3 C#5:3 =F2:3 C5:4', GRB = 'F1:3 F1:3 G#1:3 F1:3 A#1:4 F1:3 F1:3 C#2:3 F1:3 C2:4';
+  const pats = [
+    P('Intro 1', dr(T3, 'X...............X...............', { vol: 0.6 }), dr(CR, 'X' + '.'.repeat(31), { vol: 0.35 }),
+      str('Fm:16 Db:16', { vol: 0.8 }), brass('F3:16 F3:16', { vol: 0.32 }), bass('F1:16 C#2:16', { vol: 0.6 }), leadR('C5:8 C#5:4 C5:4 G#4:16', { vol: 0.52, pan: 0.3, verb: 0.5 })),
+    P('Intro 2', dr(T3, 'X...............X.......x.x.xxxx', { vol: 0.65 }), dr(SN, '........................x.x.XXXX', { vol: 0.7 }),
+      str('Bbm:16 C:16', { vol: 0.8 }), brass('F3:16 E3:16', { vol: 0.32 }), bass('A#1:16 C2:16', { vol: 0.6 }), twin([['A#4:8 C5:4 C#5:4', 0], ['C5:16', 1]], { vol: 0.52, verb: 0.5 })),
+    P('Riff 1', grouped(), drv(GR, { vol: 0.56 }), bass(GRB, { vol: 1.05 })),
+    P('Riff 2', grouped(''), dr(T3, '............................XXXX', { vol: 0.8 }), drv(GR, { vol: 0.56 }), bass(GRB, { vol: 1.05 }),
+      twin([['F5:12 D#5:4 C5:16', 0, -2]], { vol: 0.55 })),
+    P('Verse 1', [dr(KK, two('X.......X.X.....'), { vol: 0.95 }), dr(SN, two('....X.......X...'), { vol: 0.8 }), dr(HH, two('x.x.x.x.x.x.x.x.'), { vol: 0.28, pan: 0.3 })],
+      drv('F5:16 C#5:16', { vol: 0.34 }), bass('F1:8 F1:8 C#2:8 C#2:8'), leadL('C5:4 C#5:4 C5:8 G#4:4 A#4:4 C5:8', { vol: 0.5, pan: -0.2 })),
+    P('Verse 2', grouped(''), drv(GR, { vol: 0.5 }), bass(GRB), leadL('C5:4 C#5:4 D#5:8 F5:4 D#5:4 C5:8', { vol: 0.52, pan: -0.2 })),
+    P('Pre 1', k.half('X'), drv('C#5:16 D#5:16', { vol: 0.44 }), str('Db:16 Eb:16'), bass(rep('C#2:2', 8) + ' ' + rep('D#2:2', 8)), leadL('F5:8 G5:8 G#5:16', { vol: 0.52, pan: -0.2 })),
+    P('Pre 2', k.half(''), dr(SN, '........X...............X.X.XXXX', { vol: 0.9 }), drv('A#5:16 C5:16', { vol: 0.46 }), str('Bbm:16 C:16'), bass(rep('A#1:2', 8) + ' ' + rep('C2:2', 8)),
+      leadL('G#5:8 G5:8 E5:16', { vol: 0.52, pan: -0.2 })),
+    P('Chorus 1', k.drive(), drv('C#5:16 G#5:16', { vol: 0.46 }), str('Db:16 Ab:16'), bass(rep('C#2:2', 8) + ' ' + rep('G#1:2', 8)),
+      twin([['F5:6 D#5:2 C#5:4 C5:4 C#5:8 D#5:4 C5:4', 0]], { vol: 0.62 })),
+    P('Chorus 2', k.drive(''), drv('D#5:16 F5:16', { vol: 0.46 }), str('Eb:16 Fm:16'), bass(rep('D#2:2', 8) + ' ' + rep('F1:2', 8)),
+      twin([['G5:6 G#5:2 G5:4 D#5:4 C5:16', 0]], { vol: 0.62 })),
+    P('Chorus 3', k.drive('X'), drv('C#5:16 G#5:16', { vol: 0.46 }), str('Db:16 Ab:16'), bass(rep('C#2:2', 8) + ' ' + rep('G#1:2', 8)),
+      twin([['F5:6 D#5:2 C#5:4 C5:4 C#5:4 D#5:4 F5:8', 0]], { vol: 0.62 }), brass('F3:6 D#3:2 C#3:4 C3:4 C#3:4 D#3:4 F3:8', { vol: 0.38 })),
+    P('Chorus 4', k.drive(''), dr(T3, '............................XXXX', { vol: 0.8 }), drv('A#5:16 C5:16', { vol: 0.46 }), str('Bbm:16 C:16'), bass(rep('A#1:2', 8) + ' ' + rep('C2:2', 8)),
+      twin([['G#5:8 G5:8', 0, -2], ['E5:16', 1, -2]], { vol: 0.62 }), brass('G#3:8 G3:8 E3:16', { vol: 0.38 })),
+    // the interlude: quiet, piano, strings and soft brass, the ride only
+    P('Interlude 1', dr(RD, two('x...x...x...x...'), { vol: 0.28, pan: -0.3 }), piano('Fm:8 Fm:8 Db:8 Db:8', { vol: 0.6 }), str('Fm:16 Db:16', { vol: 0.5 }),
+      brass('C3:16 C#3:16', { vol: 0.25 }), bass('F1:16 C#2:16', { vol: 0.55 }), leadR('G#5:8 G5:4 F5:4 C#5:16', { vol: 0.46, pan: 0.35, verb: 0.55 })),
+    P('Interlude 2', dr(RD, two('x...x...x...x...'), { vol: 0.28, pan: -0.3 }), dr(T3, '........................x.x.xxxx', { vol: 0.55 }), piano('Ab:8 Ab:8 Eb:8 Eb:8', { vol: 0.6 }),
+      str('Ab:16 Eb:16', { vol: 0.5 }), brass('C3:16 A#2:16', { vol: 0.25 }), bass('G#1:16 D#2:16', { vol: 0.55 }), leadR('C6:8 A#5:4 G#5:4 G5:16', { vol: 0.46, pan: 0.35, verb: 0.55 })),
+    // the build: the grouped riff again, the leads trading phrases
+    P('Build L', grouped('X'), drv(GR, { vol: 0.48 }), bass(GRB), str('Fm:16 Db:16', { vol: 0.4 }), leadL('C5:4 F5:4 G5:4 G#5:4 G5:8 F5:8', { vol: 0.64 })),
+    P('Build R', grouped(''), dr(SN, '............................XXXX', { vol: 0.85 }), drv(GR, { vol: 0.48 }), bass(GRB), str('Fm:16 Db:16', { vol: 0.4 }),
+      leadR('D#5:4 G5:4 G#5:4 A#5:4 C6:16', { vol: 0.62 })),
+    P('Twin 1', k.drive('X'), drv('C#5:16 G#5:16', { vol: 0.44 }), str('Db:16 Ab:16', { vol: 0.55 }), bass(rep('C#2:2', 8) + ' ' + rep('G#1:2', 8)),
+      twin([['F5:2 G5:2 G#5:2 A#5:2 C6:8 A#5:4 G#5:4 G5:8', 0, -2]], { vol: 0.62 })),
+    P('Twin 2', k.drive(''), drv('D#5:16 F5:16', { vol: 0.44 }), str('Eb:16 Fm:16', { vol: 0.55 }), bass(rep('D#2:2', 8) + ' ' + rep('F1:2', 8)),
+      twin([['G5:4 G#5:4 A#5:8 G#5:4 G5:4 F5:8', 0, -2]], { vol: 0.62 })),
+    P('Outro', dr(T3, 'X...............X...............', { vol: 0.55 }), dr(CR, 'X' + '.'.repeat(31), { vol: 0.4 }), str('Fm:16 Db:16', { vol: 0.8 }),
+      brass('F3:16 F3:16', { vol: 0.35 }), piano('Fm:16 Db:16', { vol: 0.5 }), bass('F1:16 C#2:16', { vol: 0.6 }), twin([['C5:16 C#5:16', 0]], { vol: 0.5, verb: 0.5 })),
+  ];
+  const V = ['Verse 1', 'Verse 1', 'Verse 2', 'Verse 2'], PR = ['Pre 1', 'Pre 2'], CH = ['Chorus 1', 'Chorus 2', 'Chorus 3', 'Chorus 4'], RF = ['Riff 1', 'Riff 2'];
+  const form = [
+    ['Intro', ['Intro 1', 'Intro 2'], 2], ['Riff', RF, 2],
+    ['Verse', V, 1], ['Pre-chorus', PR, 1], ['Chorus', CH, 2], ['Riff', RF, 1],
+    ['Verse', V, 2], ['Pre-chorus', PR, 1], ['Chorus', CH, 2],
+    ['Interlude', ['Interlude 1', 'Interlude 2'], 2], ['Build', ['Build L', 'Build R'], 3], ['Twin solo', ['Twin 1', 'Twin 2'], 3], ['Riff', RF, 1],
+    ['Pre-chorus', PR, 1], ['Chorus', CH, 2], ['Outro', ['Outro'], 4],
+  ];
+  return parts(150, pats, form, { bassStyle: 'growl', bassTuning: 'standard', guitarAmp: 'twinlead', guitarTuning: 'dropC' });
+}
+
 // slug -> the song, the album mix it is made for, seconds of fade at the end (0 = ends on its last hit)
 export const ALBUM_SONGS = {
   'crown-of-cinders': { title: 'Crown of Cinders', album: 'City of Evil', style: 'city-of-evil', parts: cinders, fade: 0 },
@@ -476,4 +537,5 @@ export const ALBUM_SONGS = {
   'lanterns-for-the-lost': { title: 'Lanterns for the Lost', album: 'Nightmare', style: 'nightmare', parts: lanterns, fade: 0 },
   'iron-psalm': { title: 'Iron Psalm', album: 'Hail to the King', style: 'hail-to-the-king', parts: psalm, fade: 0 },
   'ruin-choir': { title: 'Ruin Choir', album: 'Sounding the Seventh Trumpet', style: 'sounding-the-seventh-trumpet', parts: ruin, fade: 0 },
+  'orbit-of-small-gods': { title: 'Orbit of Small Gods', album: 'The Stage', style: 'the-stage', parts: orbit, fade: 12 },
 };
