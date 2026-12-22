@@ -57,7 +57,9 @@ AMPS = {
   'vox6': (B6262, AC15 + '@-6', 'lowpass=f=6000'), 'vox10': (B6262, AC15 + '@-10', 'lowpass=f=6000'),
   'voxJ2': (B6262, AC15_2, 'lowpass=f=6000'), 'voxJ3': (B6262, AC15_3, 'lowpass=f=6000'),
   'crunch333': (B6262, B333_CR + '@-6', 'lowpass=f=6000'), 'jcmCrunch': (B6262, JCM_CR + '@-6', 'lowpass=f=6000'),
-  'spy': (B6262, JVM_CL, 'highpass=f=70,lowshelf=f=160:g=4,equalizer=f=500:t=q:w=1:g=2,equalizer=f=3000:t=q:w=1.5:g=-8,lowpass=f=2800,lowpass=f=3500,acompressor=threshold=-22dB:ratio=3:attack=2:release=120:makeup=2'),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
+  # Sam's pick (22 Dec, from two rounds of clips): the Vox AC15 with its drive a little lower (C1); the JVM-clean version is 'spyOld'
+  'spy': (B6262, AC15 + '@-6', 'lowpass=f=6000'),
+  'spyOld': (B6262, JVM_CL, 'highpass=f=70,lowshelf=f=160:g=4,equalizer=f=500:t=q:w=1:g=2,equalizer=f=3000:t=q:w=1.5:g=-8,lowpass=f=2800,lowpass=f=3500,acompressor=threshold=-22dB:ratio=3:attack=2:release=120:makeup=2'),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
 }
 # tone after the drive amp, for rhythm and lead, by guitarAmp: fob is darker and thicker, the top rolled off, the low mids up
 DRIVE_FX = {'fob': 'equalizer=f=250:t=q:w=1:g=3,equalizer=f=700:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1:g=-4,lowpass=f=5200,lowpass=f=6500'}

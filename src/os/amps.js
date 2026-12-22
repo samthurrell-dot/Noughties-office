@@ -15,6 +15,7 @@ export const CAPTURES = {
   jvmClean: 'Phillipe P JVM-CL-GR-NoDrive-Cab-ESR0,007.nam',     // Marshall JVM clean channel
   b333Clean: 'Phillipe P Bug333-Clean-Cab-ESR0,007.nam',         // Bugera 333 clean channel
   b6262Lead: 'Phillipe P Bugera6262-Lead-NoDrive-Cab-ESR0,009.nam',  // Bugera 6262 lead channel
+  vox: 'Phillipe P VOXAC15-TopBoost.nam',                        // Vox AC15, top boost: Sam's pick for the spy guitar (22 Dec)
   od808: 'Phillipe P Maxon-OD808-Feather-ESR0,001.nam',          // a Maxon OD808 overdrive pedal, no amp: goes before one (pre)
 };
 // after-amp effects, as WebAudio nodes are made in mixdown.js
@@ -27,6 +28,7 @@ export const FX = {
   acoustic: [{ highpass: 90 }, { peak: [110, 1.2, 4] }, { peak: [230, 1, 2] }, { peak: [2500, 1, -3] }, { highshelf: [7000, 5] }, { comp: [-20, 2.5, 0.008, 0.15, 1.5] }],
   neck: [{ lowshelf: [160, 2] }, { lowpass: 3500 }],   // a neck pickup, rolled back: a second player's rounder lead
   dark: [{ peak: [250, 1, 3] }, { peak: [700, 1, 2] }, { peak: [3200, 1, -4] }, { lowpass: 5200 }],   // thick and dark pop-punk drive (20 Dec)
+  voxSoft: [{ lowpass: 6000 }],   // spy guitar (22 Dec, Vox AC15; the offline render also drives it 6 dB less)
   spy: [{ highpass: 70 }, { lowshelf: [160, 4] }, { peak: [500, 1, 2] }, { peak: [3000, 1.5, -8] }, { lowpass: 2800 }, { comp: [-22, 3, 0.002, 0.12, 2] }],   // spy-film guitar, round, no echo (Sam, 20 Dec: less twang)
 };
 
@@ -42,7 +44,7 @@ export const AMP_CHOICES = {
   acoustic: { name: 'Acoustic style: no amp, body shaped', fx: 'acoustic', preview: { A: 'acoustic', clean: true } },   // Sam's pick for Long Way Round, 19 Dec
   hgNeck: { name: 'Neck lead: Marshall JVM (OD2), rounder', cap: 'jvmOd2', fx: 'neck', preview: { A: 'highgain' } },
   hgDark: { name: 'Thick drive: Marshall JVM (OD2), dark', cap: 'jvmOd2', fx: 'dark', preview: { A: 'highgain' } },
-  spy: { name: 'Spy guitar: JVM clean, round', cap: 'jvmClean', fx: 'spy', preview: { A: 'british', clean: true } },
+  spy: { name: 'Spy guitar: Vox AC15, light drive', cap: 'vox', fx: 'voxSoft', preview: { A: 'british', clean: true } },
   none: { name: 'No amp model (the older studio amp)' },
 };
 

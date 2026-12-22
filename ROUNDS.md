@@ -465,3 +465,7 @@ lovely but a low swell sometimes comes in unexpectedly; Black Tie's kick too muf
 - **Black Tie guitar**: four more amps to choose from (`spyTwin`, `spyVox`, `spyJcm`, `spyPlain` in render_nam.py;
   Fender Twin, Vox AC15 and JCM2000 captures added to tools/studio/nam). Clips in project files
   style-pieces-20dec/fixes-22dec/guitar-clips. Waiting for Sam's pick.
+- **Later 22 Dec**: Black Tie guitar is now the Vox AC15 (top boost) driven 6 dB less (Sam's pick from two rounds
+  of clips, `spy` in render_nam.py; the old tone is `spyOld`). Bass brought down in the guitar-led songs
+  (BASS_TRIM in drums.js; Sam: bass too prominent for rock songs). Clocking In: rhythm guitar out, tune on lead alto
+  and one tenor instead of four saxes. 11 studio MP3s re-rendered (public without Philharmonia).
