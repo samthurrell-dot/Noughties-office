@@ -26,7 +26,12 @@ OD808 = 'Phillipe P Maxon-OD808-Feather-ESR0,001.nam'
 # clean amps tried for the spy guitar (22 Dec, Sam: still doesn't sound real), from the same NAM_models collection (GPL v3)
 TWIN = 'Tim R Fender TwinVerb Norm Bright.nam'                  # Fender Twin Reverb, normal channel, bright on (Tim R)
 AC15 = 'Phillipe P VOXAC15-TopBoost.nam'                         # Vox AC15, top boost channel
-JCM_CL = 'Tim R JCM2000 Clean.nam'                               # Marshall JCM2000 clean channel (Tim R)            # a Maxon OD808 overdrive pedal (no amp), to go in front of an amp
+JCM_CL = 'Tim R JCM2000 Clean.nam'
+# round two (22 Dec, Sam picked the Vox AC15 but found its drive a little too much): the Vox with less drive, two other
+# Vox settings, and two gentle crunch amps
+AC15_2, AC15_3 = 'Phillipe P VOXAC15-JonAr2.nam', 'Phillipe P VOXAC15-JonAr3.nam'
+B333_CR = 'Phillipe P Bug333-Crunch-NoDrive-Cab-ESR0,005.nam'   # Bugera 333 crunch channel
+JCM_CR = 'Tim R JCM2000 Crunch.nam'                              # Marshall JCM2000 crunch channel (Tim R)                               # Marshall JCM2000 clean channel (Tim R)            # a Maxon OD808 overdrive pedal (no amp), to go in front of an amp
 # guitarAmp -> (drive capture for D:, clean capture for G:/g:/N:/C:, ffmpeg filter after the clean amp[, lead capture for R:])
 # a capture can be a tuple: a pedal then an amp, run one after the other
 COMP = 'acompressor=threshold=-24dB:ratio=4:attack=4:release=120:makeup=2'
@@ -49,6 +54,9 @@ AMPS = {
   # candidates for Sam to pick from (22 Dec): each amp as it is, only a little room
   'spyTwin': (B6262, TWIN, 'lowpass=f=6000'), 'spyVox': (B6262, AC15, 'lowpass=f=6000'), 'spyJcm': (B6262, JCM_CL, 'lowpass=f=6000'),
   'spyPlain': (B6262, JVM_CL, None),
+  'vox6': (B6262, AC15 + '@-6', 'lowpass=f=6000'), 'vox10': (B6262, AC15 + '@-10', 'lowpass=f=6000'),
+  'voxJ2': (B6262, AC15_2, 'lowpass=f=6000'), 'voxJ3': (B6262, AC15_3, 'lowpass=f=6000'),
+  'crunch333': (B6262, B333_CR + '@-6', 'lowpass=f=6000'), 'jcmCrunch': (B6262, JCM_CR + '@-6', 'lowpass=f=6000'),
   'spy': (B6262, JVM_CL, 'highpass=f=70,lowshelf=f=160:g=4,equalizer=f=500:t=q:w=1:g=2,equalizer=f=3000:t=q:w=1.5:g=-8,lowpass=f=2800,lowpass=f=3500,acompressor=threshold=-22dB:ratio=3:attack=2:release=120:makeup=2'),          # Sam's pick (15 Dec): rhythm through the OD808 into the 6262 lead channel; leads sounded alike, Marshall kept
 }
 # tone after the drive amp, for rhythm and lead, by guitarAmp: fob is darker and thicker, the top rolled off, the low mids up
@@ -102,6 +110,7 @@ def amp(cap, x):
     # the first capture gets the direct signal at a guitar's level; a pedal's output goes into the next as it is
     gdb = DI_PEAK_DB - 20 * np.log10(np.abs(x).max() + 1e-12)
     for c in (cap if isinstance(cap, tuple) else (cap,)):
+        if '@' in c: c, trim = c.split('@'); gdb += float(trim)   # 'name.nam@-6': the guitar 6 dB quieter into the amp, less drive
         sf.write(f'{TMP}/in.wav', x, SR)
         subprocess.run([sys.executable, os.path.join(HERE, 'namrun.py'), os.path.join(NAM, c), f'{TMP}/in.wav', f'{TMP}/out.wav', f'{gdb:.2f}'], check=True, capture_output=True)
         x = sf.read(f'{TMP}/out.wav', dtype='float32')[0]; gdb = 0
