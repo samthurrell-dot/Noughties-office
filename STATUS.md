@@ -38,6 +38,11 @@ Last updated: 22 Dec 2026
 
 - [x] Round 10: pixel animations for Last Train Home and Tapping on Glass (`pixel.html`).
 
+- [x] Round 21: detailed (384x216) pixel videos for the five songs, `src/pixel/hd/`, videos in project files
+  `pixel-videos/detailed/`.
+- [x] Round 17: pixel animations and 1080p videos (studio sound, labels) for Paper Boats, Sunday Kitchen,
+  Harbour Lights, Long Way Round and Rusty Gate. `node tools/pixel_video.mjs <slug>`. Videos in project files `pixel-videos/`, not git.
+
 - [x] Round 11: sax listening test (`sax-test.html`), tenor sax added.
 
 - [x] Round 14: a mixer on `drumpad.html` (mute, solo, level, instrument, octave, place, reverb; amp,

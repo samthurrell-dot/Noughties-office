@@ -382,3 +382,38 @@ was missing here. `src/os/sheets.js` copied into both `src/os/` and `next/src/os
 `?view=os&app=sheets` opens it straight away. Wording inside changed from "the studio" to "the office".
 Checked in headless Chrome (flat light): opens in both rooms, Minesweeper and Notepad open, no page
 errors. Not checked: walking up to the desk and clicking the monitor on a real GPU.
+
+## Round 17: pixel videos for the five new songs (19 Dec 2026)
+Sam: liked the first two pixel animations (rough, but cool); wants full versions for the new songs,
+with new labels.
+- **Changed:** five new scenes in `src/pixel/`: Paper Boats (a paper boat from a rainy terrace down a
+  sunny river to the sea), Sunday Kitchen (radio, toast, pancakes), Harbour Lights (each tune note
+  lights a bulb over the quay), Long Way Round (a pickup from afternoon through night to morning),
+  Rusty Gate (two players in a farmyard passing the tune, the gate on the shuffle). Labels on every
+  scene (`labels()` in pixel.js, a 3x5 pixel font): title card with style, key and speed, a tag with
+  each section's name, an end card. `src/pixel/scenes.js` lists them all; `pixel.html` and the pad's
+  Watch links use it. `src/pixel/film.js` + `tools/pixel_video.mjs` film a scene frame by frame against
+  the studio MP3 and make a 1080p MP4 (192x108 scaled ten times, hard edges).
+- **Checked:** stills from every section of all five; each film's length matches its MP3 to 0.01 s;
+  pixel page and Watch links load with no errors.
+- **Not done:** Harbour of Ashes (its full-length version is still being reworked). Videos are not in
+  git (sizes); they are in the project files folder `pixel-videos/`.
+- **Weakest:** the gate's swing in Rusty Gate is small; nobody has watched a video through with sound yet;
+  the live page still plays the early-2000s sound, not the studio one.
+
+## Round 21: detailed pixel videos (22 Dec 2026)
+Sam: the pixel videos are sweet and he likes that they react to the music; make higher fidelity
+versions now that the songs are higher fidelity.
+- **Changed:** `src/pixel/hd/`: the five scenes redrawn on 384x216 (twice the pixels each way) with
+  colour ramps (`kit.js`: night, dusk, day, warm, green, stone, red, teal, skin, wood, pink), skies
+  drawn once and reused, soft glows, the scene mirrored in water (`P.reflect`), still parts drawn once
+  into pictures (terraces, park, kitchen wall, barn). New details: a newspaper boat and brick terraces;
+  a garden window, chrome toaster and old radio; a couple on the quay and a lighthouse; a dog in the
+  pickup and a farmhouse; a wind pump, a hen and chicks, a lantern. Same reactions as round 17.
+  Labels scale with the canvas. `pixel_video.mjs` takes `hd/<slug>` and `--audio`. Watch links on the
+  pad now open the detailed ones; the first versions stay on the pixel page.
+- **Checked:** stills from each part of every song; films timed to the 22 Dec studio MP3s (Paper Boats
+  and Rusty Gate from the 23:25 bass fix); pixel page switches canvas size with no errors.
+- **Weakest:** the players' guitars in Rusty Gate are rough; Paper Boats' file is big (rain and
+  ripples, 42 MB after a second encode); still not watched through with sound.
+

@@ -46,26 +46,24 @@
     <button class="full" id="full">Full screen</button>
   </div>
   <div class="pick" id="pick"></div>
-  <p class="note">The music is played live by the drum pad, in its own sound (the early-2000s one). What you have made on the drum pad is not touched. Turn your phone sideways for a bigger picture.</p>
+  <p class="note">Full-length videos with the studio sound are made with <code>tools/pixel_video.mjs</code>. Here the music is played live by the drum pad, in its own sound (the early-2000s one). What you have made on the drum pad is not touched. Turn your phone sideways for a bigger picture.</p>
 </div>
 <script type="module">
 import { createSound } from './src/sound.js';
 import { createDrumMachine } from './src/os/drums.js';
-import { W, H, painter, stepEvent } from './src/pixel/pixel.js';
-import * as train from './src/pixel/last-train-home.js';
-import * as glass from './src/pixel/tapping-on-glass.js';
+import { W, H, painter, stepEvent, labels } from './src/pixel/pixel.js';
+import { SCENES, ABOUT } from './src/pixel/scenes.js';
 
-const SCENES = { 'last-train-home': [train, 'A night train through the city, a tunnel, fireworks by the sea and sunrise'], 'tapping-on-glass': [glass, 'Rain on a window at night: every tapped note is a drop'] };
 const $ = (id) => document.getElementById(id);
 const sound = createSound(), m = createDrumMachine(sound, { keep: false });
 const ctx = $('c').getContext('2d'), P = painter(ctx);
-let slug = (location.hash.match(/song=([\w-]+)/) || [])[1];
-if (!SCENES[slug]) slug = 'last-train-home';
-let scene = SCENES[slug][0].create(), loading = false;
+let slug = (location.hash.match(/song=([\w/-]+)/) || [])[1];
+if (!SCENES[slug]) slug = 'paper-boats';
+let scene = SCENES[slug][0].create(), lab = labels({ title: scene.title, about: ABOUT[slug.split('/').pop()] }), loading = false;
 
 $('pick').innerHTML = Object.entries(SCENES).map(([k, [mod, about]]) => { const s = mod.create(); return `<button data-k="${k}"><b>${s.title}</b><small>${about}</small></button>`; }).join('');
 function choose(k) {
-  slug = k; scene = SCENES[k][0].create(); m.stop();
+  slug = k; scene = SCENES[k][0].create(); { const [w, h] = SCENES[k][0].SIZE || [W, H]; $('c').width = w; $('c').height = h; P.w = w; P.h = h; } lab = labels({ title: scene.title, about: ABOUT[k.split('/').pop()] }); m.stop();
   history.replaceState(null, '', '#song=' + k);
   $('pick').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
   $('song').textContent = scene.title; $('title').textContent = scene.title; $('over').hidden = false; $('where').textContent = 'Stopped';
@@ -80,22 +78,22 @@ async function play() {
   loading = true; $('go').textContent = 'Loading the instruments…'; $('where').textContent = 'Loading…';
   await m.preload();
   loading = false; $('go').textContent = '▶ Play';
-  scene = SCENES[slug][0].create();
+  scene = SCENES[slug][0].create(); lab = labels({ title: scene.title, about: ABOUT[slug.split('/').pop()] });
   m.start(0);
 }
 $('go').addEventListener('click', play); $('pp').addEventListener('click', play);
 $('full').addEventListener('click', () => { const s = $('screen'); (document.fullscreenElement ? document.exitFullscreen() : (s.requestFullscreen?.() || Promise.resolve())).catch(() => {}); });
 m.listen({
-  step: (k, slot) => { if (k < 0) return; const ev = stepEvent(m, k, slot); if (ev) { scene.onStep(ev); $('where').textContent = ev.section || ''; } },
+  step: (k, slot) => { if (k < 0) return; const ev = stepEvent(m, k, slot); if (ev) { scene.onStep(ev); lab.onStep(ev); $('where').textContent = ev.section || ''; } },
   play: (on) => { $('pp').textContent = on ? '■' : '▶'; $('over').hidden = on; if (!on) $('where').textContent = 'Stopped'; },
 });
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  scene.draw(P, dt);
+  scene.draw(P, dt); if (m.playing) lab.draw(P, dt);
   requestAnimationFrame(frame);
 }
-addEventListener('hashchange', () => { const k = (location.hash.match(/song=([\w-]+)/) || [])[1]; if (SCENES[k] && k !== slug) choose(k); });
+addEventListener('hashchange', () => { const k = (location.hash.match(/song=([\w/-]+)/) || [])[1]; if (SCENES[k] && k !== slug) choose(k); });
 choose(slug); requestAnimationFrame(frame);
 window.__pixel = { m, sound, get scene() { return scene; }, setScene: choose };
 </script>
