@@ -1,6 +1,6 @@
 # How far each orchestra recording (sounds/orch, VSCO 2 CE and VCSL harp) is out of tune, in cents, so the
 # studio pass can put it right (round 20, 20 Dec 2026). Writes sounds/orch/tune.json: {"sounds/orch/<inst>/<note>.mp3": cents}.
-# Also the studio brass: sounds/studio/tune.json, same form.
+# Also the studio brass, bass guitars and guitar: sounds/studio/tune.json, same form.
 # Timpani are left out (their pitch is not clear enough to measure this way). Usage: orch_tune.py <repo>
 import os, sys, glob, json
 sys.path.insert(0, os.path.dirname(__file__)); from tuning import cents_off, dec
@@ -15,11 +15,11 @@ json.dump(out, open(f'{REPO}/sounds/orch/tune.json', 'w'), indent=0, sort_keys=T
 print(len(out), 'recordings retuned')
 out = {}
 idx = json.load(open(f'{REPO}/sounds/studio/index.json'))
-for inst in ['trumpet', 'trombone']:
+for inst in ['trumpet', 'trombone', 'bass', 'upright', 'guitar']:   # bass, upright, guitar added 22 Dec (the bass's low E was 20-45 cents sharp)
     for k in idx[inst]:
         a = k.split('-')[0]
         if not a.isdigit() or k.split('-')[1] == 'rel': continue
         c = cents_off(dec(f'{REPO}/sounds/studio/{inst}/{k}.mp3'), 440 * 2 ** ((int(a) - 69) / 12))
-        if c is not None and 2 <= abs(c) < 40: out[f'sounds/studio/{inst}/{k}.mp3'] = round(c, 1)
+        if c is not None and 2 <= abs(c) < 70: out[f'sounds/studio/{inst}/{k}.mp3'] = round(c, 1)
 json.dump(out, open(f'{REPO}/sounds/studio/tune.json', 'w'), indent=0, sort_keys=True)
 print(len(out), 'studio brass recordings retuned')

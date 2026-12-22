@@ -67,7 +67,7 @@ export async function createStudio(S, options = {}, seed = 7) {
   // Better brass recordings (see drums.js): Iowa trumpet and trombone (round 20, in this repo, held notes only, 'z')
   // and the Philharmonia trombone (round 19, PRIVATE renders only, sounds/private/ when it is there). Their layers
   // are strength + length, such as 'fz' (loud, held) or 'ma' (medium, a quarter second)
-  // how far each brass recording is out of tune, in cents (made as tools/studio/orch_tune.py does), put right as it plays
+  // how far each recording is out of tune, in cents (tools/studio/orch_tune.py), put right as it plays (note())
   const TUNE = { ...(await fetch(BASE + 'tune.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))) };
   for (const name of ['iowa', 'private']) {
     const x = await fetch(`sounds/${name}/index.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!x) continue;
@@ -193,6 +193,7 @@ export async function createStudio(S, options = {}, seed = 7) {
     const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = smp.rate;
     const start = S.onset(b) + off, whole = (b.duration - start) / smp.rate;
     const end = at + Math.min(dur, Math.max(0.03, whole - rel));
+    det -= TUNE[smp.url] || 0;   // each recording put back in tune (measured, sounds/studio/tune.json)
     s.detune.setValueAtTime(det + (glide ? glide[0] : 0), at);
     if (glide) s.detune.setTargetAtTime(det, at + 0.005, glide[1] / 3);
     if (vib && dur > vib[2] + 0.1) {
@@ -410,7 +411,7 @@ export async function createStudio(S, options = {}, seed = 7) {
           : pick(inst, m, long ? ['sus', 'v3', 'v4'] : quiet ? ['v1', 'v2'] : lvl > 0.9 ? ['v3', 'v4', 'v2'] : ['v2', 'v1', 'v3']); if (!smp) continue;
         // those recordings are much louder than the studio ones: matched to the layer they stand in for (measured)
         const bg = better ? BETTER_GAIN[inst][long ? 1 : 0] * { f: 1, m: 2.2, p: 3 }[smp.url.split('-').at(-2)[0]] : 1;
-        note(p.input, smp, at + jit(k ? 14 : 6), { dur: long ? len - 0.03 : 0.35, rel: long ? 0.22 : 0.12, a: long ? (quiet ? 0.12 : 0.03) : 0, det: (k ? 7 : -4) + cents(4) - (TUNE[smp.url] || 0), swell: long,
+        note(p.input, smp, at + jit(k ? 14 : 6), { dur: long ? len - 0.03 : 0.35, rel: long ? 0.22 : 0.12, a: long ? (quiet ? 0.12 : 0.03) : 0, det: (k ? 7 : -4) + cents(4), swell: long,
           vib: long && k === 0 && len > 0.9 && !better ? [9, 5, Math.min(0.5, len * 0.4), true] : null, g: (inst === 'trombone' ? 0.85 : 0.75) * 0.62 * (quiet && long ? 0.8 : 1) * bg });
       }
     });
