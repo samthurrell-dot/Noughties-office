@@ -101,3 +101,5 @@ Full song v5 (share/songs/studio/harbour-of-ashes-full.mp3) and six album-style 
 share/songs/studio/mixes/. Waiting for Sam's ears. Stems in /tmp only (314 MB, not in git):
 rerun tools/studio/render_long.py to make them again. PR 7 open, merge only with Sam's OK.
 Round 17b: five mixes matched to Sam's CD rips (measure.py, album_targets.json); rips themselves stay out of git.
+Round 18b (23 Dec): seven album-style songs in src/os/albumsongs.js, MP3s in share/songs/studio/album-songs/
+(copies in project files twin-lead-metal/album-songs/). Unheard. Still on PR 7's branch; merge only with Sam's OK.

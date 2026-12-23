@@ -399,3 +399,10 @@ Round 17b (22 Dec): Sam's CD rips measured (tools/studio/measure.py, averages in
 album mixes now matched to them (mix_styles.match: mid tone and side width per band, up to 6 dB; limiter to the
 album loudness); Sounding the Seventh Trumpet mix added. Gaps found: too harsh at 2-4 kHz, scooped at 1-2 kHz,
 too much sub, narrow low mids, not loud enough. Unheard.
+
+## Round 18b (twin-lead thread, 23 Dec): a new song in each album style
+Sam liked the City of Evil and 2007 measured mixes best and asked for an entirely new song per album style,
+clearly Avenged Sevenfold but clearly our own. src/os/albumsongs.js: Crown of Cinders (City of Evil),
+Velvet Gallows (2007), Hymn for the Unburied (Waking the Fallen), Lanterns for the Lost (Nightmare), Iron Psalm
+(Hail to the King), Ruin Choir (Sounding the Seventh Trumpet), Orbit of Small Gods (The Stage). Rendered with
+render_long.py --song=<slug> into share/songs/studio/album-songs/, each in its album's mix. Unheard.
